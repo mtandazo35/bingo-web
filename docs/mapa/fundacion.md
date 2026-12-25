@@ -11,7 +11,7 @@ Lo que trae la plantilla antes del primer módulo. Índice general y formato: [.
   (tiempo uniforme), `purga.go`, `admin.go` (`CrearAdministradorInicial`).
 - Web: `web/src/features/auth/` — `LoginPage.tsx`, `RequireAuth.tsx`, `AuthProvider.tsx`, `contract.ts`,
   `FormularioLogin.tsx`, `CuentaAtrasBloqueo.tsx`, `rutaSegura.ts` (evita redirección abierta), `espera.ts`.
-- Tablas: migraciones `0100_usuarios.sql`, `0101_sesiones_accesos.sql`.
+- Tablas: migraciones `0100_usuarios.sql`, `0101_sesiones_accesos.sql`, `0102_accesos_cierres.sql`.
 - Spec: `docs/modulos/usuarios.md` (apartado fijo), `docs/seguridad.md`.
 
 ### authz (catálogo de roles y permisos)
@@ -19,7 +19,7 @@ Lo que trae la plantilla antes del primer módulo. Índice general y formato: [.
 
 ### auditoria
 - `api/internal/auditoria/`: `auditoria.go` (registra cambios de todos los módulos, con `objetivo_tipo`),
-  `historial.go` (`GET /api/<recurso>/{id}/historial` paginado). Migración `0002_auditoria.sql`.
+  `historial.go` (`GET /api/<recurso>/{id}/historial` paginado). Migraciones `0002_auditoria.sql`, `0003_auditoria_fecha.sql`.
   Spec: `docs/registros.md` (apartado fijo).
 
 ### Base de la API
@@ -54,6 +54,16 @@ Lo que trae la plantilla antes del primer módulo. Índice general y formato: [.
 - Web: `web/src/features/usuarios/` — `UsuariosPage`, `UsuarioPage` (ficha; edición en modal), `UsuarioFormulario`,
   `AccionesDeUsuario`, `FijarClaveDialog`, `Historial`, `RolesPage`, `PerfilPage` (ruta `/perfil`, en `app/router.tsx`).
 - Tablas: `usuarios`, `sesiones` y `auditoria`; sin migraciones propias.
-- Para cambiar… los textos del historial → `Historial.tsx`; los de los permisos → `RolesPage.tsx`; los límites →
+- Para cambiar… los textos del historial → `web/src/features/registros/textos.ts`; los de los permisos → `RolesPage.tsx`; los límites →
   `service.go` (constantes) y `validacion.go`.
 - Hecho: módulo completo → `api/internal/usuarios`, `web/src/features/usuarios` · 2026-12-25
+
+### registros (en pantalla, «Auditoría» y «Accesos»)
+- Qué: lista general de cambios con su detalle en un modal, y entradas, intentos fallidos y cierres de sesión. Solo lectura.
+- API: `api/internal/registros/` — `GET /api/auditoria`, `GET /api/accesos`. Las filas las escriben `auditoria` y `auth`
+  (los cierres de sesión, en `auth/service.go`: `sqlRevocarDeUsuario`, `sqlRevocarToken`).
+- Web: `web/src/features/registros/` — `PantallaDeRegistros` (lo común: filtros, tabla o tarjetas, página),
+  `AuditoriaPage`, `AccesosPage`, `textos.ts`.
+- Para cambiar… una acción auditada nueva → su texto en `textos.ts`; un objeto nuevo → `OBJETOS` en `textos.ts`, `tipos` en
+  `handler.go` y su `JOIN` en `consultas.go`; un resultado de acceso nuevo → además, los límites de `auth/limites.go`.
+- Hecho: módulo completo → `api/internal/registros`, `web/src/features/registros` · 2026-12-25

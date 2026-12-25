@@ -67,7 +67,7 @@ func TestAutenticacionSesion(t *testing.T) {
 	exigirNoAutenticado(t, s, token)
 	ejecutarSesion(t, db, "UPDATE usuarios SET rol = $1, activo = false WHERE id = $2", 1, u.ID)
 	exigirNoAutenticado(t, s, token)
-	if err := s.RevocarSesionesDeUsuario(context.Background(), u.ID, 0); err != nil {
+	if err := s.RevocarSesionesDeUsuario(context.Background(), u.ID, 0, MotivoClaveFijada); err != nil {
 		t.Fatal(err)
 	}
 	ejecutarSesion(t, db, "UPDATE usuarios SET activo = true WHERE id = $1", u.ID)
@@ -131,7 +131,7 @@ func TestRevocarYCrearSesion(t *testing.T) {
 	semilla.UsuarioID = otro.ID
 	_, tercero := testsupport.CrearSesion(t, db, semilla)
 	ctx := context.Background()
-	if err := s.RevocarSesionesDeUsuario(ctx, u.ID, excepto); err != nil {
+	if err := s.RevocarSesionesDeUsuario(ctx, u.ID, excepto, MotivoClaveCambiada); err != nil {
 		t.Fatal(err)
 	}
 	exigirNoAutenticado(t, s, primero)
@@ -150,7 +150,7 @@ func TestRevocarYCrearSesion(t *testing.T) {
 	if _, err := s.Autenticar(peticionSesion(segundo)); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.RevocarSesionesDeUsuario(ctx, u.ID, 0); err != nil {
+	if err := s.RevocarSesionesDeUsuario(ctx, u.ID, 0, MotivoClaveFijada); err != nil {
 		t.Fatal(err)
 	}
 	exigirNoAutenticado(t, s, segundo)

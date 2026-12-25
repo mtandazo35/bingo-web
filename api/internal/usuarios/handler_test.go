@@ -29,11 +29,11 @@ type revocador struct {
 	falla bool
 }
 
-func (x *revocador) RevocarSesionesDeUsuario(ctx context.Context, id, excepto int64) error {
+func (x *revocador) RevocarSesionesDeUsuario(ctx context.Context, id, excepto int64, motivo auth.Motivo) error {
 	if x.falla {
 		return errors.New("fallo deliberado")
 	}
-	return x.real.RevocarSesionesDeUsuario(ctx, id, excepto)
+	return x.real.RevocarSesionesDeUsuario(ctx, id, excepto, motivo)
 }
 
 // banco monta las rutas con las sesiones reales: cada petición lleva la cookie de alguien.

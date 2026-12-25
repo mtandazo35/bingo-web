@@ -5,22 +5,8 @@ import { CargandoLista } from '@/components/ListaEstados'
 import { PaginacionLista } from '@/components/PaginacionLista'
 import { formatearFecha } from '@/lib/formato'
 import { totalDePaginas } from '@/lib/listas'
+import { ACCIONES, lineasDeDetalle } from '@/features/registros/textos'
 import { useHistorial } from './hooks'
-
-const ACCIONES: Readonly<Record<string, string>> = {
-  usuario_creado: 'Cuenta creada',
-  usuario_editado: 'Datos editados',
-  usuario_rol_cambiado: 'Rol cambiado',
-  usuario_desactivado: 'Cuenta desactivada',
-  usuario_restaurado: 'Cuenta restaurada',
-  usuario_clave_fijada: 'Contraseña cambiada por un administrador',
-  perfil_editado: 'Editó su perfil',
-  perfil_clave_cambiada: 'Cambió su contraseña',
-}
-const CAMPOS: Readonly<Record<string, string>> = {
-  nombre: 'Nombre', apellido: 'Apellido', correo: 'Correo', telefono: 'Teléfono', direccion: 'Dirección', rol: 'Rol',
-}
-const valor = (v: unknown) => (typeof v === 'string' && v !== '' ? v : 'vacío')
 
 export function Historial({ usuarioId }: { usuarioId: number }) {
   const [pagina, setPagina] = useState(1)
@@ -44,9 +30,9 @@ export function Historial({ usuarioId }: { usuarioId: number }) {
                 {formatearFecha(c.creado_en)} · {c.actor_nombre || 'Sistema'}{c.ip !== '' && ` · ${c.ip}`}
               </span>
             </div>
-            {Object.entries(c.detalle?.cambios ?? {}).map(([campo, x]) => (
-              <p key={campo} className="break-words text-muted-foreground">
-                {CAMPOS[campo] ?? campo}: {valor(x.antes)} → <span className="text-foreground">{valor(x.despues)}</span>
+            {lineasDeDetalle(c.detalle).map((l) => (
+              <p key={l.campo} className="break-words text-muted-foreground">
+                {l.campo}: {l.antes !== undefined && `${l.antes} → `}<span className="text-foreground">{l.despues}</span>
               </p>
             ))}
           </li>

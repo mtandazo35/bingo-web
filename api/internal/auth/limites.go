@@ -12,16 +12,16 @@ const EdadMaximaPendiente = 2 * time.Minute
 
 const (
 	sqlContarIP = `SELECT COUNT(*) FROM accesos WHERE ip_clave = $3 AND creado_en > $1
-		AND resultado <> 'ok' AND (resultado <> 'pendiente' OR creado_en > $2)`
+		AND resultado NOT IN ('ok', 'salida', 'sesion_revocada') AND (resultado <> 'pendiente' OR creado_en > $2)`
 	sqlContarPar = `SELECT COUNT(*) FROM accesos
 		WHERE correo = $3 AND ip_clave = $4 AND creado_en > $1
-		AND resultado <> 'ok' AND (resultado <> 'pendiente' OR creado_en > $2)`
+		AND resultado NOT IN ('ok', 'salida', 'sesion_revocada') AND (resultado <> 'pendiente' OR creado_en > $2)`
 	sqlContarCorreo = `SELECT COUNT(*) FROM accesos WHERE correo = $3 AND creado_en > $1
-		AND resultado <> 'ok' AND (resultado <> 'pendiente' OR creado_en > $2)`
+		AND resultado NOT IN ('ok', 'salida', 'sesion_revocada') AND (resultado <> 'pendiente' OR creado_en > $2)`
 	sqlSalidaIP = `SELECT CEIL(EXTRACT(EPOCH FROM
 		((creado_en + CASE WHEN resultado = 'pendiente'
 		THEN make_interval(secs => $1) ELSE make_interval(secs => $2) END) - $3)))::bigint
-		FROM accesos WHERE creado_en > $4 AND resultado <> 'ok'
+		FROM accesos WHERE creado_en > $4 AND resultado NOT IN ('ok', 'salida', 'sesion_revocada')
 		AND (resultado <> 'pendiente' OR creado_en > $5) AND ip_clave = $6
 		ORDER BY creado_en + CASE WHEN resultado = 'pendiente'
 		THEN make_interval(secs => $1) ELSE make_interval(secs => $2) END, id
@@ -29,7 +29,7 @@ const (
 	sqlSalidaPar = `SELECT CEIL(EXTRACT(EPOCH FROM
 		((creado_en + CASE WHEN resultado = 'pendiente'
 		THEN make_interval(secs => $1) ELSE make_interval(secs => $2) END) - $3)))::bigint
-		FROM accesos WHERE creado_en > $4 AND resultado <> 'ok'
+		FROM accesos WHERE creado_en > $4 AND resultado NOT IN ('ok', 'salida', 'sesion_revocada')
 		AND (resultado <> 'pendiente' OR creado_en > $5)
 		AND correo = $6 AND ip_clave = $7
 		ORDER BY creado_en + CASE WHEN resultado = 'pendiente'
@@ -38,7 +38,7 @@ const (
 	sqlSalidaCorreo = `SELECT CEIL(EXTRACT(EPOCH FROM
 		((creado_en + CASE WHEN resultado = 'pendiente'
 		THEN make_interval(secs => $1) ELSE make_interval(secs => $2) END) - $3)))::bigint
-		FROM accesos WHERE creado_en > $4 AND resultado <> 'ok'
+		FROM accesos WHERE creado_en > $4 AND resultado NOT IN ('ok', 'salida', 'sesion_revocada')
 		AND (resultado <> 'pendiente' OR creado_en > $5) AND correo = $6
 		ORDER BY creado_en + CASE WHEN resultado = 'pendiente'
 		THEN make_interval(secs => $1) ELSE make_interval(secs => $2) END, id

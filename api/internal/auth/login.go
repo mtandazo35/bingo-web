@@ -159,7 +159,7 @@ func (s *Service) Login(ctx context.Context, p ParamsLogin) (*SesionNueva, error
 	liberar = false
 	fin, cancelar := contextoDeCierre(ctx)
 	defer cancelar()
-	if err := s.Logout(fin, p.TokenActual); err != nil {
+	if err := s.revocarToken(fin, p.TokenActual, "sesion_revocada", MotivoNuevoIngreso); err != nil {
 		s.log.Error("fallo al revocar la sesión anterior", "error", err)
 	}
 	return &SesionNueva{Token: token, Expira: ahora.Add(s.cfg.SesionAbsoluta), Usuario: Principal{

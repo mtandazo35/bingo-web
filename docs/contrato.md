@@ -62,6 +62,7 @@ Permisos con forma `recurso:accion`. `:gestionar` implica `:ver`.
 | `usuarios:gestionar` | sí | no |
 | `eventos:ver` | sí | sí |
 | `eventos:gestionar` | sí | sí |
+| `auditoria:ver` | sí | no |
 
 ## 4. Sesión y login
 
@@ -143,3 +144,16 @@ Rutas, reglas y códigos de error: `docs/modulos/usuarios.md` secciones 5 y 6, t
 
 - Teléfono opcional y no único (7 a 10 dígitos); dirección opcional. No existe `telefono_duplicado`.
 - Cada evento del historial trae también `actor_nombre` (vacío si lo hizo el sistema).
+
+### 10. Registros (`/api/auditoria`, `/api/accesos`)
+
+Permiso `auditoria:ver`. Solo `GET`, paginados, del más reciente al más antiguo. Reglas: `docs/registros.md`.
+
+| Ruta | Filtros |
+|---|---|
+| `GET /api/auditoria` | `q` (persona u objeto), `tipo` (`usuario`, `evento`), `accion`, `desde`, `hasta` |
+| `GET /api/accesos` | `q` (correo, nombre o IP), `resultado` (`ok`, `fallidos`, `salida`, `sesion_revocada`), `desde`, `hasta` |
+
+- `desde` y `hasta` son días (`AAAA-MM-DD`) en hora de Ecuador; los dos se incluyen completos.
+- `objetivo_nombre` es el nombre actual o, si el registro se eliminó, el que guardó el detalle; `objetivo_existe` lo distingue.
+- `accesos.motivo` solo va con `sesion_revocada`: `cuenta_desactivada`, `clave_fijada`, `clave_cambiada`, `nuevo_ingreso`.

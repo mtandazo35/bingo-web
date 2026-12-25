@@ -131,23 +131,39 @@ func (s *Service) Autenticar(r *http.Request) (*Principal, error) {
 	return &p, nil
 }
 
+// Cada sesión cerrada deja su fila en accesos en la misma sentencia. ip_clave queda vacía: no es un intento de entrada.
+const (
+	sqlRevocarDeUsuario = `WITH cerradas AS (UPDATE sesiones SET revocada_en = $1
+		WHERE usuario_id = $2 AND revocada_en IS NULL AND id <> $3 RETURNING usuario_id, ip, user_agent, expira_en)
+		INSERT INTO accesos (usuario_id, correo, ip, user_agent, resultado, motivo, creado_en)
+		SELECT u.id, u.correo, c.ip, c.user_agent, 'sesion_revocada', $4, $1
+		FROM cerradas c JOIN usuarios u ON u.id = c.usuario_id WHERE c.expira_en > $1`
+	sqlRevocarToken = `WITH cerradas AS (UPDATE sesiones SET revocada_en = $1
+		WHERE token_hash = $2 AND revocada_en IS NULL RETURNING usuario_id, ip, user_agent, expira_en)
+		INSERT INTO accesos (usuario_id, correo, ip, user_agent, resultado, motivo, creado_en)
+		SELECT u.id, u.correo, c.ip, c.user_agent, $3, $4, $1
+		FROM cerradas c JOIN usuarios u ON u.id = c.usuario_id WHERE c.expira_en > $1`
+)
+
 // RevocarSesionesDeUsuario revoca las sesiones del usuario salvo la indicada.
-func (s *Service) RevocarSesionesDeUsuario(ctx context.Context, usuarioID, exceptoSesionID int64) error {
-	_, err := s.db.ExecContext(ctx,
-		"UPDATE sesiones SET revocada_en = $1 WHERE usuario_id = $2 AND revocada_en IS NULL AND id <> $3",
-		s.ahoraUTC(), usuarioID, exceptoSesionID)
+func (s *Service) RevocarSesionesDeUsuario(
+	ctx context.Context, usuarioID, exceptoSesionID int64, motivo Motivo,
+) error {
+	_, err := s.db.ExecContext(ctx, sqlRevocarDeUsuario, s.ahoraUTC(), usuarioID, exceptoSesionID, string(motivo))
 	return err
 }
 
 // Logout revoca la sesión del token y acepta valores inválidos o ya revocados.
 func (s *Service) Logout(ctx context.Context, token string) error {
+	return s.revocarToken(ctx, token, "salida", "")
+}
+
+func (s *Service) revocarToken(ctx context.Context, token, resultado string, motivo Motivo) error {
 	hash, ok := hashDeToken(token)
 	if !ok {
 		return nil
 	}
-	_, err := s.db.ExecContext(ctx,
-		"UPDATE sesiones SET revocada_en = $1 WHERE token_hash = $2 AND revocada_en IS NULL",
-		s.ahoraUTC(), hash)
+	_, err := s.db.ExecContext(ctx, sqlRevocarToken, s.ahoraUTC(), hash, resultado, string(motivo))
 	return err
 }
 

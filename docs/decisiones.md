@@ -19,6 +19,7 @@ Lo que decidió el dueño del sistema. **Manda** sobre el contrato, las especifi
 | 2026-12-24 | PDF A4 hecho en el servidor sin librería externa | Sin dependencias nuevas |
 | 2026-12-24 | El Operador gestiona bingos; solo el Administrador gestionará usuarios | Mínimo privilegio |
 | 2026-12-25 | Teléfono opcional y no único | Como en la plantilla; no se usa para entrar |
+| 2026-12-25 | Los intentos rechazados por el límite de intentos no se guardan uno a uno en accesos | Un ataque llenaría la base; sí quedan los fallos que lo provocaron |
 | 2026-12-25 | En la cuenta propia no se ofrece fijar la clave: se cambia en «Mi perfil» | Ahí se pide la clave actual |
 
 ## Fuera de alcance por ahora

@@ -68,10 +68,10 @@ func auditar(ctx context.Context, tx *sql.Tx, a Actor, accion string, id int64, 
 }
 
 // cerrarSesiones corre tras confirmar el cambio y no depende de que el cliente siga conectado.
-func (s *Service) cerrarSesiones(ctx context.Context, id, excepto int64) error {
+func (s *Service) cerrarSesiones(ctx context.Context, id, excepto int64, motivo auth.Motivo) error {
 	fin, cancelar := context.WithTimeout(context.WithoutCancel(ctx), plazoCierre)
 	defer cancelar()
-	if err := s.sesiones.RevocarSesionesDeUsuario(fin, id, excepto); err != nil {
+	if err := s.sesiones.RevocarSesionesDeUsuario(fin, id, excepto, motivo); err != nil {
 		return fmt.Errorf("cerrar sesiones: %w", err)
 	}
 	return nil
@@ -282,7 +282,7 @@ func (s *Service) Activar(ctx context.Context, a Actor, id int64, activo bool) (
 	if err != nil {
 		return u, err
 	}
-	return u, s.cerrarSesiones(ctx, id, 0)
+	return u, s.cerrarSesiones(ctx, id, 0, auth.MotivoCuentaDesactivada)
 }
 
 // FijarClave pone una clave nueva a un usuario y cierra todas sus sesiones.
@@ -319,7 +319,7 @@ func (s *Service) FijarClave(ctx context.Context, a Actor, id int64, clave strin
 	if err != nil {
 		return err
 	}
-	return s.cerrarSesiones(ctx, id, 0)
+	return s.cerrarSesiones(ctx, id, 0, auth.MotivoClaveFijada)
 }
 
 // Perfil devuelve la cuenta de quien pregunta.
@@ -398,5 +398,5 @@ func (s *Service) CambiarClave(ctx context.Context, a Actor, actual, nueva strin
 	if err != nil {
 		return err
 	}
-	return s.cerrarSesiones(ctx, a.ID, a.SesionID)
+	return s.cerrarSesiones(ctx, a.ID, a.SesionID, auth.MotivoClaveCambiada)
 }

@@ -6,10 +6,10 @@
 - **Hecho:** fundación y login (de la plantilla) + módulo Bingos: diseño de la hoja con vista previa, figuras por tabla,
   logo, generación de hojas sin cartones repetidos, PDF, consulta de una hoja por número, duplicar y archivar.
   Usuarios: gestión, roles, historial de cada cuenta y «Mi perfil» con cambio de contraseña.
+  Auditoría y accesos en pantalla, con los cierres de sesión y su motivo.
 - **Sin probar:** `despliegue/` (Compose, instalador y respaldo). La VM de desarrollo no tiene Docker.
 - **Desplegado:** en ningún servidor.
-- **Siguiente:** 1) probar `despliegue/` en un servidor con Docker; 2) auditoría y accesos en pantalla;
-  actualización; 3) día del bingo: tablero para cantar números y validación de ganadores con QR.
+- **Siguiente:** 1) probar `despliegue/` en un servidor con Docker; 2) actualización; 3) día del bingo: tablero para cantar números y validación de ganadores con QR.
 
 ## Desarrollo en la VM `maat` (sin Docker ni root)
 
@@ -17,6 +17,13 @@
 `test.sh ./...` (pruebas Go), `run.sh` (API en :8081 e interfaz compilada en :4173, solo locales).
 
 ## Diario
+
+### 2026-12-25 — Auditoría y accesos
+
+- Verificado: los 16 paquetes Go con pruebas y la suite web en verde; ocho mutaciones (permiso en ruta y en servicio, zona
+  horaria, día final, reservas internas, límites del login, sesiones caducadas, motivo), todas detectadas; recorrido real
+  por la API y capturas en escritorio y teléfono, en claro y en oscuro.
+- Pendiente (N3): la revisión adversaria por otra familia de modelos.
 
 ### 2026-12-25 — Usuarios y perfil
 

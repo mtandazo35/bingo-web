@@ -44,7 +44,7 @@ Reglas fijas:
 | Qué se guarda | Nota |
 |---|---|
 | Correo intentado, IP, resultado y hora | De cada intento de login, correcto o no |
-| Cierre de sesión y sesión revocada | Con su motivo |
+| Cierre de sesión y sesión revocada | Con su motivo; no cuentan para los límites de intentos |
 
 - Los intentos con correos inexistentes también se guardan.
 - La clave tecleada **no** se guarda nunca, ni siquiera fallida.
