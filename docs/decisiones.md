@@ -15,7 +15,7 @@ Lo que decidió el dueño del sistema. **Manda** sobre el contrato, las especifi
 |---|---|---|
 | 2026-12-24 | Dos cartones con los mismos números por columna, aunque en otro orden, cuentan como repetidos | Con tabla llena ganarían a la vez |
 | 2026-12-24 | Con hojas generadas no se cambian tablas, figuras ni número inicial | Ya están impresas; se duplica el bingo |
-| 2026-12-24 | Un bingo se archiva antes de poder eliminarse | Evita perder hojas vendidas por un clic |
+| 2026-12-25 | Un bingo se elimina directamente desde la lista; con hojas hay que escribir su título y nunca durante una jugada | Pedido del dueño; antes había que archivarlo |
 | 2026-12-24 | PDF A4 hecho en el servidor sin librería externa | Sin dependencias nuevas |
 | 2026-12-24 | El Operador gestiona bingos; solo el Administrador gestionará usuarios | Mínimo privilegio |
 | 2026-12-25 | Teléfono opcional y no único | Como en la plantilla; no se usa para entrar |
@@ -26,6 +26,7 @@ Lo que decidió el dueño del sistema. **Manda** sobre el contrato, las especifi
 | 2026-12-25 | «Cómo va la jugada» no sale en la pantalla del público | Anunciaría al ganador antes de que cante |
 | 2026-12-25 | Con un ganador anotado no se anula el último número: primero se quita el ganador | Dejaría un premio sin cartón completo |
 | 2026-12-25 | Se comprueba por el número impreso; en pantalla sale el código que debe llevar la hoja | Pedido del dueño; el código delata una copia con el número cambiado |
+| 2026-12-25 | Con números iguales, las tablas de una hoja son la misma; entre hojas no se repite ninguna | Pedido del dueño: una hoja para varias jugadas |
 
 ## Fuera de alcance por ahora
 

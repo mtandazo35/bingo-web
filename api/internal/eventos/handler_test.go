@@ -117,7 +117,7 @@ func TestCicloDeUnEvento(t *testing.T) {
 	b := nuevoBanco(t)
 	e := b.evento(b.pedir("POST", "/api/eventos", "2", valida()), 201)
 	if e.Titulo != "Gran Bingo" || len(e.Premios) != 1 || e.Color != "#1e3a5f" || e.Fecha != "2027-01-02" ||
-		e.Figuras[3] != llena || e.Hojas != 0 {
+		e.Figuras[3] != llenaConCentro || !e.Encabezado.Textos || e.Imagenes == nil || e.Hojas != 0 {
 		t.Fatalf("evento mal normalizado: %+v", e)
 	}
 	ruta := fmt.Sprintf("/api/eventos/%d", e.ID)
@@ -155,7 +155,6 @@ func TestCicloDeUnEvento(t *testing.T) {
 		t.Fatalf("duplicado = %+v", d)
 	}
 
-	b.error(b.pedir("DELETE", ruta, "2", nil), 409, "evento_activo")
 	b.evento(b.pedir("POST", ruta+"/archivar", "2", nil), 200)
 	b.evento(b.pedir("POST", ruta+"/archivar", "2", nil), 200)
 	b.error(b.pedir("POST", ruta+"/hojas", "2", map[string]int{"cantidad": 1}), 409, "evento_archivado")
@@ -176,8 +175,8 @@ func TestPermisos(t *testing.T) {
 	e := b.evento(b.pedir("POST", "/api/eventos", "1", valida()), 201)
 	id := fmt.Sprintf("/api/eventos/%d", e.ID)
 	rutas := [][2]string{{"GET", "/api/eventos"}, {"POST", "/api/eventos"}, {"GET", id}, {"PUT", id}, {"DELETE", id},
-		{"POST", id + "/duplicar"}, {"POST", id + "/archivar"}, {"POST", id + "/restaurar"}, {"PUT", id + "/logo"},
-		{"DELETE", id + "/logo"}, {"GET", id + "/logo"}, {"POST", id + "/hojas"}, {"GET", id + "/hojas/1"},
+		{"POST", id + "/duplicar"}, {"POST", id + "/archivar"}, {"POST", id + "/restaurar"},
+		{"GET", id + "/imagenes/1"}, {"GET", id + "/revision"}, {"POST", id + "/hojas"}, {"GET", id + "/hojas/1"},
 		{"GET", id + "/pdf?desde=1&hasta=1"}, {"GET", id + "/muestra"}}
 	for _, r := range rutas {
 		b.error(b.pedir(r[0], r[1], "", "{}"), 401, "no_autenticado")
@@ -201,8 +200,15 @@ func TestValidacion(t *testing.T) {
 		"color":           func(e *Entrada) { e.Color = "azul" },
 		"premios":         func(e *Entrada) { e.Premios = make13() },
 		"tablas_por_hoja": func(e *Entrada) { e.TablasPorHoja = 3 },
-		"figuras":         func(e *Entrada) { e.Figuras[1] = "1110000000001000000000000" },
+		"figuras":         func(e *Entrada) { e.Figuras[1] = "1110000000000000000000000" },
 		"numero_inicial":  func(e *Entrada) { e.NumeroInicial = 0 },
+		"encabezado": func(e *Entrada) {
+			e.Encabezado = encabezadoNormal()
+			e.Encabezado.Fondo = "rojo"
+		},
+		"imagenes": func(e *Entrada) {
+			e.Imagenes = []EntradaImagen{{Imagen: "PHN2Zy8+", Lugar: "centro", Tamano: "normal"}}
+		},
 	}
 	for campo, romper := range casos {
 		in := valida()
@@ -267,21 +273,80 @@ func TestFiguraInsuficiente(t *testing.T) {
 	}
 }
 
-func TestLogoYPDF(t *testing.T) {
+func enBase64(t *testing.T, m image.Image) string {
+	t.Helper()
+	var b bytes.Buffer
+	if err := png.Encode(&b, m); err != nil {
+		t.Fatal(err)
+	}
+	return base64.StdEncoding.EncodeToString(b.Bytes())
+}
+
+func TestImagenesDelEncabezado(t *testing.T) {
+	b := nuevoBanco(t)
+	in := valida()
+	opaca := image.NewGray(image.Rect(0, 0, 40, 20))
+	in.Imagenes = []EntradaImagen{{Imagen: enBase64(t, opaca), Lugar: "izquierda", Tabla: 3, Tamano: "normal"},
+		{Imagen: enBase64(t, image.NewNRGBA(image.Rect(0, 0, 40, 20))), Lugar: "tabla", Tabla: 4, Tamano: "chico"}}
+	e := b.evento(b.pedir("POST", "/api/eventos", "2", in), 201)
+	if len(e.Imagenes) != 2 || e.Imagenes[0].Tabla != 0 || e.Imagenes[1].Tabla != 4 {
+		t.Fatalf("imágenes = %+v", e.Imagenes)
+	}
+	ruta := fmt.Sprintf("/api/eventos/%d", e.ID)
+	tipo := func(ruta string, id int64) string {
+		return b.pedir("GET", fmt.Sprintf("%s/imagenes/%d", ruta, id), "2", nil).Header().Get("Content-Type")
+	}
+	// La que tiene transparencia sigue siendo PNG.
+	if a, c := tipo(ruta, e.Imagenes[0].ID), tipo(ruta, e.Imagenes[1].ID); a != "image/jpeg" || c != "image/png" {
+		t.Fatalf("tipos = %s y %s", a, c)
+	}
+	if w := b.pedir("GET", ruta+"/muestra", "2", nil); w.Code != 200 || !bytes.Contains(w.Body.Bytes(), []byte("/SMask")) {
+		t.Fatalf("la muestra = %d o perdió la transparencia", w.Code)
+	}
+
+	// Se reordenan, se quita una y se añade otra; la conservada mantiene su id. Vale también con hojas generadas.
+	b.evento(b.pedir("POST", ruta+"/hojas", "2", map[string]int{"cantidad": 1}), 201)
+	quedan := e.Imagenes[1].ID
+	in.Imagenes = []EntradaImagen{{Imagen: enBase64(t, opaca), Lugar: "completo", Tamano: "grande"}, {ID: quedan, Lugar: "derecha", Tamano: "normal"}}
+	e = b.evento(b.pedir("PUT", ruta, "2", in), 200)
+	if len(e.Imagenes) != 2 || e.Imagenes[0].Lugar != "completo" || e.Imagenes[1].ID != quedan || e.Imagenes[1].Lugar != "derecha" {
+		t.Fatalf("tras editar = %+v", e.Imagenes)
+	}
+	if n := b.contar(`SELECT count(*) FROM evento_imagenes`); n != 2 {
+		t.Fatalf("quedaron %d imágenes", n)
+	}
+	// La auditoría dice qué cambió, sin el contenido. Guardar lo mismo no deja rastro.
+	if n := b.contar(`SELECT count(*) FROM auditoria WHERE accion = 'evento_editado' AND detalle::text LIKE '%completo%' AND detalle::text NOT LIKE '%"imagen"%'`); n != 1 {
+		t.Fatalf("auditorías = %d", n)
+	}
+	in.Imagenes = entradasDe(e.Imagenes)
+	b.evento(b.pedir("PUT", ruta, "2", in), 200)
+	if n := b.contar(`SELECT count(*) FROM auditoria WHERE accion = 'evento_editado'`); n != 1 {
+		t.Fatalf("guardar lo mismo auditó %d veces", n)
+	}
+
+	// Duplicar copia las imágenes, con ids propios.
+	d := b.evento(b.pedir("POST", ruta+"/duplicar", "2", nil), 201)
+	if len(d.Imagenes) != 2 || d.Imagenes[1].ID == quedan || tipo(fmt.Sprintf("/api/eventos/%d", d.ID), d.Imagenes[1].ID) != "image/png" {
+		t.Fatalf("duplicado = %+v", d.Imagenes)
+	}
+	// La imagen de otro bingo ni se ve ni se puede usar desde este.
+	b.error(b.pedir("GET", fmt.Sprintf("%s/imagenes/%d", ruta, d.Imagenes[0].ID), "2", nil), 404, "no_encontrado")
+	for _, malas := range [][]EntradaImagen{{{ID: d.Imagenes[0].ID, Lugar: "centro", Tamano: "normal"}},
+		{{ID: quedan, Lugar: "centro", Tamano: "normal"}, {ID: quedan, Lugar: "centro", Tamano: "normal"}},
+		{{ID: quedan, Lugar: "arriba", Tamano: "normal"}}, {{ID: quedan, Lugar: "tabla", Tabla: 5, Tamano: "normal"}},
+		{{Lugar: "centro", Tamano: "normal"}}, make([]EntradaImagen, 11)} {
+		in.Imagenes = malas
+		if campos := b.error(b.pedir("PUT", ruta, "2", in), 422, "validacion"); campos["imagenes"] == "" {
+			t.Fatalf("campos = %v", campos)
+		}
+	}
+}
+
+func TestPDF(t *testing.T) {
 	b := nuevoBanco(t)
 	e := b.evento(b.pedir("POST", "/api/eventos", "2", valida()), 201)
 	ruta := fmt.Sprintf("/api/eventos/%d", e.ID)
-	var img bytes.Buffer
-	if err := png.Encode(&img, image.NewNRGBA(image.Rect(0, 0, 40, 20))); err != nil {
-		t.Fatal(err)
-	}
-	b.error(b.pedir("PUT", ruta+"/logo", "2", map[string]string{"imagen": base64.StdEncoding.EncodeToString([]byte("<svg/>"))}), 422, "validacion")
-	b.error(b.pedir("GET", ruta+"/logo", "2", nil), 404, "no_encontrado")
-	e = b.evento(b.pedir("PUT", ruta+"/logo", "2", map[string]string{"imagen": base64.StdEncoding.EncodeToString(img.Bytes())}), 200)
-	if w := b.pedir("GET", ruta+"/logo", "2", nil); !e.TieneLogo || w.Header().Get("Content-Type") != "image/jpeg" ||
-		!bytes.HasPrefix(w.Body.Bytes(), []byte{0xff, 0xd8}) {
-		t.Fatal("el logo no se guardó como JPEG")
-	}
 	if w := b.pedir("GET", ruta+"/muestra", "2", nil); w.Code != 200 || b.contar(`SELECT count(*) FROM hojas`) != 0 {
 		t.Fatalf("la muestra = %d o guardó hojas", w.Code)
 	}
@@ -295,8 +360,70 @@ func TestLogoYPDF(t *testing.T) {
 	for _, q := range []string{"", "?desde=3&hasta=2", "?desde=1&hasta=2001", "?desde=x&hasta=1"} {
 		b.error(b.pedir("GET", ruta+"/pdf"+q, "2", nil), 422, "validacion")
 	}
-	if b.evento(b.pedir("DELETE", ruta+"/logo", "2", nil), 200).TieneLogo {
-		t.Fatal("el logo sigue ahí")
+}
+
+func (b *banco) revision(id int64) Revision {
+	b.t.Helper()
+	w := b.pedir("GET", fmt.Sprintf("/api/eventos/%d/revision", id), "2", nil)
+	var r Revision
+	if err := json.Unmarshal(w.Body.Bytes(), &r); w.Code != 200 || err != nil {
+		b.t.Fatalf("revisión = %d: %s", w.Code, w.Body)
+	}
+	return r
+}
+
+// La misma hoja sirve para varias jugadas: todas sus tablas salen de los mismos números y ninguna otra hoja los repite.
+func TestNumerosIguales(t *testing.T) {
+	b := nuevoBanco(t)
+	in := valida()
+	in.NumerosIguales = true
+	e := b.evento(b.pedir("POST", "/api/eventos", "2", in), 201)
+	ruta := fmt.Sprintf("/api/eventos/%d", e.ID)
+	b.evento(b.pedir("POST", ruta+"/hojas", "2", map[string]int{"cantidad": 200}), 201)
+	hojas, err := NewService(b.db).Hojas(context.Background(), e.ID, 1, 200)
+	if err != nil || len(hojas) != 200 {
+		t.Fatalf("hojas = %d %v", len(hojas), err)
+	}
+	for _, h := range hojas {
+		for i, c := range h.Cartones {
+			for j, n := range c {
+				if quiere := h.Cartones[3][j]; e.Figuras[i][j] == '1' && n != quiere || e.Figuras[i][j] == '0' && n != 0 {
+					t.Fatalf("hoja %d, tabla %d, casilla %d = %d", h.Numero, i+1, j, n)
+				}
+			}
+		}
+		if h.Cartones[3][12] < 31 || h.Cartones[0][12] != 0 {
+			t.Fatalf("centro: %v", h.Cartones)
+		}
+	}
+	if r := b.revision(e.ID); r.Hojas != 200 || r.Tablas != 800 || r.Copias != 200 || r.Repetidas != 0 || r.MalFormadas != 0 {
+		t.Fatalf("revisión = %+v", r)
+	}
+	in.NumerosIguales = false
+	b.error(b.pedir("PUT", ruta, "2", in), 409, "evento_con_hojas")
+}
+
+// El comprobador no se fía de la huella guardada: encuentra una repetida aunque se cuele en la base.
+func TestRevisionEncuentraLoRepetido(t *testing.T) {
+	b := nuevoBanco(t)
+	e := b.evento(b.pedir("POST", "/api/eventos", "2", valida()), 201)
+	b.evento(b.pedir("POST", fmt.Sprintf("/api/eventos/%d/hojas", e.ID), "2", map[string]int{"cantidad": 20}), 201)
+	if r := b.revision(e.ID); r.Tablas != 80 || r.Repetidas != 0 || r.MalFormadas != 0 || r.Copias != 0 || r.Lista == nil {
+		t.Fatalf("recién generadas: %+v", r)
+	}
+	if _, err := b.db.Exec(`UPDATE cartones SET numeros = (SELECT numeros FROM cartones WHERE hoja_numero = 3 AND posicion = 1)
+		WHERE hoja_numero = 9 AND posicion = 2`); err != nil {
+		t.Fatal(err)
+	}
+	r := b.revision(e.ID)
+	if r.Repetidas != 1 || len(r.Lista) != 1 || r.Lista[0] != (Repetida{Hoja: 9, Tabla: 2, OtraHoja: 3, OtraTabla: 1}) {
+		t.Fatalf("con una repetida: %+v", r)
+	}
+	if _, err := b.db.Exec(`UPDATE cartones SET numeros = set_byte(numeros, 0, 75) WHERE hoja_numero = 1 AND posicion = 1`); err != nil {
+		t.Fatal(err)
+	}
+	if r = b.revision(e.ID); r.MalFormadas != 1 {
+		t.Fatalf("con una mal formada: %+v", r)
 	}
 }
 

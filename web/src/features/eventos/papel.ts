@@ -1,4 +1,19 @@
 /** Detalles de la hoja impresa que la pantalla repite igual que el PDF. */
+import type { Encabezado, Tamano } from './tipos'
+
+export const ENCABEZADO_NORMAL: Encabezado = {
+  textos: true, alineacion: 'centro', fondo: '', etiqueta: 'Organiza:', titulo_tamano: 'normal', titulo_color: '',
+  subtitulo_tamano: 'normal', subtitulo_color: '', organizador_tamano: 'normal', organizador_color: '',
+}
+
+/** Las mismas medidas que `hojapdf/cabecera.go`, en puntos (las de tabla, en casillas). */
+export const ESCALA_TEXTO: Record<Tamano, number> = { chico: 0.8, normal: 1, grande: 1.3 }
+export const ALTO_LADO: Record<Tamano, number> = { chico: 40, normal: 62, grande: 88 }
+export const ALTO_COMPLETO: Record<Tamano, number> = { chico: 60, normal: 95, grande: 140 }
+export const ALTO_TABLA: Record<Tamano, number> = { chico: 0.8, normal: 1.15, grande: 1.6 }
+
+/** Puntos del PDF en la unidad de la vista previa: el papel mide 595,28 puntos de ancho. */
+export const pt = (n: number) => `${(n * 100) / 595.28}cqw`
 
 /** Texto blanco u oscuro según la luminosidad del fondo (mismo umbral que el PDF). */
 export function colorDeTexto(fondo: string): string {

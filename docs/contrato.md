@@ -127,16 +127,21 @@ Permisos: leer y descargar `eventos:ver`; lo demás `eventos:gestionar`. Los dos
 | Ruta | Qué hace |
 |---|---|
 | `GET /api/eventos?q&archivados&page&page_size` | Lista |
-| `POST /api/eventos` · `GET/PUT/DELETE /api/eventos/{id}` | Alta, detalle, edición y borrado (solo archivado) |
+| `POST /api/eventos` · `GET/PUT/DELETE /api/eventos/{id}` | Alta, detalle, edición y borrado (nunca durante una jugada) |
 | `POST /api/eventos/{id}/duplicar` · `/archivar` · `/restaurar` | Copia sin hojas ni fecha; archivo |
-| `PUT` (`{"imagen": base64}`) · `DELETE` · `GET /api/eventos/{id}/logo` | Logo (se guarda siempre como JPEG) |
+| `GET /api/eventos/{id}/imagenes/{imagen}` | Contenido de una imagen de la hoja (JPEG, o PNG si tiene transparencia) |
+| `GET /api/eventos/{id}/revision` | Compara entre sí todas las tablas generadas y dice si alguna se repite |
 | `POST /api/eventos/{id}/hojas` (`{"cantidad": n}`) | Genera hojas a continuación de la última |
 | `GET /api/eventos/{id}/hojas/{numero}` | Una hoja con su código y sus cartones |
 | `GET /api/eventos/{id}/pdf?desde&hasta` · `/muestra` | PDF de hojas reales · hoja de prueba que no se guarda |
 
-- Una figura es una máscara de 25 caracteres 0/1 por filas; el centro (posición 12) siempre es libre; mínimo 4 casillas.
+- Una figura es una máscara de 25 caracteres 0/1 por filas; el centro (posición 12) en 0 es la casilla LIBRE; mínimo 4 casillas.
+- `imagenes` lleva las que quedan, en orden: `{id}` si ya estaba o `{imagen: base64}` si es nueva, con `lugar` (`izquierda`,
+  `centro`, `derecha`, `completo`, `tabla`), `tabla` (0 = todas) y `tamano`. Máximo 10; el cuerpo admite 12 MiB.
+- `encabezado`: alineación, fondo, tamaño y color de cada texto; un color vacío es el automático.
+- `numeros_iguales`: todas las tablas de la hoja salen de los mismos números. Se fija con la primera hoja.
 - Límites: 2000 hojas por pedido y por PDF, 10000 por evento.
-- Errores propios (409): `evento_con_hojas`, `evento_archivado`, `evento_activo`, `figura_insuficiente`.
+- Errores propios (409): `evento_con_hojas`, `evento_archivado`, `partida_abierta`, `figura_insuficiente`.
 
 ### 9. Usuarios (`/api/usuarios`, `/api/roles`, `/api/perfil`)
 

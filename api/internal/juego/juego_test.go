@@ -273,6 +273,9 @@ func TestElBingoQuedaQuietoMientrasSeJuega(t *testing.T) {
 	if _, err := b.eventos.Archivar(ctx, yo, b.id, true); err != eventos.ErrEnJuego {
 		t.Fatalf("archivar en juego: %v", err)
 	}
+	if err := b.eventos.Eliminar(ctx, yo, b.id); err != eventos.ErrEnJuego {
+		t.Fatalf("eliminar en juego: %v", err)
+	}
 	b.ok("/cerrar", m{"partida": p.ID})
 	if _, err := b.eventos.Archivar(ctx, yo, b.id, true); err != nil {
 		t.Fatal(err)

@@ -43,6 +43,11 @@ type Entrada struct {
 	TablasPorHoja int      `json:"tablas_por_hoja"`
 	Figuras       []string `json:"figuras"`
 	NumeroInicial int      `json:"numero_inicial"`
+	// NumerosIguales pone los mismos números en todas las tablas de la hoja: la misma hoja sirve para varias jugadas.
+	NumerosIguales bool `json:"numeros_iguales"`
+	// Encabezado nulo es el normal.
+	Encabezado *Encabezado     `json:"encabezado"`
+	Imagenes   []EntradaImagen `json:"imagenes"`
 }
 
 // limpiar quita los caracteres de control y los espacios sobrantes.
@@ -115,16 +120,22 @@ func (e *Entrada) validar() error {
 			campos["figuras"] = "La figura no es válida."
 			break
 		}
-		// El centro siempre es libre: se guarda en 0 para que la misma figura se escriba siempre igual.
-		f = f[:CasillaCentral] + "0" + f[CasillaCentral+1:]
-		e.Figuras[i] = f
 		if strings.Count(f, "1") < minCasillas {
-			campos["figuras"] = fmt.Sprintf("La tabla %d necesita al menos %d casillas, sin contar el centro.", i+1, minCasillas)
+			campos["figuras"] = fmt.Sprintf("La tabla %d necesita al menos %d casillas.", i+1, minCasillas)
 			break
 		}
 	}
 	if e.NumeroInicial < 1 || e.NumeroInicial > maxNumero {
 		campos["numero_inicial"] = fmt.Sprintf("Debe estar entre 1 y %d.", maxNumero)
+	}
+	if e.Encabezado == nil {
+		e.Encabezado = encabezadoNormal()
+	}
+	if m := e.Encabezado.validar(); m != "" {
+		campos["encabezado"] = m
+	}
+	if m := e.validarImagenes(); m != "" {
+		campos["imagenes"] = m
 	}
 	if len(campos) > 0 {
 		return &ErrValidacion{Campos: campos}

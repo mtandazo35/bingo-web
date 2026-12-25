@@ -1,11 +1,10 @@
-/** Ficha de un bingo: generar hojas, descargarlas en PDF, consultar una hoja y poner el logo. */
-import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+/** Ficha de un bingo: generar hojas, descargarlas en PDF, revisar que no se repitan y consultar una. */
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Archive, ArchiveRestore, Copy, Download, ImageUp, Pencil, Play, Search, Sparkles, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, Copy, Download, ListChecks, Pencil, Play, Search, Sparkles, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmarAccionDialog } from '@/components/ConfirmarAccionDialog'
-import { ConfirmarEliminarDialog } from '@/components/ConfirmarEliminarDialog'
 import { EncabezadoDeFicha } from '@/components/EncabezadoDeFicha'
 import { ErrorDeCarga } from '@/components/ErrorDeCarga'
 import { CargandoLista } from '@/components/ListaEstados'
@@ -19,10 +18,10 @@ import { ApiError } from '@/lib/api'
 import { textoDeError } from '@/lib/errores'
 import { leerIdDeRuta } from '@/lib/formato'
 import { useTituloDeDocumento } from '@/lib/useTituloDeDocumento'
-import { accionEvento, descargarHojas, descargarMuestra, eliminarEvento, generarHojas, leerHoja, ponerLogo, quitarLogo, urlDelLogo } from './api'
-import { useCambioDeEvento, useEvento, useRefrescarEventos } from './hooks'
-import { reducirImagen } from './imagen'
-import type { Evento } from './tipos'
+import { accionEvento, descargarHojas, descargarMuestra, generarHojas, leerHoja, revisarTablas } from './api'
+import { EliminarBingoDialog } from './EliminarBingoDialog'
+import { useCambioDeEvento, useEvento } from './hooks'
+import type { Evento, Revision } from './tipos'
 import { VistaHoja } from './VistaHoja'
 
 /** Hojas por archivo (mismo tope que la API). */
@@ -72,19 +71,41 @@ function CampoNumero({ id, etiqueta, valor, alCambiar, min = 1, max }: {
   )
 }
 
+const n = (x: number) => x.toLocaleString('es')
+
+function ResultadoDeRevision({ r }: { r: Revision }) {
+  if (r.repetidas === 0 && r.mal_formadas === 0) {
+    return (
+      <p role="status" className="rounded-lg bg-ok-suave px-3 py-2 text-sm font-medium text-ok">
+        {r.copias > 0
+          ? `Todo bien: ${n(r.hojas)} hojas comparadas y ninguna repite los números de otra. Dentro de cada hoja las tablas son iguales, como elegiste.`
+          : `Todo bien: ${n(r.tablas)} tablas comparadas entre sí y ninguna se repite.`}
+      </p>
+    )
+  }
+  return (
+    <div role="alert" className="space-y-1 rounded-lg bg-alerta-suave px-3 py-2 text-sm text-alerta">
+      <p className="font-medium">No imprimas estas hojas: {n(r.repetidas)} tablas repetidas y {n(r.mal_formadas)} mal formadas de {n(r.tablas)}.</p>
+      {r.lista.length > 0 && (
+        <ul className="max-h-40 overflow-y-auto">
+          {r.lista.map((x) => <li key={`${x.hoja}-${x.tabla}`}>Hoja {x.hoja}, tabla {x.tabla}: igual que la hoja {x.otra_hoja}, tabla {x.otra_tabla}</li>)}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 function Ficha({ evento }: { evento: Evento }) {
   const { usuario } = useAuth()
   const gestiona = tienePermiso(usuario, 'eventos:gestionar')
   const editable = gestiona && !evento.archivado
   const navigate = useNavigate()
-  const refrescar = useRefrescarEventos()
   const [dialogo, setDialogo] = useState<'archivar' | 'eliminar' | null>(null)
   const primera = evento.ultimo_numero - evento.hojas + 1
 
   const [cantidad, setCantidad] = useState('100')
   const generar = useCambioDeEvento((n: number) => generarHojas(evento.id, n))
   const accion = useCambioDeEvento((a: 'duplicar' | 'archivar' | 'restaurar') => accionEvento(evento.id, a))
-  const logo = useCambioDeEvento((v: string | null) => (v === null ? quitarLogo(evento.id) : ponerLogo(evento.id, v)))
 
   // Vacío = el valor por defecto, que sigue a las hojas generadas.
   const [desde, setDesde] = useState<string | null>(null)
@@ -94,26 +115,13 @@ function Ficha({ evento }: { evento: Evento }) {
   const pdf = useMutation({ mutationFn: () => descargarHojas(evento.id, Number(desdeN), Number(hastaN)) })
   const muestra = useMutation({ mutationFn: () => descargarMuestra(evento.id) })
 
+  const revision = useMutation({ mutationFn: () => revisarTablas(evento.id) })
   const [numero, setNumero] = useState('')
   const buscar = useMutation({ mutationFn: (n: number) => leerHoja(evento.id, n) })
-  const archivo = useRef<HTMLInputElement>(null)
-  const [falloImagen, setFalloImagen] = useState(false)
 
   const alEnviar = (fn: () => void) => (e: FormEvent) => {
     e.preventDefault()
     fn()
-  }
-
-  async function elegirLogo(e: ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0]
-    e.target.value = ''
-    if (f === undefined) return
-    setFalloImagen(false)
-    try {
-      logo.mutate(await reducirImagen(f))
-    } catch {
-      setFalloImagen(true)
-    }
   }
 
   return (
@@ -161,19 +169,17 @@ function Ficha({ evento }: { evento: Evento }) {
                 <Copy aria-hidden="true" />Duplicar
               </Button>
               {evento.archivado ? (
-                <>
-                  <Button variant="outline" size="sm" disabled={accion.isPending} onClick={() => accion.mutate('restaurar')}>
-                    <ArchiveRestore aria-hidden="true" />Restaurar
-                  </Button>
-                  <Button variant="destructive" size="sm" onClick={() => setDialogo('eliminar')}>
-                    <Trash2 aria-hidden="true" />Eliminar
-                  </Button>
-                </>
+                <Button variant="outline" size="sm" disabled={accion.isPending} onClick={() => accion.mutate('restaurar')}>
+                  <ArchiveRestore aria-hidden="true" />Restaurar
+                </Button>
               ) : (
                 <Button variant="outline" size="sm" onClick={() => setDialogo('archivar')}>
                   <Archive aria-hidden="true" />Archivar
                 </Button>
               )}
+              <Button variant="destructive" size="sm" onClick={() => setDialogo('eliminar')}>
+                <Trash2 aria-hidden="true" />Eliminar
+              </Button>
             </>
             )}
           </>
@@ -196,6 +202,7 @@ function Ficha({ evento }: { evento: Evento }) {
                     onSuccess: () => {
                       setDesde(null)
                       setHasta(null)
+                      revision.mutate()
                       toast.success(`${Number(cantidad).toLocaleString('es')} hojas generadas.`)
                     },
                   }),
@@ -230,6 +237,16 @@ function Ficha({ evento }: { evento: Evento }) {
           </Panel>
 
           {evento.hojas > 0 && (
+            <Panel titulo="Comprobar que no se repite ninguna tabla">
+              <Button variant="outline" disabled={revision.isPending} onClick={() => revision.mutate()}>
+                <ListChecks aria-hidden="true" />{revision.isPending ? 'Comparando…' : 'Comprobar todas las tablas'}
+              </Button>
+              {revision.data && <ResultadoDeRevision r={revision.data} />}
+              <Fallo error={revision.error} />
+            </Panel>
+          )}
+
+          {evento.hojas > 0 && (
             <Panel titulo="Consultar una hoja">
               <form className="flex flex-wrap items-end gap-3" onSubmit={alEnviar(() => buscar.mutate(Number(numero)))}>
                 <CampoNumero id="numero" etiqueta="Hoja n.º" valor={numero} alCambiar={setNumero} />
@@ -251,30 +268,12 @@ function Ficha({ evento }: { evento: Evento }) {
             </Panel>
           )}
 
-          {editable && (
-            <Panel titulo="Logo">
-              <input ref={archivo} type="file" accept="image/png,image/jpeg" className="sr-only" aria-label="Archivo del logo" tabIndex={-1} onChange={(e) => void elegirLogo(e)} />
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" disabled={logo.isPending} onClick={() => archivo.current?.click()}>
-                  <ImageUp aria-hidden="true" />{evento.tiene_logo ? 'Cambiar logo' : 'Subir logo'}
-                </Button>
-                {evento.tiene_logo && (
-                  <Button variant="ghost" size="sm" disabled={logo.isPending} onClick={() => logo.mutate(null)}>
-                    Quitar
-                  </Button>
-                )}
-              </div>
-              <p className="text-sm text-muted-foreground">PNG o JPG. Sale arriba a la izquierda de cada hoja.</p>
-              {falloImagen && <p role="alert" className="text-sm text-destructive">No se pudo leer la imagen. Usa un PNG o JPG.</p>}
-              <Fallo error={logo.error} />
-            </Panel>
-          )}
         </div>
         <aside className="lg:sticky lg:top-4 lg:self-start">
           <p className="mb-2 text-sm font-medium text-muted-foreground">
             {buscar.data ? `Hoja ${buscar.data.numero}` : 'Vista previa'}
           </p>
-          <VistaHoja datos={evento} logo={urlDelLogo(evento)} hoja={buscar.data} />
+          <VistaHoja datos={evento} eventoId={evento.id} hoja={buscar.data} />
         </aside>
       </div>
 
@@ -290,19 +289,7 @@ function Ficha({ evento }: { evento: Evento }) {
         />
       )}
       {dialogo === 'eliminar' && (
-        <ConfirmarEliminarDialog
-          titulo={`¿Eliminar «${evento.titulo}»?`}
-          descripcion={`Se borrarán también sus ${evento.hojas.toLocaleString('es')} hojas y no se podrán reimprimir. No se puede deshacer.`}
-          textoAConfirmar={evento.titulo}
-          etiquetaDelTexto="Para confirmar, escribe el título del bingo"
-          eliminar={async () => {
-            await eliminarEvento(evento.id)
-            await refrescar()
-            void navigate('/eventos')
-          }}
-          textoExito="Bingo eliminado."
-          alCerrar={() => setDialogo(null)}
-        />
+        <EliminarBingoDialog evento={evento} alEliminar={() => void navigate('/eventos')} alCerrar={() => setDialogo(null)} />
       )}
     </div>
   )

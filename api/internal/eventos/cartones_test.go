@@ -16,7 +16,7 @@ func TestCartonRespetaColumnasFiguraYNoRepite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, figura := range []string{llena, equis} {
+	for _, figura := range []string{llena, equis, llenaConCentro} {
 		vistos := map[byte]bool{}
 		for range 2000 {
 			c := generarCarton(azar, figura)
@@ -64,6 +64,23 @@ func TestHuellaIgnoraElOrdenDentroDeLaColumna(t *testing.T) {
 	}
 }
 
+// Con números iguales, casi agotadas las combinaciones, sigue sin repetirse ninguna tabla entre hojas.
+func TestGenerarHojaIgualSinRepetir(t *testing.T) {
+	azar, _ := nuevoAzar()
+	usadas, vistas := map[Carton]bool{}, map[Carton]bool{}
+	figura := "1000010000100001000000000"
+	for range 682 {
+		h := generarHoja(azar, []string{figura, figura}, true, usadas)
+		if h[0].numeros != h[1].numeros || h[0].repetida || !h[1].repetida {
+			t.Fatalf("tablas = %+v", h)
+		}
+		if vistas[h[0].huella] {
+			t.Fatal("dos hojas con los mismos números")
+		}
+		vistas[h[0].huella] = true
+	}
+}
+
 func TestCabenHojas(t *testing.T) {
 	cuatro := "1000010000100001000000000" // solo la columna B, sin el centro
 	if combinaciones(cantidades(cuatro)) != 1365 {
@@ -71,15 +88,18 @@ func TestCabenHojas(t *testing.T) {
 	}
 	casos := []struct {
 		figuras []string
+		iguales bool
 		hojas   int
 		caben   bool
 	}{
-		{[]string{cuatro}, 682, true}, {[]string{cuatro}, 683, false},
-		{[]string{cuatro, cuatro}, 341, true}, {[]string{cuatro, cuatro}, 342, false},
-		{[]string{llena, equis}, MaxHojasPorEvento, true},
+		{[]string{cuatro}, false, 682, true}, {[]string{cuatro}, false, 683, false},
+		{[]string{cuatro, cuatro}, false, 341, true}, {[]string{cuatro, cuatro}, false, 342, false},
+		// Con números iguales las copias no gastan combinaciones.
+		{[]string{cuatro, cuatro}, true, 682, true}, {[]string{cuatro, cuatro}, true, 683, false},
+		{[]string{llena, equis}, false, MaxHojasPorEvento, true},
 	}
 	for _, c := range casos {
-		if cabenHojas(c.figuras, c.hojas) != c.caben {
+		if cabenHojas(c.figuras, c.iguales, c.hojas) != c.caben {
 			t.Errorf("cabenHojas(%d figuras, %d) != %v", len(c.figuras), c.hojas, c.caben)
 		}
 	}

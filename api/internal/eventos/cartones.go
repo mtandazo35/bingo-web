@@ -9,8 +9,6 @@ import (
 const (
 	// Casillas es la cantidad de casillas de una tabla de bingo (5 x 5, por filas).
 	Casillas = 25
-	// CasillaCentral es la posición libre del centro.
-	CasillaCentral = 12
 	// numerosPorColumna: B 1-15, I 16-30, N 31-45, G 46-60 y O 61-75.
 	numerosPorColumna = 15
 	// alfabetoCodigo no lleva letras ni cifras que se confundan al leerlas en papel (0/O, 1/I/L).
@@ -18,7 +16,10 @@ const (
 	largoCodigo    = 8
 )
 
-// Carton son los números de una tabla, por filas; 0 es una casilla sin número.
+// llenaConCentro lleva número en las 25 casillas.
+const llenaConCentro = "1111111111111111111111111"
+
+// Carton son los números de una tabla, por filas; 0 es una casilla sin número (el centro libre, por ejemplo).
 type Carton [Casillas]byte
 
 // nuevoAzar devuelve un generador sembrado con azar criptográfico: las series no se pueden repetir ni adivinar.
@@ -37,7 +38,7 @@ func generarCarton(azar *rand.Rand, figura string) Carton {
 		orden := azar.Perm(numerosPorColumna)
 		for fila := range 5 {
 			i := fila*5 + col
-			if i != CasillaCentral && figura[i] == '1' {
+			if figura[i] == '1' {
 				c[i] = byte(col*numerosPorColumna + 1 + orden[fila])
 			}
 		}
@@ -63,7 +64,7 @@ func (c Carton) huella() Carton {
 func cantidades(figura string) [5]int {
 	var n [5]int
 	for i := range Casillas {
-		if i != CasillaCentral && figura[i] == '1' {
+		if figura[i] == '1' {
 			n[i%5]++
 		}
 	}
@@ -82,7 +83,11 @@ func combinaciones(n [5]int) int64 {
 
 // cabenHojas comprueba que las figuras admitan esa cantidad TOTAL de hojas sin repetir cartones. Solo se usa hasta
 // la mitad de las combinaciones, para que buscar uno libre al azar sea siempre rápido.
-func cabenHojas(figuras []string, hojas int) bool {
+func cabenHojas(figuras []string, iguales bool, hojas int) bool {
+	if iguales {
+		// Las tablas con la misma figura son copias: cuentan una vez.
+		figuras = slices.Compact(slices.Sorted(slices.Values(figuras)))
+	}
 	usos := map[[5]int]int64{}
 	for _, f := range figuras {
 		usos[cantidades(f)] += int64(hojas)
@@ -104,6 +109,47 @@ func generarUnico(azar *rand.Rand, figura string, usadas map[Carton]bool) (Carto
 			usadas[h] = true
 			return c, h
 		}
+	}
+}
+
+// tablaNueva es un cartón listo para guardar. repetida marca la copia de otra tabla de la misma hoja.
+type tablaNueva struct {
+	numeros, huella Carton
+	repetida        bool
+}
+
+// generarHoja genera las tablas de una hoja. Con iguales, todas salen de los mismos 25 números y cada figura enseña
+// los suyos; ninguna puede coincidir con una tabla de otra hoja.
+func generarHoja(azar *rand.Rand, figuras []string, iguales bool, usadas map[Carton]bool) []tablaNueva {
+	tablas := make([]tablaNueva, len(figuras))
+	if !iguales {
+		for i, f := range figuras {
+			tablas[i].numeros, tablas[i].huella = generarUnico(azar, f, usadas)
+		}
+		return tablas
+	}
+otra:
+	for {
+		base := generarCarton(azar, llenaConCentro)
+		propias := map[Carton]bool{}
+		for i, f := range figuras {
+			c := base
+			for j := range c {
+				if f[j] != '1' {
+					c[j] = 0
+				}
+			}
+			h := c.huella()
+			if usadas[h] {
+				continue otra
+			}
+			tablas[i] = tablaNueva{numeros: c, huella: h, repetida: propias[h]}
+			propias[h] = true
+		}
+		for h := range propias {
+			usadas[h] = true
+		}
+		return tablas
 	}
 }
 

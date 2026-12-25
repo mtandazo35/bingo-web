@@ -198,6 +198,11 @@ func ErrorInterno(w http.ResponseWriter) {
 // Content-Type application/json, limita el tamaño, rechaza campos desconocidos y
 // datos sobrantes. Si algo falla escribe un 400 `solicitud_invalida` y devuelve false.
 func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
+	return DecodeJSONHasta(w, r, dst, MaxCuerpo)
+}
+
+// DecodeJSONHasta es DecodeJSON con otro tamaño máximo, para la ruta que recibe imágenes.
+func DecodeJSONHasta(w http.ResponseWriter, r *http.Request, dst any, limite int64) bool {
 	invalida := func(msg string) bool {
 		Error(w, http.StatusBadRequest, "solicitud_invalida", msg)
 		return false
@@ -205,7 +210,7 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
 		return invalida("La petición debe enviarse como JSON (Content-Type: application/json).")
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, MaxCuerpo)
+	r.Body = http.MaxBytesReader(w, r.Body, limite)
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(dst); err != nil {

@@ -6,22 +6,13 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"image"
-	"image/color"
-	"image/draw"
-	"image/jpeg"
-	_ "image/png" // el logo puede llegar en PNG
 	"slices"
 
 	"bingo-web.local/api/internal/auditoria"
 	"bingo-web.local/api/internal/dbx"
 )
 
-const (
-	objetivo = "evento"
-	// maxLadoLogo acota la memoria que ocupa decodificar una imagen enviada.
-	maxLadoLogo = 2000
-)
+const objetivo = "evento"
 
 // Service contiene las reglas de negocio de los eventos. El permiso lo exige cada ruta (handler.go).
 type Service struct{ db *sql.DB }
@@ -33,9 +24,10 @@ type fila interface{ Scan(...any) error }
 
 func escanear(f fila) (Evento, error) {
 	var e Evento
-	var premios, figuras []byte
+	var premios, figuras, encabezado, imagenes []byte
 	err := f.Scan(&e.ID, &e.Titulo, &e.Subtitulo, &e.Organizador, &e.Lugar, &e.Fecha, &e.Hora, &e.Valor, &e.Nota,
-		&e.Centro, &premios, &e.Color, &e.TablasPorHoja, &figuras, &e.NumeroInicial, &e.Archivado, &e.TieneLogo,
+		&e.Centro, &premios, &e.Color, &e.TablasPorHoja, &figuras, &e.NumeroInicial, &e.NumerosIguales, &encabezado,
+		&imagenes, &e.Archivado,
 		&e.Hojas, &e.UltimoNumero, &e.CreadoEn, &e.ActualizadoEn)
 	if errors.Is(err, sql.ErrNoRows) {
 		return e, ErrNoExiste
@@ -43,10 +35,8 @@ func escanear(f fila) (Evento, error) {
 	if err != nil {
 		return e, err
 	}
-	if err := json.Unmarshal(premios, &e.Premios); err != nil {
-		return e, err
-	}
-	return e, json.Unmarshal(figuras, &e.Figuras)
+	return e, errors.Join(json.Unmarshal(premios, &e.Premios), json.Unmarshal(figuras, &e.Figuras),
+		json.Unmarshal(encabezado, &e.Encabezado), json.Unmarshal(imagenes, &e.Imagenes))
 }
 
 // Leer devuelve un evento.
@@ -112,7 +102,8 @@ func (s *Service) cambiar(ctx context.Context, id int64, fn func(*sql.Tx, Evento
 func insertar(ctx context.Context, tx *sql.Tx, in Entrada) (int64, error) {
 	var id int64
 	err := tx.QueryRowContext(ctx, sqlInsertar, in.Titulo, in.Subtitulo, in.Organizador, in.Lugar, in.Fecha, in.Hora,
-		in.Valor, in.Nota, in.Centro, in.Premios, in.Color, in.TablasPorHoja, in.Figuras, in.NumeroInicial).Scan(&id)
+		in.Valor, in.Nota, in.Centro, in.Premios, in.Color, in.TablasPorHoja, in.Figuras, in.NumeroInicial,
+		in.NumerosIguales, string(jsonDe(in.Encabezado))).Scan(&id)
 	return id, err
 }
 
@@ -127,6 +118,9 @@ func (s *Service) Crear(ctx context.Context, a Actor, in Entrada) (Evento, error
 		if err != nil {
 			return err
 		}
+		if _, err := guardarImagenes(ctx, tx, id, nil, in.Imagenes); err != nil {
+			return err
+		}
 		if err := s.auditar(ctx, tx, a, "evento_creado", id, map[string]any{"titulo": in.Titulo}); err != nil {
 			return err
 		}
@@ -139,7 +133,8 @@ func (s *Service) Crear(ctx context.Context, a Actor, in Entrada) (Evento, error
 func entradaDe(e Evento) Entrada {
 	return Entrada{Titulo: e.Titulo, Subtitulo: e.Subtitulo, Organizador: e.Organizador, Lugar: e.Lugar, Fecha: e.Fecha,
 		Hora: e.Hora, Valor: e.Valor, Nota: e.Nota, Centro: e.Centro, Premios: e.Premios, Color: e.Color,
-		TablasPorHoja: e.TablasPorHoja, Figuras: e.Figuras, NumeroInicial: e.NumeroInicial}
+		TablasPorHoja: e.TablasPorHoja, Figuras: e.Figuras, NumeroInicial: e.NumeroInicial,
+		NumerosIguales: e.NumerosIguales, Encabezado: &e.Encabezado, Imagenes: entradasDe(e.Imagenes)}
 }
 
 // Editar cambia un evento. Con hojas generadas solo se cambian los textos: la forma de las tablas ya está impresa.
@@ -152,9 +147,15 @@ func (s *Service) Editar(ctx context.Context, a Actor, id int64, in Entrada) (Ev
 			return ErrArchivado
 		}
 		if e.Hojas > 0 && (in.TablasPorHoja != e.TablasPorHoja || in.NumeroInicial != e.NumeroInicial ||
-			!slices.Equal(in.Figuras, e.Figuras)) {
+			in.NumerosIguales != e.NumerosIguales || !slices.Equal(in.Figuras, e.Figuras)) {
 			return ErrConHojas
 		}
+		// Las imágenes pasan a la auditoría sin su contenido: solo cuál y dónde.
+		imagenes, err := guardarImagenes(ctx, tx, id, e.Imagenes, in.Imagenes)
+		if err != nil {
+			return err
+		}
+		in.Imagenes = imagenes
 		antes, err := json.Marshal(entradaDe(e))
 		if err != nil {
 			return err
@@ -168,7 +169,7 @@ func (s *Service) Editar(ctx context.Context, a Actor, id int64, in Entrada) (Ev
 		}
 		if _, err := tx.ExecContext(ctx, sqlActualizar, id, in.Titulo, in.Subtitulo, in.Organizador, in.Lugar, in.Fecha,
 			in.Hora, in.Valor, in.Nota, in.Centro, in.Premios, in.Color, in.TablasPorHoja, in.Figuras,
-			in.NumeroInicial); err != nil {
+			in.NumeroInicial, in.NumerosIguales, string(jsonDe(in.Encabezado))); err != nil {
 			return err
 		}
 		return s.auditar(ctx, tx, a, "evento_editado", id,
@@ -176,7 +177,7 @@ func (s *Service) Editar(ctx context.Context, a Actor, id int64, in Entrada) (Ev
 	})
 }
 
-// Duplicar crea un evento nuevo con la misma configuración y logo, sin hojas ni fecha.
+// Duplicar crea un evento nuevo con la misma configuración e imágenes, sin hojas ni fecha.
 func (s *Service) Duplicar(ctx context.Context, a Actor, id int64) (Evento, error) {
 	var nuevo Evento
 	err := dbx.ConTx(ctx, s.db, func(tx *sql.Tx) error {
@@ -190,7 +191,7 @@ func (s *Service) Duplicar(ctx context.Context, a Actor, id int64) (Evento, erro
 		if err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, sqlCopiarLogo, nid, id); err != nil {
+		if _, err := tx.ExecContext(ctx, sqlCopiarImagenes, nid, id); err != nil {
 			return err
 		}
 		if err := s.auditar(ctx, tx, a, "evento_duplicado", nid, map[string]any{"origen": id}); err != nil {
@@ -234,7 +235,7 @@ func (s *Service) Archivar(ctx context.Context, a Actor, id int64, archivar bool
 	})
 }
 
-// Eliminar borra un evento archivado con todas sus hojas.
+// Eliminar borra un evento con todas sus hojas y partidas, salvo que se esté jugando.
 func (s *Service) Eliminar(ctx context.Context, a Actor, id int64) error {
 	return dbx.ConTx(ctx, s.db, func(tx *sql.Tx) error {
 		var x int64
@@ -247,67 +248,14 @@ func (s *Service) Eliminar(ctx context.Context, a Actor, id int64) error {
 		if err != nil {
 			return err
 		}
-		if !e.Archivado {
-			return ErrActivo
+		if err := exigirSinPartida(ctx, tx, id); err != nil {
+			return err
 		}
 		if _, err := tx.ExecContext(ctx, sqlEliminar, id); err != nil {
 			return err
 		}
 		return s.auditar(ctx, tx, a, "evento_eliminado", id, map[string]any{"titulo": e.Titulo, "hojas": e.Hojas})
 	})
-}
-
-// PonerLogo guarda el logo (nil lo quita). La imagen se vuelve a codificar siempre como JPEG sobre fondo blanco: lo
-// que se guarda y se sirve nunca son los bytes que llegaron.
-func (s *Service) PonerLogo(ctx context.Context, a Actor, id int64, datos []byte) (Evento, error) {
-	var limpio any
-	accion := "evento_logo_quitado"
-	if datos != nil {
-		b, err := normalizarLogo(datos)
-		if err != nil {
-			return Evento{}, &ErrValidacion{Campos: map[string]string{"imagen": "Debe ser una imagen PNG o JPG de hasta 2000 x 2000."}}
-		}
-		limpio, accion = b, "evento_logo_cambiado"
-	}
-	return s.cambiar(ctx, id, func(tx *sql.Tx, e Evento) error {
-		if e.Archivado {
-			return ErrArchivado
-		}
-		if _, err := tx.ExecContext(ctx, sqlPonerLogo, id, limpio); err != nil {
-			return err
-		}
-		return s.auditar(ctx, tx, a, accion, id, nil)
-	})
-}
-
-func normalizarLogo(datos []byte) ([]byte, error) {
-	cfg, _, err := image.DecodeConfig(bytes.NewReader(datos))
-	if err != nil {
-		return nil, err
-	}
-	if cfg.Width < 1 || cfg.Height < 1 || cfg.Width > maxLadoLogo || cfg.Height > maxLadoLogo {
-		return nil, errors.New("tamaño de imagen fuera de rango")
-	}
-	origen, _, err := image.Decode(bytes.NewReader(datos))
-	if err != nil {
-		return nil, err
-	}
-	lienzo := image.NewRGBA(image.Rect(0, 0, cfg.Width, cfg.Height))
-	draw.Draw(lienzo, lienzo.Bounds(), image.NewUniform(color.White), image.Point{}, draw.Src)
-	draw.Draw(lienzo, lienzo.Bounds(), origen, origen.Bounds().Min, draw.Over)
-	var b bytes.Buffer
-	err = jpeg.Encode(&b, lienzo, &jpeg.Options{Quality: 90})
-	return b.Bytes(), err
-}
-
-// Logo devuelve el JPEG guardado (nil si no tiene).
-func (s *Service) Logo(ctx context.Context, id int64) ([]byte, error) {
-	var b []byte
-	err := s.db.QueryRowContext(ctx, sqlLeerLogo, id).Scan(&b)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, ErrNoExiste
-	}
-	return b, err
 }
 
 // Generar añade hojas nuevas al evento, numeradas a continuación de la última.
@@ -329,7 +277,7 @@ func (s *Service) Generar(ctx context.Context, a Actor, id int64, cantidad int) 
 		if e.Hojas+cantidad > MaxHojasPorEvento {
 			return &ErrValidacion{Campos: map[string]string{"cantidad": "Un evento admite hasta 10000 hojas."}}
 		}
-		if !cabenHojas(e.Figuras, e.Hojas+cantidad) {
+		if !cabenHojas(e.Figuras, e.NumerosIguales, e.Hojas+cantidad) {
 			return ErrFiguraInsuficiente
 		}
 		usadas, codigos, err := usados(ctx, tx, id)
@@ -341,19 +289,20 @@ func (s *Service) Generar(ctx context.Context, a Actor, id int64, cantidad int) 
 		numeros, claves := make([]int32, 0, cantidad), make([]string, 0, cantidad)
 		hojas, posiciones := make([]int32, 0, total), make([]int16, 0, total)
 		cartones, huellas := make([][]byte, 0, total), make([][]byte, 0, total)
+		repetidas := make([]bool, 0, total)
 		for n := desde; n < desde+cantidad; n++ {
 			numeros = append(numeros, int32(n))
 			claves = append(claves, generarCodigo(azar, codigos))
-			for i, figura := range e.Figuras {
-				c, h := generarUnico(azar, figura, usadas)
+			for i, t := range generarHoja(azar, e.Figuras, e.NumerosIguales, usadas) {
 				hojas, posiciones = append(hojas, int32(n)), append(posiciones, int16(i+1))
-				cartones, huellas = append(cartones, c[:]), append(huellas, h[:])
+				cartones, huellas = append(cartones, t.numeros[:]), append(huellas, t.huella[:])
+				repetidas = append(repetidas, t.repetida)
 			}
 		}
 		if _, err := tx.ExecContext(ctx, sqlInsertarHojas, id, numeros, claves); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, sqlInsertarCartones, id, hojas, posiciones, cartones, huellas); err != nil {
+		if _, err := tx.ExecContext(ctx, sqlInsertarCartones, id, hojas, posiciones, cartones, huellas, repetidas); err != nil {
 			return err
 		}
 		return s.auditar(ctx, tx, a, "hojas_generadas", id,
@@ -433,8 +382,8 @@ func Muestra(e Evento) (Hoja, error) {
 		return Hoja{}, err
 	}
 	h := Hoja{Codigo: "MUESTRA"}
-	for _, f := range e.Figuras {
-		h.Cartones = append(h.Cartones, enteros(generarCarton(azar, f)))
+	for _, t := range generarHoja(azar, e.Figuras, e.NumerosIguales, map[Carton]bool{}) {
+		h.Cartones = append(h.Cartones, enteros(t.numeros))
 	}
 	return h, nil
 }

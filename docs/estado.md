@@ -3,8 +3,8 @@
 ## Estado actual (leer esto primero)
 
 - **Última actualización:** 2026-12-25
-- **Hecho:** fundación y login (de la plantilla) + módulo Bingos: diseño de la hoja con vista previa, figuras por tabla,
-  logo, generación de hojas sin cartones repetidos, PDF, consulta de una hoja por número, duplicar y archivar.
+- **Hecho:** fundación y login (de la plantilla) + módulo Bingos: diseño de la hoja con vista previa, encabezado e
+  imágenes a medida, figuras por tabla, números iguales o distintos, comprobador de repetidas, generación de hojas sin cartones repetidos, PDF, consulta de una hoja por número, duplicar y archivar.
   Usuarios: gestión, roles, historial de cada cuenta y «Mi perfil» con cambio de contraseña.
   Auditoría y accesos en pantalla, con los cierres de sesión y su motivo.
   Día del bingo: partidas, números, comprobación por QR, ganadores y pantalla para el público.

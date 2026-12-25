@@ -8,27 +8,29 @@ import "time"
 
 // Evento es la representación pública de un bingo.
 type Evento struct {
-	ID            int64     `json:"id"`
-	Titulo        string    `json:"titulo"`
-	Subtitulo     string    `json:"subtitulo"`
-	Organizador   string    `json:"organizador"`
-	Lugar         string    `json:"lugar"`
-	Fecha         string    `json:"fecha"`
-	Hora          string    `json:"hora"`
-	Valor         string    `json:"valor"`
-	Nota          string    `json:"nota"`
-	Centro        string    `json:"centro"`
-	Premios       []string  `json:"premios"`
-	Color         string    `json:"color"`
-	TablasPorHoja int       `json:"tablas_por_hoja"`
-	Figuras       []string  `json:"figuras"`
-	NumeroInicial int       `json:"numero_inicial"`
-	Archivado     bool      `json:"archivado"`
-	TieneLogo     bool      `json:"tiene_logo"`
-	Hojas         int       `json:"hojas"`
-	UltimoNumero  int       `json:"ultimo_numero"`
-	CreadoEn      time.Time `json:"creado_en"`
-	ActualizadoEn time.Time `json:"actualizado_en"`
+	ID             int64      `json:"id"`
+	Titulo         string     `json:"titulo"`
+	Subtitulo      string     `json:"subtitulo"`
+	Organizador    string     `json:"organizador"`
+	Lugar          string     `json:"lugar"`
+	Fecha          string     `json:"fecha"`
+	Hora           string     `json:"hora"`
+	Valor          string     `json:"valor"`
+	Nota           string     `json:"nota"`
+	Centro         string     `json:"centro"`
+	Premios        []string   `json:"premios"`
+	Color          string     `json:"color"`
+	TablasPorHoja  int        `json:"tablas_por_hoja"`
+	Figuras        []string   `json:"figuras"`
+	NumeroInicial  int        `json:"numero_inicial"`
+	NumerosIguales bool       `json:"numeros_iguales"`
+	Encabezado     Encabezado `json:"encabezado"`
+	Imagenes       []Imagen   `json:"imagenes"`
+	Archivado      bool       `json:"archivado"`
+	Hojas          int        `json:"hojas"`
+	UltimoNumero   int        `json:"ultimo_numero"`
+	CreadoEn       time.Time  `json:"creado_en"`
+	ActualizadoEn  time.Time  `json:"actualizado_en"`
 }
 
 // Hoja es una hoja generada con sus cartones, en el orden en que se imprimen.

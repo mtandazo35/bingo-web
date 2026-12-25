@@ -1,5 +1,5 @@
 import { apiDescargarArchivo, apiFetch } from '@/lib/api'
-import type { DatosEvento, Evento, Hoja, PaginaEventos } from './tipos'
+import type { DatosEvento, Evento, Hoja, ImagenDeHoja, PaginaEventos, Revision } from './tipos'
 
 const BASE = '/api/eventos'
 
@@ -26,12 +26,7 @@ export const accionEvento = (id: number, accion: 'duplicar' | 'archivar' | 'rest
 export const generarHojas = (id: number, cantidad: number) =>
   apiFetch<Evento>(`${BASE}/${id}/hojas`, { method: 'POST', cuerpo: { cantidad } })
 export const leerHoja = (id: number, numero: number) => apiFetch<Hoja>(`${BASE}/${id}/hojas/${numero}`)
-export const ponerLogo = (id: number, imagen: string) =>
-  apiFetch<Evento>(`${BASE}/${id}/logo`, { method: 'PUT', cuerpo: { imagen } })
 export const quitarLogo = (id: number) => apiFetch<Evento>(`${BASE}/${id}/logo`, { method: 'DELETE' })
-/** La versión cambia la URL cuando cambia el evento, para que el navegador pida el logo nuevo. */
-export const urlDelLogo = (e: Evento) =>
-  e.tiene_logo ? `${BASE}/${e.id}/logo?v=${encodeURIComponent(e.actualizado_en)}` : null
 
 /** Descarga un PDF y lo entrega al navegador como archivo. */
 async function guardar(ruta: string, porDefecto: string) {
@@ -46,3 +41,8 @@ async function guardar(ruta: string, porDefecto: string) {
 export const descargarHojas = (id: number, desde: number, hasta: number) =>
   guardar(`${BASE}/${id}/pdf?desde=${desde}&hasta=${hasta}`, 'hojas.pdf')
 export const descargarMuestra = (id: number) => guardar(`${BASE}/${id}/muestra`, 'muestra.pdf')
+/** Vuelve a comparar entre sí todas las tablas generadas. */
+export const revisarTablas = (id: number) => apiFetch<Revision>(`${BASE}/${id}/revision`)
+/** De dónde sale una imagen: del servidor si está guardada; si es nueva, de la propia página. */
+export const urlDeImagen = (evento: number | undefined, x: ImagenDeHoja) =>
+  x.imagen === undefined ? `${BASE}/${evento}/imagenes/${x.id}` : `data:image/png;base64,${x.imagen}`

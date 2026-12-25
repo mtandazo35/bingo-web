@@ -37,6 +37,7 @@ const CAMPOS: Readonly<Record<string, string>> = {
   titulo: 'Título', subtitulo: 'Subtítulo', organizador: 'Organizador', lugar: 'Lugar', fecha: 'Fecha', hora: 'Hora',
   valor: 'Valor', nota: 'Nota', centro: 'Texto del centro', premios: 'Premios', color: 'Color', tablas_por_hoja: 'Tablas por hoja',
   figuras: 'Figuras', numero_inicial: 'Número inicial', hojas: 'Hojas', desde: 'Desde la hoja', hasta: 'Hasta la hoja',
+  numeros_iguales: 'Mismos números en todas las tablas', encabezado: 'Estilo del encabezado', imagenes: 'Imágenes',
   origen: 'Copia del bingo n.º', partida: 'Jugada', tabla: 'Tabla', tablas: 'Tablas', bola: 'Número', bolas: 'Números cantados',
   cantadas: 'Cuántos se cantaron', ganadoras: 'Hojas ganadoras', hoja: 'Hoja',
 }
@@ -53,13 +54,14 @@ const esObjeto = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 function texto(v: unknown): string {
   if (Array.isArray(v)) return v.length === 0 ? 'vacío' : v.map(texto).join(', ')
   if (typeof v === 'number') return String(v)
+  if (typeof v === 'boolean') return v ? 'sí' : 'no'
   return typeof v === 'string' && v !== '' ? v : 'vacío'
 }
 
 function cambio(clave: string, antes: unknown, despues: unknown): LineaDeDetalle {
   const campo = CAMPOS[clave] ?? clave
-  // Una figura se guarda como 25 ceros y unos: no se puede leer.
-  return clave === 'figuras' ? { campo, despues: 'modificadas' } : { campo, antes: texto(antes), despues: texto(despues) }
+  // Una figura se guarda como 25 ceros y unos y el encabezado son diez datos: solo se dice que cambiaron.
+  return ['figuras', 'imagenes', 'encabezado'].includes(clave) ? { campo, despues: clave === 'encabezado' ? 'modificado' : 'modificadas' } : { campo, antes: texto(antes), despues: texto(despues) }
 }
 
 /**

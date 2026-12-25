@@ -4,7 +4,6 @@ import { colorDeTexto, colorSobreBlanco, fechaLarga } from './papel'
 it('todas las figuras de la lista son válidas para la API', () => {
   for (const { nombre, mascara } of FIGURAS) {
     expect(mascara, nombre).toMatch(/^[01]{25}$/)
-    expect(mascara[CENTRO], nombre).toBe('0')
     expect(mascara.split('1').length - 1, nombre).toBeGreaterThanOrEqual(MIN_CASILLAS)
   }
   expect(new Set(FIGURAS.map((f) => f.mascara)).size).toBe(FIGURAS.length)
@@ -22,8 +21,11 @@ it('los números de ejemplo respetan la figura, el rango de la columna y no se r
   }
 })
 
-it('alterna casillas sin tocar el centro y ajusta la cantidad de tablas', () => {
-  expect(alternarCasilla(TABLA_LLENA, CENTRO)).toBe(TABLA_LLENA)
+it('alterna casillas, también el centro, y ajusta la cantidad de tablas', () => {
+  const sinLibre = alternarCasilla(TABLA_LLENA, CENTRO)
+  expect(nombreDeFigura(sinLibre)).toBe('Llena todo, sin LIBRE')
+  expect(cartonDeEjemplo(sinLibre, 0)[CENTRO]).toBeGreaterThan(30)
+  expect(alternarCasilla(sinLibre, CENTRO)).toBe(TABLA_LLENA)
   const cambiada = alternarCasilla(TABLA_LLENA, 0)
   expect(cambiada[0]).toBe('0')
   expect(nombreDeFigura(cambiada)).toBe('Personalizada')

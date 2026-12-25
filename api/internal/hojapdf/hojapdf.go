@@ -1,13 +1,11 @@
 // Package hojapdf dibuja las hojas de cartones en un PDF A4 vertical, sin dependencias externas: textos con las
-// fuentes estándar Helvetica (no se incrustan), cajas de color y el logo en JPEG.
+// fuentes estándar Helvetica (no se incrustan), cajas de color e imágenes JPEG o PNG.
 package hojapdf
 
 import (
 	"bytes"
-	"compress/zlib"
 	"errors"
 	"fmt"
-	"image/jpeg"
 	"strconv"
 	"strings"
 	"time"
@@ -26,8 +24,8 @@ const (
 type Diseno struct {
 	Titulo, Subtitulo, Organizador, Lugar, Fecha, Hora, Valor, Nota, Centro, Color string
 	Premios                                                                        []string
-	// Logo es un JPEG o nil.
-	Logo []byte
+	Encabezado                                                                     Encabezado
+	Imagenes                                                                       []Imagen
 }
 
 // Hoja son los cartones de una página. Numero 0 es una muestra.
@@ -200,35 +198,13 @@ func fechaLarga(iso string) string {
 const ladoQR = 62.0
 
 // dibujar pinta una hoja: cabecera, tablas y pie. Las tablas ocupan todo lo que dejan libre los textos.
-func dibujar(l *lienzo, d Diseno, h Hoja, codigo [][]bool, principal rgb, logoW, logoH float64) {
+func dibujar(l *lienzo, d Diseno, h Hoja, codigo [][]bool, principal rgb, fotos []*foto) error {
 	util := ancho - 2*margen
-	centro, maxTexto := ancho/2, util
-	y := margen
-	if logoW > 0 {
-		escala := min(90/logoW, 62/logoH)
-		w, a := logoW*escala, logoH*escala
-		fmt.Fprintf(l, "q %.2f 0 0 %.2f %.2f %.2f cm /Logo Do Q\n", w, a, margen, alto-y-a)
-		// El texto sigue centrado en la página: se reserva el mismo hueco a los dos lados.
-		maxTexto = util - 2*(w+8)
+	centro := ancho / 2
+	y, err := dibujarCabecera(l, d, codigo, principal, fotos)
+	if err != nil {
+		return err
 	}
-	if codigo != nil {
-		l.codigoQR(ancho-margen-ladoQR, margen, ladoQR, codigo)
-		maxTexto = min(maxTexto, util-2*(ladoQR+12))
-	}
-	y += 24
-	l.linea(negrita, 26, centro, y, 0.5, maxTexto, principal.sobreBlanco(), d.Titulo)
-	if d.Subtitulo != "" {
-		y += 17
-		l.linea(negrita, 13, centro, y, 0.5, maxTexto, negro, d.Subtitulo)
-	}
-	if d.Organizador != "" {
-		y += 14
-		l.linea(normal, 10, centro, y, 0.5, maxTexto, gris, "Organiza: "+d.Organizador)
-	}
-	if logoW > 0 || codigo != nil {
-		y = max(y, margen+ladoQR)
-	}
-	y += 10
 
 	// Franja con el número de hoja y el valor.
 	l.caja(margen, y, util, 22, principal)
@@ -272,7 +248,7 @@ func dibujar(l *lienzo, d Diseno, h Hoja, codigo [][]bool, principal rgb, logoW,
 		fondo -= 10
 	}
 
-	dibujarTablas(l, d, h, principal, y, fondo)
+	dibujarTablas(l, d, h, principal, fotos, y, fondo)
 
 	y = alto - margen - altoPie
 	if filasPremios > 0 {
@@ -292,9 +268,10 @@ func dibujar(l *lienzo, d Diseno, h Hoja, codigo [][]bool, principal rgb, logoW,
 		l.linea(negrita, 10.5, margen+4, y+11, 0, util-8, negro, t)
 		y += 14
 	}
+	return nil
 }
 
-func dibujarTablas(l *lienzo, d Diseno, h Hoja, principal rgb, arriba, abajo float64) {
+func dibujarTablas(l *lienzo, d Diseno, h Hoja, principal rgb, fotos []*foto, arriba, abajo float64) {
 	n := len(h.Cartones)
 	if n == 0 {
 		return
@@ -306,18 +283,43 @@ func dibujarTablas(l *lienzo, d Diseno, h Hoja, principal rgb, arriba, abajo flo
 	filas := (n + columnas - 1) / columnas
 	const separacion = 14.0
 	anchoTabla := min((ancho-2*margen-separacion*float64(columnas-1))/float64(columnas), 420)
-	altoTabla := min((abajo-arriba-separacion*float64(filas-1))/float64(filas), anchoTabla*1.2)
+	// Todas miden lo mismo aunque solo algunas lleven imagen encima: la franja más alta decide la proporción.
+	franja := 0.0
+	for i := range h.Cartones {
+		franja = max(franja, franjaDe(deTabla(fotos, i+1)))
+	}
+	altoTabla := min((abajo-arriba-separacion*float64(filas-1))/float64(filas), anchoTabla*(6+franja)/5)
 	// Centradas en el hueco disponible.
 	x0 := (ancho - anchoTabla*float64(columnas) - separacion*float64(columnas-1)) / 2
 	y0 := arriba + (abajo-arriba-altoTabla*float64(filas)-separacion*float64(filas-1))/2
 	for i, c := range h.Cartones {
-		dibujarTabla(l, d.Centro, c, principal, x0+float64(i%columnas)*(anchoTabla+separacion),
+		dibujarTabla(l, d.Centro, c, principal, deTabla(fotos, i+1), x0+float64(i%columnas)*(anchoTabla+separacion),
 			y0+float64(i/columnas)*(altoTabla+separacion), anchoTabla, altoTabla)
 	}
 }
 
-func dibujarTabla(l *lienzo, centro string, c []int, principal rgb, x, y, w, h float64) {
-	cw, ch := w/5, h/6
+// franjaDe es el alto de las imágenes de una tabla, medido en casillas.
+func franjaDe(fotos []*foto) float64 {
+	r := 0.0
+	for _, f := range fotos {
+		r = max(r, altosTabla[f.Tamano])
+	}
+	return r
+}
+
+func dibujarTabla(l *lienzo, centro string, c []int, principal rgb, fotos []*foto, x, y, w, h float64) {
+	franja := franjaDe(fotos)
+	cw, ch := w/5, h/(6+franja)
+	l.borde(x, y, w, h, 1.6, principal)
+	if franja > 0 {
+		altos := map[string]float64{}
+		for t, k := range altosTabla {
+			altos[t] = k*ch - 4
+		}
+		f := enFila(fotos, altos, 100, w-8)
+		f.pintar(l, x+(w-f.w)/2, y+2, franja*ch-4)
+		y, h = y+franja*ch, h-franja*ch
+	}
 	letra := min(ch*0.72, cw*0.6)
 	l.caja(x, y, w, ch, principal)
 	for i, s := range []string{"B", "I", "N", "G", "O"} {
@@ -326,7 +328,7 @@ func dibujarTabla(l *lienzo, centro string, c []int, principal rgb, x, y, w, h f
 	for i, n := range c {
 		cx, cy := x+cw*float64(i%5), y+ch*float64(i/5+1)
 		switch {
-		case i == 12:
+		case i == 12 && n == 0:
 			l.caja(cx, cy, cw, ch, principal.clara())
 			texto := centro
 			if texto == "" {
@@ -390,13 +392,16 @@ func Generar(d Diseno, hojas []Hoja) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	var logoW, logoH float64
-	if d.Logo != nil {
-		cfg, err := jpeg.DecodeConfig(bytes.NewReader(d.Logo))
-		if err != nil {
-			return nil, fmt.Errorf("hojapdf: logo: %w", err)
+	fotos, err := preparar(d.Imagenes)
+	if err != nil {
+		return nil, err
+	}
+	objetos := 0
+	for _, f := range fotos {
+		objetos++
+		if f.alfa != nil {
+			objetos++
 		}
-		logoW, logoH = float64(cfg.Width), float64(cfg.Height)
 	}
 
 	var pdf bytes.Buffer
@@ -412,27 +417,33 @@ func Generar(d Diseno, hojas []Hoja) ([]byte, error) {
 		pdf.WriteString("\nendstream\nendobj\n")
 	}
 	pdf.WriteString("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
-	// Objetos fijos: 1 catálogo, 2 páginas, 3 y 4 fuentes, 5 logo (vacío si no hay); después, contenido y página.
+	// Objetos fijos: 1 catálogo, 2 páginas, 3 y 4 fuentes; después las imágenes (con transparencia ocupan
+	// dos) y, por cada hoja, contenido y página.
 	abrir()
 	pdf.WriteString("<</Type /Catalog /Pages 2 0 R>>\nendobj\n")
 	abrir()
 	pdf.WriteString("<</Type /Pages /Kids [")
 	for i := range hojas {
-		fmt.Fprintf(&pdf, "%d 0 R ", 7+2*i)
+		fmt.Fprintf(&pdf, "%d 0 R ", 6+objetos+2*i)
 	}
 	fmt.Fprintf(&pdf, "] /Count %d>>\nendobj\n", len(hojas))
 	for _, nombre := range []string{"Helvetica", "Helvetica-Bold"} {
 		abrir()
 		fmt.Fprintf(&pdf, "<</Type /Font /Subtype /Type1 /BaseFont /%s /Encoding /WinAnsiEncoding>>\nendobj\n", nombre)
 	}
-	abrir()
-	recursoLogo := ""
-	if d.Logo != nil {
-		flujo(fmt.Sprintf("/Type /XObject /Subtype /Image /Width %.0f /Height %.0f /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode",
-			logoW, logoH), d.Logo)
-		recursoLogo = " /XObject <</Logo 5 0 R>>"
-	} else {
-		pdf.WriteString("null\nendobj\n")
+	recursos := ""
+	for _, f := range fotos {
+		const forma = "/Type /XObject /Subtype /Image /Width %.0f /Height %.0f /BitsPerComponent 8 /ColorSpace %s /Filter %s%s"
+		mascara := ""
+		if f.alfa != nil {
+			mascara = fmt.Sprintf(" /SMask %d 0 R", abrir())
+			flujo(fmt.Sprintf(forma, f.w, f.h, "/DeviceGray", "/FlateDecode", ""), f.alfa)
+		}
+		recursos += fmt.Sprintf("/%s %d 0 R ", f.nombre, abrir())
+		flujo(fmt.Sprintf(forma, f.w, f.h, "/DeviceRGB", f.filtro, mascara), f.color)
+	}
+	if recursos != "" {
+		recursos = " /XObject <<" + recursos + ">>"
 	}
 	for _, h := range hojas {
 		var l lienzo
@@ -442,18 +453,18 @@ func Generar(d Diseno, hojas []Hoja) ([]byte, error) {
 				return nil, err
 			}
 		}
-		dibujar(&l, d, h, codigo, principal, logoW, logoH)
-		var comprimido bytes.Buffer
-		z := zlib.NewWriter(&comprimido)
-		_, _ = z.Write(l.Bytes())
-		if err := z.Close(); err != nil {
+		if err := dibujar(&l, d, h, codigo, principal, fotos); err != nil {
+			return nil, err
+		}
+		comprimido, err := comprimir(l.Bytes())
+		if err != nil {
 			return nil, err
 		}
 		contenido := abrir()
-		flujo("/Filter /FlateDecode", comprimido.Bytes())
+		flujo("/Filter /FlateDecode", comprimido)
 		abrir()
 		fmt.Fprintf(&pdf, "<</Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Contents %d 0 R /Resources <</Font <</F1 3 0 R /F2 4 0 R>>%s>>>>\nendobj\n",
-			ancho, alto, contenido, recursoLogo)
+			ancho, alto, contenido, recursos)
 	}
 	inicio := pdf.Len()
 	fmt.Fprintf(&pdf, "xref\n0 %d\n0000000000 65535 f \n", len(posiciones)+1)

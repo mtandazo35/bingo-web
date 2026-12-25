@@ -18,16 +18,20 @@ import { ApiError } from '@/lib/api'
 import { textoDeError } from '@/lib/errores'
 import { leerIdDeRuta } from '@/lib/formato'
 import { useTituloDeDocumento } from '@/lib/useTituloDeDocumento'
-import { crearEvento, editarEvento, urlDelLogo } from './api'
+import { crearEvento, editarEvento } from './api'
+import { EditorEncabezado } from './EditorEncabezado'
 import { EditorFiguras } from './EditorFiguras'
+import { EditorImagenes } from './EditorImagenes'
 import { ajustarFiguras } from './figuras'
 import { useCambioDeEvento, useEvento } from './hooks'
 import type { DatosEvento, Evento } from './tipos'
+import { ENCABEZADO_NORMAL } from './papel'
 import { VistaHoja } from './VistaHoja'
 
 const NUEVO: DatosEvento = {
   titulo: '', subtitulo: '', organizador: '', lugar: '', fecha: '', hora: '', valor: '', nota: 'Traer lápiz',
   centro: '', premios: [], color: '#1e3a5f', tablas_por_hoja: 4, figuras: ajustarFiguras([], 4), numero_inicial: 1,
+  numeros_iguales: false, encabezado: ENCABEZADO_NORMAL, imagenes: [],
 }
 
 function datosDe(e: Evento): DatosEvento {
@@ -35,6 +39,7 @@ function datosDe(e: Evento): DatosEvento {
     titulo: e.titulo, subtitulo: e.subtitulo, organizador: e.organizador, lugar: e.lugar, fecha: e.fecha, hora: e.hora,
     valor: e.valor, nota: e.nota, centro: e.centro, premios: e.premios, color: e.color,
     tablas_por_hoja: e.tablas_por_hoja, figuras: e.figuras, numero_inicial: e.numero_inicial,
+    numeros_iguales: e.numeros_iguales, encabezado: e.encabezado, imagenes: e.imagenes,
   }
 }
 
@@ -80,6 +85,7 @@ function Formulario({ evento }: { evento: Evento | null }) {
   useTituloDeDocumento(titulo)
   const navigate = useNavigate()
   const [datos, setDatos] = useState<DatosEvento>(() => (evento === null ? NUEVO : datosDe(evento)))
+  const [unaFigura, setUnaFigura] = useState(() => datos.figuras.every((f) => f === datos.figuras[0]))
   const [premios, setPremios] = useState(() => datos.premios.join('\n'))
   const cambio = useCambioDeEvento((d: DatosEvento) => (evento === null ? crearEvento(d) : editarEvento(evento.id, d)))
   const errores = (cambio.error instanceof ApiError && cambio.error.campos) || {}
@@ -160,6 +166,13 @@ function Formulario({ evento }: { evento: Evento | null }) {
                 {Error({ campo: 'color' })}
               </div>
             </div>
+            <EditorEncabezado valor={datos.encabezado} alCambiar={(encabezado) => poner({ encabezado })} />
+            {Error({ campo: 'encabezado' })}
+          </Seccion>
+
+          <Seccion titulo="Imágenes" descripcion="Logos o fotos: a los lados, al centro, a todo el ancho o encima de las tablas. Hasta 10.">
+            <EditorImagenes imagenes={datos.imagenes} tablas={datos.tablas_por_hoja} eventoId={evento?.id} alCambiar={(imagenes) => poner({ imagenes })} />
+            {Error({ campo: 'imagenes' })}
           </Seccion>
 
           <Seccion
@@ -167,7 +180,7 @@ function Formulario({ evento }: { evento: Evento | null }) {
             descripcion={
               conHojas
                 ? 'Ya hay hojas generadas, así que esta parte no se puede cambiar. Para otra forma, duplica el bingo.'
-                : 'Las casillas marcadas llevan número. Puedes usar una figura distinta en cada tabla.'
+                : 'Las casillas marcadas llevan número. Pulsa el centro para cambiar entre LIBRE y un número.'
             }
           >
             <div className="grid gap-4 sm:grid-cols-3">
@@ -179,7 +192,12 @@ function Formulario({ evento }: { evento: Evento | null }) {
                   value={datos.tablas_por_hoja}
                   onChange={(e) => {
                     const n = Number(e.target.value)
-                    poner({ tablas_por_hoja: n, figuras: ajustarFiguras(datos.figuras, n) })
+                    poner({
+                      tablas_por_hoja: n,
+                      figuras: unaFigura ? Array<string>(n).fill(datos.figuras[0]) : ajustarFiguras(datos.figuras, n),
+                      // Una imagen que iba en una tabla que ya no existe pasa a todas.
+                      imagenes: datos.imagenes.map((x) => (x.tabla > n ? { ...x, tabla: 0 } : x)),
+                    })
                   }}
                 >
                   {[1, 2, 4, 6].map((n) => (
@@ -202,7 +220,38 @@ function Formulario({ evento }: { evento: Evento | null }) {
               </div>
               {texto('centro', 'Texto del centro', { maxLength: 16, placeholder: 'LIBRE' })}
             </div>
-            <EditorFiguras figuras={datos.figuras} centro={datos.centro} alCambiar={(figuras) => poner({ figuras })} deshabilitado={conHojas} />
+            {datos.tablas_por_hoja > 1 && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="campo-numeros">Números de las tablas</Label>
+                  <SelectNativo
+                    id="campo-numeros" disabled={conHojas} value={datos.numeros_iguales ? 'iguales' : 'diferentes'}
+                    onChange={(e) => poner({ numeros_iguales: e.target.value === 'iguales' })}
+                  >
+                    <option value="diferentes">Diferentes en cada tabla</option>
+                    <option value="iguales">Los mismos en todas</option>
+                  </SelectNativo>
+                  <p className="text-sm text-muted-foreground">
+                    {datos.numeros_iguales ? 'Cada tabla de la hoja sirve para una jugada, con los mismos números.' : 'Cada hoja lleva varios cartones distintos.'}
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="campo-figura">Figura</Label>
+                  <SelectNativo
+                    id="campo-figura" disabled={conHojas} value={unaFigura ? 'una' : 'varias'}
+                    onChange={(e) => {
+                      const una = e.target.value === 'una'
+                      setUnaFigura(una)
+                      if (una) poner({ figuras: datos.figuras.map(() => datos.figuras[0]) })
+                    }}
+                  >
+                    <option value="una">La misma en todas las tablas</option>
+                    <option value="varias">Elegir la de cada tabla</option>
+                  </SelectNativo>
+                </div>
+              </div>
+            )}
+            <EditorFiguras unaParaTodas={unaFigura && datos.tablas_por_hoja > 1} figuras={datos.figuras} centro={datos.centro} alCambiar={(figuras) => poner({ figuras })} deshabilitado={conHojas} />
             {Error({ campo: 'figuras' })}
           </Seccion>
 
@@ -245,7 +294,7 @@ function Formulario({ evento }: { evento: Evento | null }) {
         </form>
         <aside className="lg:sticky lg:top-4 lg:self-start">
           <p className="mb-2 text-sm font-medium text-muted-foreground">Vista previa</p>
-          <VistaHoja datos={{ ...datos, premios: lista }} logo={evento && urlDelLogo(evento)} />
+          <VistaHoja datos={{ ...datos, premios: lista }} eventoId={evento?.id} />
         </aside>
       </div>
     </div>

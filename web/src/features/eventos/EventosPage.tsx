@@ -1,5 +1,6 @@
 /** Lista de bingos. Búsqueda, archivados y página viven en la URL. */
-import { Grid3x3, Plus } from 'lucide-react'
+import { useState } from 'react'
+import { Grid3x3, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { BuscadorLista } from '@/components/BuscadorLista'
 import { ErrorDeCarga } from '@/components/ErrorDeCarga'
@@ -9,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { tienePermiso, useAuth } from '@/features/auth/contract'
 import { useTituloDeDocumento } from '@/lib/useTituloDeDocumento'
+import { EliminarBingoDialog } from './EliminarBingoDialog'
 import { useEventos } from './hooks'
 import type { Evento } from './tipos'
 
@@ -32,6 +34,7 @@ export function EventosPage() {
     tamano: entero(url.get('tamano'), 20),
   }
   const consulta = useEventos(filtros)
+  const [aEliminar, setAEliminar] = useState<Evento | null>(null)
 
   function cambiar(nuevo: Record<string, string>) {
     const p = new URLSearchParams(url)
@@ -87,7 +90,7 @@ export function EventosPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  {['Título', 'Fecha', 'Lugar', 'Valor', 'Tablas', 'Hojas'].map((t) => (
+                  {['Título', 'Fecha', 'Lugar', 'Valor', 'Tablas', 'Hojas', ...(gestiona ? ['Acciones'] : [])].map((t) => (
                     <TableHead key={t} className="text-center text-[11px] tracking-wide text-muted-foreground uppercase">{t}</TableHead>
                   ))}
                 </TableRow>
@@ -105,6 +108,23 @@ export function EventosPage() {
                     <TableCell className="whitespace-nowrap py-1.5">{e.valor || '—'}</TableCell>
                     <TableCell className="whitespace-nowrap py-1.5">{e.tablas_por_hoja}</TableCell>
                     <TableCell className="whitespace-nowrap py-1.5 tabular-nums">{e.hojas.toLocaleString('es')}</TableCell>
+                    {gestiona && (
+                      <TableCell className="py-1">
+                        <div className="flex justify-center">
+                          {!e.archivado && (
+                            <Button asChild variant="ghost" size="icon-sm" title="Editar" className="pointer-coarse:size-11">
+                              <Link to={`/eventos/${e.id}/editar`} aria-label={`Editar: ${e.titulo}`}><Pencil aria-hidden="true" /></Link>
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost" size="icon-sm" title="Eliminar" aria-label={`Eliminar: ${e.titulo}`}
+                            className="text-destructive hover:text-destructive pointer-coarse:size-11" onClick={() => setAEliminar(e)}
+                          >
+                            <Trash2 aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>
@@ -125,6 +145,7 @@ export function EventosPage() {
           />
         </>
       )}
+      {aEliminar && <EliminarBingoDialog evento={aEliminar} alCerrar={() => setAEliminar(null)} />}
     </section>
   )
 }

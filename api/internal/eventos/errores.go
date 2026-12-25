@@ -9,8 +9,6 @@ var (
 	ErrConHojas = errors.New("eventos: ya tiene hojas generadas")
 	// ErrArchivado indica una operación que exige restaurar antes el evento.
 	ErrArchivado = errors.New("eventos: está archivado")
-	// ErrActivo indica que hay que archivar el evento antes de eliminarlo.
-	ErrActivo = errors.New("eventos: no está archivado")
 	// ErrEnJuego impide archivar o añadir hojas durante una partida: una hoja nueva podría nacer ya ganadora.
 	ErrEnJuego = errors.New("eventos: hay una partida abierta")
 	// ErrFiguraInsuficiente indica que las figuras no dan para tantos cartones distintos.
