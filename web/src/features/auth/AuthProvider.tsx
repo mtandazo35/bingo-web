@@ -22,6 +22,7 @@
  */
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { toast } from 'sonner'
 import { ApiError, apiFetch, setManejadorNoAutenticado } from '@/lib/api'
 import { marcarCierreVoluntario, olvidarCierreVoluntario } from './cierreVoluntario'
 import { AuthContext, type AuthContextValue, type EstadoAuth, type Me } from './contract'
@@ -132,9 +133,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     invalidarCargas()
     try {
       await apiFetch('/api/auth/logout', { method: 'POST' })
-    } catch {
-      // Sin red o con un 5xx la sesión del servidor puede seguir viva hasta que caduque, pero esta pestaña no
-      // debe seguir mostrando datos: se cierra igual.
+    } catch (error) {
+      // Sin red o con un 5xx la sesión del servidor puede seguir viva hasta que caduque. Esta pestaña deja de
+      // mostrar datos igual, pero hay que decirlo: en un equipo compartido, recargar volvería a entrar.
+      if (!(error instanceof ApiError && error.status === 401)) {
+        toast.error('No se pudo cerrar la sesión en el servidor. Vuelve a entrar y sal otra vez antes de dejar este equipo.', { duration: Infinity })
+      }
     } finally {
       pasarAAnonimo()
     }
@@ -156,6 +160,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void cargar()
     return invalidarCargas
   }, [cargar, invalidarCargas])
+
+  // Al volver a esta pestaña se comprueba quién ha entrado: en otra pudo salir o cambiar la persona.
+  useEffect(() => {
+    const alVolver = () => {
+      if (document.visibilityState === 'visible' && sesionActual.current.estado === 'autenticado') void cargar()
+    }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => document.removeEventListener('visibilitychange', alVolver)
+  }, [cargar])
 
   const valor = useMemo<AuthContextValue>(
     () => ({

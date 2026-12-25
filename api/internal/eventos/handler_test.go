@@ -479,3 +479,30 @@ type fijo struct{ permiso authz.Permiso }
 func (f fijo) Autenticar(*http.Request) (*auth.Principal, error) {
 	return &auth.Principal{UsuarioID: 7, Rol: 3, Permisos: []authz.Permiso{f.permiso}}, nil
 }
+
+// Con todos los turnos ocupados, un PDF espera su sitio; si quien lo pidió se va, no se arma.
+func TestTurnoDePDF(t *testing.T) {
+	h := NewHandler(nil, config.Config{}, nil)
+	pedir := func(ctx context.Context) (*httptest.ResponseRecorder, func(), bool) {
+		w := httptest.NewRecorder()
+		soltar, ok := h.turnoDePDF(w, httptest.NewRequest("GET", "/", nil).WithContext(ctx))
+		return w, soltar, ok
+	}
+	var soltar func()
+	for range pdfsALaVez {
+		_, s, ok := pedir(context.Background())
+		if !ok {
+			t.Fatal("debía haber sitio")
+		}
+		soltar = s
+	}
+	cancelado, cancelar := context.WithCancel(context.Background())
+	cancelar()
+	if w, _, ok := pedir(cancelado); ok || w.Code != 503 {
+		t.Fatalf("sin sitio: %v %d", ok, w.Code)
+	}
+	soltar()
+	if _, _, ok := pedir(context.Background()); !ok {
+		t.Fatal("al soltar debe quedar sitio")
+	}
+}

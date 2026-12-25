@@ -126,3 +126,21 @@ func TestEliminarRolMientrasSeAsigna(t *testing.T) {
 		}
 	}
 }
+
+// Restaurar no reactiva la cuenta si no pudo cerrar antes sus sesiones viejas.
+func TestRestaurarCierraAntesDeActivar(t *testing.T) {
+	b := nuevoBanco(t)
+	_, admin := b.persona(authz.RolAdministrador)
+	u, vieja := b.persona(authz.RolOperador)
+	if _, err := b.db.Exec(`UPDATE usuarios SET activo = false WHERE id = $1`, u.ID); err != nil {
+		t.Fatal(err)
+	}
+	b.rev.falla = true
+	b.espera(b.pedir("POST", ruta(u.ID, "/restaurar"), admin, nil), 500, "error_interno")
+	if b.contar(`SELECT count(*) FROM usuarios WHERE id = $1 AND activo`, u.ID) != 0 {
+		t.Fatal("quedó activa con la sesión vieja abierta")
+	}
+	b.rev.falla = false
+	b.espera(b.pedir("POST", ruta(u.ID, "/restaurar"), admin, nil), 200, "")
+	b.espera(b.pedir("GET", "/api/perfil", vieja, nil), 401, "no_autenticado")
+}

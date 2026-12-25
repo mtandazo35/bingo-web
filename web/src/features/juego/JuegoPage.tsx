@@ -41,7 +41,8 @@ export function JuegoPage() {
 function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: boolean }) {
   const { evento, partida, anteriores } = juego
   const { usuario } = useAuth()
-  const gestiona = tienePermiso(usuario, 'eventos:jugar') && !evento.archivado
+  const dirige = tienePermiso(usuario, 'eventos:jugar')
+  const gestiona = dirige && !evento.archivado
   const accion = useAccionDeJuego(evento.id)
   const [cerrando, setCerrando] = useState(false)
   const conHoja = useSearchParams()[0].has('hoja')
@@ -112,7 +113,7 @@ function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: bo
                 partida={partida} gestiona={gestiona} ocupado={accion.isPending}
                 alQuitar={(hoja, tabla) => accion.mutate({ accion: 'quitar-premio', partida: partida.id, hoja, tabla })}
               />
-              <Avance eventoId={evento.id} partida={partida} />
+              {dirige && <Avance eventoId={evento.id} partida={partida} />}
             </>
           )}
         </div>

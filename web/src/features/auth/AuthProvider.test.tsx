@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { StrictMode, type ReactNode } from 'react'
+import { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, apiFetch, setManejadorNoAutenticado } from '@/lib/api'
 import { crearMe, meAdministrador, meOperador } from '@/test/fixtures'
@@ -301,6 +302,33 @@ describe('AuthProvider — login', () => {
 })
 
 describe('AuthProvider — logout', () => {
+  it('avisa si el servidor no confirmó el cierre, y no si la sesión ya no existía', async () => {
+    const aviso = vi.spyOn(toast, 'error')
+    for (const [respuesta, veces] of [[() => noAutenticado(), 0], [() => HttpResponse.error(), 1]] as const) {
+      server.use(meConSesion(meAdministrador), http.post('/api/auth/logout', () => respuesta()))
+      const m = montar()
+      await esperarEstado(m, 'autenticado')
+      await act(() => m.result.current.logout())
+      expect(aviso).toHaveBeenCalledTimes(veces)
+      m.unmount()
+    }
+    aviso.mockRestore()
+  })
+
+  it('al volver a la pestaña descarta lo de quien ya salió o cambió en otra', async () => {
+    server.use(meConSesion(meAdministrador))
+    const m = montar()
+    await esperarEstado(m, 'autenticado')
+    sembrarCache(m.queryClient)
+    server.use(meConSesion({ ...meOperador, id: meAdministrador.id + 1 }))
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    await waitFor(() => expect(m.result.current.usuario?.id).toBe(meAdministrador.id + 1))
+    expect(cacheVacia(m.queryClient)).toBe(true)
+    server.use(meSinSesion())
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    await esperarEstado(m, 'anonimo')
+  })
+
   it('llama a POST /api/auth/logout (con CSRF), vuelve a «anonimo» y vacía la caché', async () => {
     let metodo = ''
     let cabecera: string | null = null

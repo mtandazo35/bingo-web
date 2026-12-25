@@ -268,3 +268,21 @@ func TestLoginYMeNoExponenHashU3c(t *testing.T) {
 		t.Fatal("el log contiene el hash")
 	}
 }
+
+// Si la base no responde, el cierre no se da por hecho: la sesión sigue viva y la cookie se conserva.
+func TestLogoutQueFallaLoDice(t *testing.T) {
+	db := testsupport.NuevaBD(t)
+	u := testsupport.CrearUsuario(t, db, testsupport.UsuarioSemilla{})
+	_, token := testsupport.CrearSesion(t, db, testsupport.SesionSemilla{UsuarioID: u.ID})
+	mux := muxLoginU3c(NewService(db, config.Config{}), config.Config{}, silencio())
+	if _, err := db.Exec("ALTER TABLE accesos RENAME TO accesos_rota"); err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest(http.MethodPost, "/api/auth/logout", nil)
+	r.AddCookie(&http.Cookie{Name: NombreCookie, Value: token})
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, r)
+	if w.Code != http.StatusInternalServerError || len(w.Result().Cookies()) != 0 {
+		t.Fatalf("logout con la base rota: %d %+v", w.Code, w.Result().Cookies())
+	}
+}

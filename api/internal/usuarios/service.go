@@ -268,6 +268,12 @@ func (s *Service) Activar(ctx context.Context, a Actor, id int64, activo bool) (
 	if !activo && id == a.ID {
 		return Usuario{}, ErrAutoDesactivacion
 	}
+	// Al restaurar se cierran ANTES de activar: si un cierre anterior falló, no hay un instante en que revivan.
+	if activo {
+		if err := s.cerrarSesiones(ctx, id, 0, auth.MotivoCuentaDesactivada); err != nil {
+			return Usuario{}, err
+		}
+	}
 	u, err := s.cambiar(ctx, id, func(tx *sql.Tx, actual Usuario, ultimo bool) error {
 		if actual.Activo == activo {
 			return nil
@@ -284,7 +290,7 @@ func (s *Service) Activar(ctx context.Context, a Actor, id int64, activo bool) (
 		}
 		return auditar(ctx, tx, a, accion, id, nil)
 	})
-	if err != nil {
+	if err != nil || activo {
 		return u, err
 	}
 	return u, s.cerrarSesiones(ctx, id, 0, auth.MotivoCuentaDesactivada)

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"bingo-web.local/api/internal/auth"
@@ -18,16 +19,37 @@ import (
 	"bingo-web.local/api/internal/qr"
 )
 
+const (
+	pdfsALaVez  = 2
+	esperaDePDF = 15 * time.Second
+)
+
 // Handler expone las rutas de eventos.
 type Handler struct {
 	svc *Service
 	cfg config.Config
 	log *slog.Logger
+	// pdfs limita cuántos PDF se arman a la vez: cada uno vive entero en memoria.
+	pdfs chan struct{}
 }
 
 // NewHandler construye el manejador.
 func NewHandler(svc *Service, cfg config.Config, log *slog.Logger) *Handler {
-	return &Handler{svc: svc, cfg: cfg, log: log}
+	return &Handler{svc: svc, cfg: cfg, log: log, pdfs: make(chan struct{}, pdfsALaVez)}
+}
+
+// turnoDePDF espera sitio para armar un PDF y devuelve cómo soltarlo; si no lo hay a tiempo, ya respondió 503.
+func (h *Handler) turnoDePDF(w http.ResponseWriter, r *http.Request) (func(), bool) {
+	limite := time.NewTimer(esperaDePDF)
+	defer limite.Stop()
+	select {
+	case h.pdfs <- struct{}{}:
+		return func() { <-h.pdfs }, true
+	case <-r.Context().Done():
+	case <-limite.C:
+	}
+	httpx.Error(w, http.StatusServiceUnavailable, "servidor_ocupado", "Se están preparando otros PDF. Inténtalo de nuevo en unos segundos.")
+	return nil, false
 }
 
 // Register registra las rutas.
@@ -183,8 +205,7 @@ func (h *Handler) imagen(w http.ResponseWriter, r *http.Request, id int64) {
 		h.fallo(w, r, err)
 		return
 	}
-	// Una imagen no cambia nunca: otra distinta tiene otro id.
-	w.Header().Set("Cache-Control", "private, max-age=86400")
+	// Sin caché: en un equipo compartido no debe verse después de cerrar la sesión.
 	w.Header().Set("Content-Type", xs[0].Tipo)
 	_, _ = w.Write(xs[0].Datos)
 }
@@ -251,6 +272,11 @@ func (h *Handler) pdf(w http.ResponseWriter, r *http.Request, id int64) {
 		httpx.ErrorValidacion(w, campos)
 		return
 	}
+	soltar, ok := h.turnoDePDF(w, r)
+	if !ok {
+		return
+	}
+	defer soltar()
 	hojas, err := h.svc.Hojas(r.Context(), id, desde, hasta)
 	if err == nil && len(hojas) == 0 {
 		err = ErrNoExiste
@@ -268,6 +294,11 @@ func (h *Handler) muestra(w http.ResponseWriter, r *http.Request, id int64) {
 		h.fallo(w, r, err)
 		return
 	}
+	soltar, ok := h.turnoDePDF(w, r)
+	if !ok {
+		return
+	}
+	defer soltar()
 	hoja, err := Muestra(e)
 	if err != nil {
 		h.fallo(w, r, err)

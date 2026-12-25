@@ -35,8 +35,8 @@ func NewHandler(svc *Service, cfg config.Config, log *slog.Logger) *Handler {
 // Register registra las rutas.
 func (h *Handler) Register(mux *http.ServeMux, mw auth.Middlewares) {
 	const base = "/api/eventos/{id}/juego"
-	ver := func(ruta string, f func(*http.Request, int64) (any, error)) {
-		mux.Handle("GET "+base+ruta, mw.ConPermiso(authz.PermEventosVer)(h.conID(func(w http.ResponseWriter, r *http.Request, id int64) {
+	leer := func(permiso authz.Permiso, ruta string, f func(*http.Request, int64) (any, error)) {
+		mux.Handle("GET "+base+ruta, mw.ConPermiso(permiso)(h.conID(func(w http.ResponseWriter, r *http.Request, id int64) {
 			v, err := f(r, id)
 			h.responder(w, r, v, err)
 		})))
@@ -51,8 +51,10 @@ func (h *Handler) Register(mux *http.ServeMux, mw auth.Middlewares) {
 			h.responder(w, r, e, err)
 		})))
 	}
+	ver := func(ruta string, f func(*http.Request, int64) (any, error)) { leer(authz.PermEventosVer, ruta, f) }
 	ver("", func(r *http.Request, id int64) (any, error) { return h.svc.Estado(r.Context(), id) })
-	ver("/completos", func(r *http.Request, id int64) (any, error) { return h.svc.Completos(r.Context(), id) })
+	// Dice qué hojas ganan: solo para quien dirige la jugada, no para quien puede descargar hojas.
+	leer(authz.PermEventosJugar, "/completos", func(r *http.Request, id int64) (any, error) { return h.svc.Completos(r.Context(), id) })
 	// Sirve el número de hoja (hasta 7 cifras) o el código, que siempre tiene 8 caracteres.
 	ver("/hoja/{codigo}", func(r *http.Request, id int64) (any, error) {
 		if v := r.PathValue("codigo"); formaNumero.MatchString(v) {

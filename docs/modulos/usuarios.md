@@ -121,7 +121,8 @@ nunca de `X-Forwarded-For` sin más.
 
 ### `POST /api/auth/logout`
 
-Revoca la sesión actual y borra la cookie. **Siempre 204**, haya o no sesión.
+Revoca la sesión actual y borra la cookie. **204**, haya o no sesión; 500 si no se pudo revocar: la sesión sigue
+viva y la pantalla lo avisa.
 
 ### `GET /api/auth/me`
 
@@ -199,7 +200,7 @@ Detalles fijos:
 - Si el administrador se fija la clave a sí mismo, también se cierran sus sesiones.
 - Desactivar y restaurar son idempotentes: la segunda vez responden 200, no auditan de nuevo y **repiten** el
   cierre de sesiones.
-- Las sesiones se cierran **después** de confirmar la transacción, con un contexto que sobrevive a la cancelación.
+- Las sesiones se cierran **después** de confirmar la transacción (al restaurar, **antes** de activar), con un contexto que sobrevive a la cancelación.
 - La regla del último administrador se decide bloqueando las filas de los administradores, siempre en el mismo
   orden, para que dos peticiones simultáneas no dejen cero.
 - El hash de la clave se calcula **antes** de tomar bloqueos, nunca dentro de la transacción.

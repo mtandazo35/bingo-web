@@ -35,6 +35,9 @@ func (autenticador) Autenticar(r *http.Request) (*auth.Principal, error) {
 	if _, err := fmt.Sscan(r.Header.Get("X-Rol"), &rol); err != nil {
 		return nil, auth.ErrNoAutenticado
 	}
+	if rol == 3 {
+		return &auth.Principal{UsuarioID: 8, Rol: 3, Permisos: []authz.Permiso{authz.PermEventosVer}}, nil
+	}
 	return &auth.Principal{UsuarioID: 7, Rol: authz.Rol(rol), Permisos: testsupport.PermisosOperador}, nil
 }
 
@@ -296,6 +299,12 @@ func TestPermisosYDatosInvalidos(t *testing.T) {
 	}
 	for _, ruta := range escribir {
 		b.falla(b.pedir("POST", ruta, "", m{}), 401, "no_autenticado")
+		b.falla(b.pedir("POST", ruta, "3", m{}), 403, "sin_permiso")
+	}
+	// Quien solo mira ve el tablero, pero no qué hojas están ganando.
+	b.falla(b.pedir("GET", "/completos", "3", nil), 403, "sin_permiso")
+	if w := b.pedir("GET", "", "3", nil); w.Code != 200 {
+		t.Fatalf("tablero = %d", w.Code)
 	}
 	if c := leerComo[Completos](b, b.pedir("GET", "/completos", "2", nil)); c.Hojas == nil || c.Total != 0 {
 		t.Fatalf("sin partida: %+v", c)

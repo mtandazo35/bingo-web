@@ -99,8 +99,14 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(NombreCookie); err == nil {
-		if err := h.svc.Logout(r.Context(), c.Value); err != nil {
+		// Aunque el navegador se vaya a mitad, la sesión se cierra.
+		fin, cancelar := contextoDeCierre(r.Context())
+		defer cancelar()
+		if err := h.svc.Logout(fin, c.Value); err != nil {
+			// La sesión sigue viva: decir que se cerró sería falso. La cookie se conserva para reintentar.
 			h.log.Error("fallo al cerrar sesión", "error", err, "id", httpx.RequestIDFrom(r.Context()))
+			httpx.ErrorInterno(w)
+			return
 		}
 	}
 	http.SetCookie(w, h.svc.CookieBorrada())
