@@ -202,11 +202,26 @@ func (s *Service) Duplicar(ctx context.Context, a Actor, id int64) (Evento, erro
 	return nuevo, err
 }
 
+// exigirSinPartida se llama con la fila del evento bloqueada, como toda escritura del juego.
+func exigirSinPartida(ctx context.Context, tx *sql.Tx, id int64) error {
+	var enJuego bool
+	if err := tx.QueryRowContext(ctx, sqlEnJuego, id).Scan(&enJuego); err != nil {
+		return err
+	}
+	if enJuego {
+		return ErrEnJuego
+	}
+	return nil
+}
+
 // Archivar archiva o restaura un evento; repetirlo no cambia nada.
 func (s *Service) Archivar(ctx context.Context, a Actor, id int64, archivar bool) (Evento, error) {
 	return s.cambiar(ctx, id, func(tx *sql.Tx, e Evento) error {
 		if e.Archivado == archivar {
 			return nil
+		}
+		if err := exigirSinPartida(ctx, tx, id); err != nil {
+			return err
 		}
 		if _, err := tx.ExecContext(ctx, sqlArchivar, id, archivar); err != nil {
 			return err
@@ -307,6 +322,9 @@ func (s *Service) Generar(ctx context.Context, a Actor, id int64, cantidad int) 
 	return s.cambiar(ctx, id, func(tx *sql.Tx, e Evento) error {
 		if e.Archivado {
 			return ErrArchivado
+		}
+		if err := exigirSinPartida(ctx, tx, id); err != nil {
+			return err
 		}
 		if e.Hojas+cantidad > MaxHojasPorEvento {
 			return &ErrValidacion{Campos: map[string]string{"cantidad": "Un evento admite hasta 10000 hojas."}}

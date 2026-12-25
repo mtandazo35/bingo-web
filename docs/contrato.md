@@ -157,3 +157,23 @@ Permiso `auditoria:ver`. Solo `GET`, paginados, del más reciente al más antigu
 - `desde` y `hasta` son días (`AAAA-MM-DD`) en hora de Ecuador; los dos se incluyen completos.
 - `objetivo_nombre` es el nombre actual o, si el registro se eliminó, el que guardó el detalle; `objetivo_existe` lo distingue.
 - `accesos.motivo` solo va con `sesion_revocada`: `cuenta_desactivada`, `clave_fijada`, `clave_cambiada`, `nuevo_ingreso`.
+
+### 11. Día del bingo (`/api/eventos/{id}/juego`)
+
+Leer: `eventos:ver`. Todo `POST`: `eventos:gestionar`; responde con el estado completo.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET …/juego` | Evento, última partida (abierta o cerrada) y anteriores |
+| `GET …/juego/completos` | Cuántas tablas completaron la figura y cuántas están a un número |
+| `GET …/juego/hoja/{codigo}` | Qué le falta a cada tabla de esa hoja; 404 si el código no es de este bingo |
+| `POST …/juego/abrir` (`tabla`; 0 = todas) · `/cerrar` · `/reabrir` | Partida |
+| `POST …/juego/cantar` (`partida`, `numero`, `cantadas`) | `numero` 0 lo saca al azar |
+| `POST …/juego/anular` (`partida`, `cantadas`) | Quita el último |
+| `POST …/juego/premiar` (`codigo`, `tabla`) · `/quitar-premio` (`hoja`, `tabla`) | Ganadores |
+
+- `partida` y `cantadas` son lo que veía quien pide: si ya no coincide, 409 `partida_cambio` y no se hace nada.
+- Una partida abierta por bingo como mucho. Mientras dure no se generan hojas ni se archiva (409 `partida_abierta`).
+- Otros 409: `numero_repetido`, `carton_incompleto`, `con_ganadores`, `partida_cerrada`, `sin_hojas`, `sin_numeros`,
+  `evento_archivado`.
+- El QR de la hoja lleva `{PUBLIC_URL}/eventos/{id}/juego?hoja={codigo}`; sin `PUBLIC_URL`, solo el código.

@@ -141,3 +141,19 @@ func TestStringOcultaDSN(t *testing.T) {
 		}
 	}
 }
+
+func TestPublicURL(t *testing.T) {
+	for valor, esperado := range map[string]string{"": "", " https://bingo.ejemplo.test/ ": "https://bingo.ejemplo.test",
+		"http://192.0.2.5:8080": "http://192.0.2.5:8080"} {
+		c, err := FromEnv(entorno(map[string]string{"DB_DSN": "x", "PUBLIC_URL": valor}))
+		if err != nil || c.PublicURL != esperado {
+			t.Errorf("%q = %q, %v", valor, c.PublicURL, err)
+		}
+	}
+	for _, malo := range []string{"bingo.ejemplo.test", "ftp://x.test", "https://", "https://x.test/?a=1", "https://u:p@x.test",
+		"https://" + strings.Repeat("x", 60) + ".test"} {
+		if _, err := FromEnv(entorno(map[string]string{"DB_DSN": "x", "PUBLIC_URL": malo})); err == nil {
+			t.Errorf("%q debía rechazarse", malo)
+		}
+	}
+}

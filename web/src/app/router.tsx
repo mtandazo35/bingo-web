@@ -3,6 +3,7 @@
  *
  *  - `/login`     pública, fuera del diseño. Con sesión iniciada redirige a `?volver=<ruta>` (si es una ruta
  *                 interna segura) o a `/`.
+ *  - `/pantalla/:id` el tablero para el proyector: con sesión, pero fuera del diseño (ocupa todo).
  *  - Todo lo demás va dentro de `RequireAuth` (sin sesión lleva a `/login?volver=<ruta>`) y del diseño
  *    (`AppLayout`):
  *      - `/`      la pantalla de inicio.
@@ -13,6 +14,7 @@
  */
 import { useRoutes, type RouteObject } from 'react-router'
 import { LoginPage, RequireAuth } from '@/features/auth'
+import { PantallaPage } from '@/features/juego'
 import { PerfilPage } from '@/features/usuarios'
 import { AppLayout } from './AppLayout'
 import { InicioPage } from './InicioPage'
@@ -21,6 +23,7 @@ import { NotFoundPage } from './NotFoundPage'
 
 const rutas: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
+  { path: '/pantalla/:id', element: <RequireAuth><PantallaPage /></RequireAuth> },
   {
     element: (
       <RequireAuth>

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"bingo-web.local/api/internal/qr"
 	"golang.org/x/text/encoding/charmap"
 )
 
@@ -34,6 +35,8 @@ type Hoja struct {
 	Numero   int
 	Codigo   string
 	Cartones [][]int
+	// QR es el texto del código de arriba a la derecha; vacío, no se dibuja.
+	QR string
 }
 
 // fuente: F1 normal, F2 negrita.
@@ -154,6 +157,24 @@ func (l *lienzo) texto(f fuente, tam, x, y, alinear float64, c rgb, s string) {
 	fmt.Fprintf(l, "BT /F%d %.2f Tf %.3f %.3f %.3f rg %.2f %.2f Td <%X> Tj ET\n", f, tam, c.r, c.g, c.b, x, alto-y, b)
 }
 
+// codigoQR pinta los módulos negros en un solo trazo, por tramos: así no quedan rayas blancas entre ellos.
+func (l *lienzo) codigoQR(x, y, lado float64, m [][]bool) {
+	paso := lado / float64(len(m))
+	l.WriteString("0 g\n")
+	for f, fila := range m {
+		for c := 0; c < len(fila); c++ {
+			desde := c
+			for c < len(fila) && fila[c] {
+				c++
+			}
+			if c > desde {
+				fmt.Fprintf(l, "%.3f %.3f %.3f %.3f re\n", x+paso*float64(desde), alto-y-paso*float64(f+1), paso*float64(c-desde), paso)
+			}
+		}
+	}
+	l.WriteString("f\n")
+}
+
 // linea escribe un texto ajustado al ancho máximo.
 func (l *lienzo) linea(f fuente, tam, x, y, alinear, max float64, c rgb, s string) {
 	s, tam = ajustar(f, tam, 6, max, s)
@@ -175,8 +196,11 @@ func fechaLarga(iso string) string {
 	return fmt.Sprintf("%s, %d de %s de %d", diasSemana[f.Weekday()], f.Day(), meses[f.Month()-1], f.Year())
 }
 
+// ladoQR es el tamaño impreso del código: 62 puntos, unos 22 mm.
+const ladoQR = 62.0
+
 // dibujar pinta una hoja: cabecera, tablas y pie. Las tablas ocupan todo lo que dejan libre los textos.
-func dibujar(l *lienzo, d Diseno, h Hoja, principal rgb, logoW, logoH float64) {
+func dibujar(l *lienzo, d Diseno, h Hoja, codigo [][]bool, principal rgb, logoW, logoH float64) {
 	util := ancho - 2*margen
 	centro, maxTexto := ancho/2, util
 	y := margen
@@ -186,6 +210,10 @@ func dibujar(l *lienzo, d Diseno, h Hoja, principal rgb, logoW, logoH float64) {
 		fmt.Fprintf(l, "q %.2f 0 0 %.2f %.2f %.2f cm /Logo Do Q\n", w, a, margen, alto-y-a)
 		// El texto sigue centrado en la página: se reserva el mismo hueco a los dos lados.
 		maxTexto = util - 2*(w+8)
+	}
+	if codigo != nil {
+		l.codigoQR(ancho-margen-ladoQR, margen, ladoQR, codigo)
+		maxTexto = min(maxTexto, util-2*(ladoQR+12))
 	}
 	y += 24
 	l.linea(negrita, 26, centro, y, 0.5, maxTexto, principal.sobreBlanco(), d.Titulo)
@@ -197,8 +225,8 @@ func dibujar(l *lienzo, d Diseno, h Hoja, principal rgb, logoW, logoH float64) {
 		y += 14
 		l.linea(normal, 10, centro, y, 0.5, maxTexto, gris, "Organiza: "+d.Organizador)
 	}
-	if logoW > 0 {
-		y = max(y, margen+62)
+	if logoW > 0 || codigo != nil {
+		y = max(y, margen+ladoQR)
 	}
 	y += 10
 
@@ -408,7 +436,13 @@ func Generar(d Diseno, hojas []Hoja) ([]byte, error) {
 	}
 	for _, h := range hojas {
 		var l lienzo
-		dibujar(&l, d, h, principal, logoW, logoH)
+		var codigo [][]bool
+		if h.QR != "" {
+			if codigo, err = qr.Codificar(h.QR); err != nil {
+				return nil, err
+			}
+		}
+		dibujar(&l, d, h, codigo, principal, logoW, logoH)
 		var comprimido bytes.Buffer
 		z := zlib.NewWriter(&comprimido)
 		_, _ = z.Write(l.Bytes())

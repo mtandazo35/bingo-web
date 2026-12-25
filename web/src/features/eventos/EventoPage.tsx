@@ -1,7 +1,7 @@
 /** Ficha de un bingo: generar hojas, descargarlas en PDF, consultar una hoja y poner el logo. */
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Archive, ArchiveRestore, Copy, Download, ImageUp, Pencil, Search, Sparkles, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, Copy, Download, ImageUp, Pencil, Play, Search, Sparkles, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmarAccionDialog } from '@/components/ConfirmarAccionDialog'
@@ -132,7 +132,13 @@ function Ficha({ evento }: { evento: Evento }) {
         }
         subtitulo={evento.subtitulo || undefined}
         acciones={
-          gestiona && (
+          <>
+            {evento.hojas > 0 && !evento.archivado && (
+              <Button asChild size="sm">
+                <Link to="juego"><Play aria-hidden="true" />Jugar</Link>
+              </Button>
+            )}
+            {gestiona && (
             <>
               {editable && (
                 <Button asChild variant="outline" size="sm">
@@ -169,7 +175,8 @@ function Ficha({ evento }: { evento: Evento }) {
                 </Button>
               )}
             </>
-          )
+            )}
+          </>
         }
       />
       <Fallo error={accion.error} />

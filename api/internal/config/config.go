@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -24,6 +25,9 @@ type Config struct {
 	CookieSecure bool
 	// TrustedProxies contiene las redes indicadas por TRUSTED_PROXIES.
 	TrustedProxies []netip.Prefix
+	// PublicURL es la dirección con la que se entra al sistema, indicada por PUBLIC_URL, sin barra final. La llevan los
+	// códigos QR de las hojas; vacía, el QR solo lleva el código de la hoja.
+	PublicURL string
 	// SesionInactividad es la duración indicada por SESSION_IDLE_MINUTES.
 	SesionInactividad time.Duration
 	// SesionAbsoluta es la duración indicada por SESSION_ABSOLUTE_HOURS.
@@ -51,6 +55,7 @@ func FromEnv(get func(string) string) (Config, error) {
 	if c.DBDSN == "" {
 		errs = append(errs, errors.New("DB_DSN es obligatoria"))
 	}
+	c.PublicURL = direccion(get, "PUBLIC_URL", &errs)
 	c.CookieSecure = booleano(get, "COOKIE_SECURE", false, &errs)
 	c.SesionInactividad = time.Duration(entero(get, "SESSION_IDLE_MINUTES", 480, &errs)) * time.Minute
 	c.SesionAbsoluta = time.Duration(entero(get, "SESSION_ABSOLUTE_HOURS", 24, &errs)) * time.Hour
@@ -88,6 +93,24 @@ func texto(get func(string) string, clave, defecto string) string {
 		return v
 	}
 	return defecto
+}
+
+// maxDireccion deja sitio en el QR para la ruta y el código de la hoja.
+const maxDireccion = 60
+
+// direccion lee una URL http(s) sin consulta ni barra final, o añade un error.
+func direccion(get func(string) string, clave string, errs *[]error) string {
+	v := strings.TrimRight(strings.TrimSpace(get(clave)), "/")
+	if v == "" {
+		return ""
+	}
+	u, err := url.Parse(v)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || strings.ContainsAny(v, "?# ") ||
+		len(v) > maxDireccion {
+		*errs = append(*errs, fmt.Errorf("%s debe ser como https://bingo.ejemplo.com, de hasta %d caracteres", clave, maxDireccion))
+		return ""
+	}
+	return v
 }
 
 // entero lee un entero positivo o añade un error y devuelve el defecto.

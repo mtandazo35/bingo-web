@@ -18,12 +18,18 @@ export const ACCIONES: Readonly<Record<string, string>> = {
   evento_logo_cambiado: 'Logo cambiado',
   evento_logo_quitado: 'Logo quitado',
   hojas_generadas: 'Hojas generadas',
+  partida_iniciada: 'Partida iniciada',
+  partida_cerrada: 'Partida cerrada',
+  partida_reabierta: 'Partida reabierta',
+  bola_anulada: 'Número anulado',
+  ganador_anotado: 'Ganador anotado',
+  ganador_quitado: 'Ganador quitado',
 }
 
 /** Los objetos que se auditan, con la ruta de su ficha y sus acciones para el filtro. */
 export const OBJETOS = [
   { tipo: 'usuario', nombre: 'Usuario', plural: 'Usuarios', ruta: '/usuarios', es: (a: string) => /^(usuario|perfil)_/.test(a) },
-  { tipo: 'evento', nombre: 'Bingo', plural: 'Bingos', ruta: '/eventos', es: (a: string) => /^(evento|hojas)_/.test(a) },
+  { tipo: 'evento', nombre: 'Bingo', plural: 'Bingos', ruta: '/eventos', es: (a: string) => /^(evento|hojas|partida|bola|ganador)_/.test(a) },
 ] as const
 
 const CAMPOS: Readonly<Record<string, string>> = {
@@ -31,7 +37,8 @@ const CAMPOS: Readonly<Record<string, string>> = {
   titulo: 'Título', subtitulo: 'Subtítulo', organizador: 'Organizador', lugar: 'Lugar', fecha: 'Fecha', hora: 'Hora',
   valor: 'Valor', nota: 'Nota', centro: 'Texto del centro', premios: 'Premios', color: 'Color', tablas_por_hoja: 'Tablas por hoja',
   figuras: 'Figuras', numero_inicial: 'Número inicial', hojas: 'Hojas', desde: 'Desde la hoja', hasta: 'Hasta la hoja',
-  origen: 'Copia del bingo n.º',
+  origen: 'Copia del bingo n.º', partida: 'Partida', tabla: 'Tabla', bola: 'Número', bolas: 'Números cantados',
+  cantadas: 'Cuántos se cantaron', ganadoras: 'Hojas ganadoras', hoja: 'Hoja',
 }
 
 export interface LineaDeDetalle {

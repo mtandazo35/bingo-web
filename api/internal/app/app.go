@@ -13,6 +13,7 @@ import (
 	"bingo-web.local/api/internal/config"
 	"bingo-web.local/api/internal/eventos"
 	"bingo-web.local/api/internal/httpx"
+	"bingo-web.local/api/internal/juego"
 	"bingo-web.local/api/internal/registros"
 )
 
@@ -63,6 +64,7 @@ func modulos(db *sql.DB, cfg config.Config, log *slog.Logger) []Modulo {
 	// Una línea por módulo.
 	return []Modulo{
 		eventos.NewHandler(eventos.NewService(db), cfg, log),
+		juego.NewHandler(juego.NewService(db), cfg, log),
 		registros.NewHandler(registros.NewService(db), log),
 	}
 }

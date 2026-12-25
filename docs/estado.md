@@ -7,9 +7,10 @@
   logo, generación de hojas sin cartones repetidos, PDF, consulta de una hoja por número, duplicar y archivar.
   Usuarios: gestión, roles, historial de cada cuenta y «Mi perfil» con cambio de contraseña.
   Auditoría y accesos en pantalla, con los cierres de sesión y su motivo.
+  Día del bingo: partidas, números, comprobación por QR, ganadores y pantalla para el público.
 - **Sin probar:** `despliegue/` (Compose, instalador y respaldo). La VM de desarrollo no tiene Docker.
 - **Desplegado:** en ningún servidor.
-- **Siguiente:** 1) probar `despliegue/` en un servidor con Docker; 2) actualización; 3) día del bingo: tablero para cantar números y validación de ganadores con QR.
+- **Siguiente:** 1) probar `despliegue/` en un servidor con Docker; 2) actualización del sistema desde la web.
 
 ## Desarrollo en la VM `maat` (sin Docker ni root)
 
@@ -17,6 +18,13 @@
 `test.sh ./...` (pruebas Go), `run.sh` (API en :8081 e interfaz compilada en :4173, solo locales).
 
 ## Diario
+
+### 2026-12-25 — Día del bingo
+
+- Verificado: paquetes Go y suite web en verde; una partida real con 300 hojas hasta que hubo ganador, comprobado aparte
+  contra los números cantados; QR del PDF leído con un lector independiente; mutaciones detectadas; capturas en escritorio
+  y teléfono.
+- Pendiente (N3): la revisión adversaria por otra familia de modelos.
 
 ### 2026-12-25 — Auditoría y accesos
 

@@ -21,6 +21,9 @@ Lo que decidió el dueño del sistema. **Manda** sobre el contrato, las especifi
 | 2026-12-25 | Teléfono opcional y no único | Como en la plantilla; no se usa para entrar |
 | 2026-12-25 | Los intentos rechazados por el límite de intentos no se guardan uno a uno en accesos | Un ataque llenaría la base; sí quedan los fallos que lo provocaron |
 | 2026-12-25 | En la cuenta propia no se ofrece fijar la clave: se cambia en «Mi perfil» | Ahí se pide la clave actual |
+| 2026-12-25 | Los números cantados no se auditan uno a uno: la serie entera queda al cerrar la partida; anular uno sí se audita | La partida ya los guarda en orden |
+| 2026-12-25 | «Cómo va la partida» cuenta todas las hojas generadas y no sale en la pantalla del público | El sistema no sabe qué hojas se vendieron |
+| 2026-12-25 | Con un ganador anotado no se anula el último número: primero se quita el ganador | Dejaría un premio sin cartón completo |
 
 ## Fuera de alcance por ahora
 

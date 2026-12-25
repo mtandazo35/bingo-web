@@ -14,3 +14,13 @@
 - El texto del centro se ajusta al tamaño de la casilla en tres sitios: `encajarCentro` (PDF) y `tamanoDelCentro` (vista previa y editor).
 - Hecho: módulo completo → `api/internal/eventos`, `api/internal/hojapdf`, `web/src/features/eventos` · 2026-12-24
 - Hecho: texto del centro visible en el editor y ajustado a la casilla → `hojapdf.go`, `papel.ts`, `EditorFiguras.tsx`, `VistaHoja.tsx` · 2026-12-24
+
+### juego (día del bingo)
+- Qué: partidas, números cantados, comprobación de cartones por código o QR, ganadores y pantalla del público.
+- API: `api/internal/juego/` — `/api/eventos/{id}/juego`. QR: `api/internal/qr/` (codificador propio, sin librerías).
+- Web: `web/src/features/juego/` — `JuegoPage` (`/eventos/:id/juego`), `PantallaPage` (`/pantalla/:id`, fuera del menú),
+  `ComprobarHoja`, `TableroDeNumeros`, `bolas.ts` (letras y lectura del código).
+- Tablas: `partidas`, `ganadores` (migración `0301`).
+- Trampas: toda escritura bloquea la fila del evento, igual que generar; las pantallas se refrescan por consulta cada 1-2 s;
+  una bola suelta no va a la auditoría, la serie completa va al cerrar la partida.
+- Hecho: módulo completo · 2026-12-25

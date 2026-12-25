@@ -21,7 +21,7 @@ function fechaCorta(e: Evento): string {
 }
 
 export function EventosPage() {
-  useTituloDeDocumento('Bingos')
+  useTituloDeDocumento('Generador de bingos')
   const { usuario } = useAuth()
   const gestiona = tienePermiso(usuario, 'eventos:gestionar')
   const [url, setUrl] = useSearchParams()
@@ -55,7 +55,7 @@ export function EventosPage() {
   return (
     <section className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Bingos</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Generador de bingos</h1>
         {nuevo}
       </header>
       <div className="flex flex-wrap items-center gap-3">

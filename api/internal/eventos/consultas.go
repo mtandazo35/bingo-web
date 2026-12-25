@@ -18,6 +18,8 @@ const (
 
 	sqlBloquear = `SELECT id FROM eventos WHERE id = $1 FOR UPDATE`
 
+	sqlEnJuego = `SELECT EXISTS (SELECT 1 FROM partidas WHERE evento_id = $1 AND abierta)`
+
 	sqlInsertar = `INSERT INTO eventos (titulo, subtitulo, organizador, lugar, fecha, hora, valor, nota, centro,
 		premios, color, tablas_por_hoja, figuras, numero_inicial)
 		VALUES ($1, $2, $3, $4, nullif($5, '')::date, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`

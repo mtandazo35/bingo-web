@@ -4,7 +4,8 @@
 #   bash despliegue/instalar.sh                                  detrás de un proxy con HTTPS
 #   WEB_BIND=0.0.0.0 COOKIE_SECURE=false bash despliegue/instalar.sh   prueba por HTTP en red interna
 #
-# Variables (solo la primera vez, quedan en .env): WEB_BIND, WEB_PORT, COOKIE_SECURE, ADMIN_CORREO.
+# Variables (solo la primera vez, quedan en .env): WEB_BIND, WEB_PORT, COOKIE_SECURE, PUBLIC_URL, ADMIN_CORREO.
+# PUBLIC_URL es la dirección con la que entra la gente; la lleva el QR de las hojas: ponerla antes de imprimir.
 set -Eeuo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
@@ -13,8 +14,8 @@ docker compose version >/dev/null 2>&1 || { echo "Falta Docker con el complement
 if [[ ! -f .env ]]; then
     clave="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
     ( umask 077
-      printf 'DB_CLAVE=%s\nWEB_BIND=%s\nWEB_PORT=%s\nCOOKIE_SECURE=%s\n' \
-          "$clave" "${WEB_BIND:-127.0.0.1}" "${WEB_PORT:-8080}" "${COOKIE_SECURE:-true}" > .env )
+      printf 'DB_CLAVE=%s\nWEB_BIND=%s\nWEB_PORT=%s\nCOOKIE_SECURE=%s\nPUBLIC_URL=%s\n' \
+          "$clave" "${WEB_BIND:-127.0.0.1}" "${WEB_PORT:-8080}" "${COOKIE_SECURE:-true}" "${PUBLIC_URL:-}" > .env )
     echo "Creado despliegue/.env"
 fi
 

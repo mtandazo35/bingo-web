@@ -83,7 +83,7 @@ export interface Modulo {
  * nuevo añade aquí su entrada (ver el ejemplo de la cabecera de este archivo).
  */
 export const MODULOS: readonly Modulo[] = [
-  { ruta: '/eventos', etiqueta: 'Bingos', icono: Grid3x3, permiso: 'eventos:ver', seccion: 'principal', rutas: eventosRoutes },
+  { ruta: '/eventos', etiqueta: 'Generador de bingos', icono: Grid3x3, permiso: 'eventos:ver', seccion: 'principal', rutas: eventosRoutes },
   { ruta: '/usuarios', etiqueta: 'Usuarios', icono: Users, permiso: 'usuarios:gestionar', seccion: 'administracion', rutas: usuariosRoutes },
   { ruta: '/auditoria', etiqueta: 'Auditoría', icono: ScrollText, permiso: 'auditoria:ver', seccion: 'administracion', rutas: auditoriaRoutes },
   { ruta: '/accesos', etiqueta: 'Accesos', icono: LogIn, permiso: 'auditoria:ver', seccion: 'administracion', rutas: accesosRoutes },

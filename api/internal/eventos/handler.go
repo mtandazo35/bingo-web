@@ -16,6 +16,7 @@ import (
 	"bingo-web.local/api/internal/dbx"
 	"bingo-web.local/api/internal/hojapdf"
 	"bingo-web.local/api/internal/httpx"
+	"bingo-web.local/api/internal/qr"
 )
 
 // Handler expone las rutas de eventos.
@@ -84,6 +85,8 @@ func (h *Handler) fallo(w http.ResponseWriter, r *http.Request, err error) {
 			"Ya hay hojas generadas: no se pueden cambiar las tablas, las figuras ni el número inicial. Duplica el evento para hacerlo.")
 	case errors.Is(err, ErrArchivado):
 		httpx.Error(w, http.StatusConflict, "evento_archivado", "El evento está archivado. Restáuralo primero.")
+	case errors.Is(err, ErrEnJuego):
+		httpx.Error(w, http.StatusConflict, "partida_abierta", "Hay una partida en curso. Ciérrala primero en el tablero.")
 	case errors.Is(err, ErrActivo):
 		httpx.Error(w, http.StatusConflict, "evento_activo", "Archiva el evento antes de eliminarlo.")
 	case errors.Is(err, ErrFiguraInsuficiente):
@@ -293,7 +296,7 @@ func (h *Handler) enviarPDF(w http.ResponseWriter, r *http.Request, e Evento, ho
 		Logo: logo}
 	paginas := make([]hojapdf.Hoja, len(hojas))
 	for i, x := range hojas {
-		paginas[i] = hojapdf.Hoja{Numero: x.Numero, Codigo: x.Codigo, Cartones: x.Cartones}
+		paginas[i] = hojapdf.Hoja{Numero: x.Numero, Codigo: x.Codigo, Cartones: x.Cartones, QR: textoQR(h.cfg.PublicURL, e.ID, x)}
 	}
 	b, err := hojapdf.Generar(d, paginas)
 	if err != nil {
@@ -304,4 +307,13 @@ func (h *Handler) enviarPDF(w http.ResponseWriter, r *http.Request, e Evento, ho
 	w.Header().Set("Content-Disposition", `attachment; filename="`+nombre+`"`)
 	w.Header().Set("Content-Length", strconv.Itoa(len(b)))
 	_, _ = w.Write(b)
+}
+
+// textoQR es lo que lleva el QR: el enlace que comprueba la hoja o, sin dirección pública, solo el código.
+func textoQR(direccion string, evento int64, x Hoja) string {
+	enlace := fmt.Sprintf("%s/eventos/%d/juego?hoja=%s", direccion, evento, x.Codigo)
+	if direccion == "" || x.Numero == 0 || len(enlace) > qr.MaxBytes {
+		return x.Codigo
+	}
+	return enlace
 }
