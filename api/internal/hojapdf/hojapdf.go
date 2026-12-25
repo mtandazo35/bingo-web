@@ -307,10 +307,11 @@ func franjaDe(fotos []*foto) float64 {
 	return r
 }
 
+// dibujarTabla pinta una tabla. Sus líneas son siempre negras: con el color del bingo, uno claro no se vería.
 func dibujarTabla(l *lienzo, centro string, c []int, principal rgb, fotos []*foto, x, y, w, h float64) {
 	franja := franjaDe(fotos)
 	cw, ch := w/5, h/(6+franja)
-	l.borde(x, y, w, h, 1.6, principal)
+	l.borde(x, y, w, h, 1.6, negro)
 	if franja > 0 {
 		altos := map[string]float64{}
 		for t, k := range altosTabla {
@@ -345,9 +346,9 @@ func dibujarTabla(l *lienzo, centro string, c []int, principal rgb, fotos []*fot
 		}
 	}
 	for i := range Casillas {
-		l.borde(x+cw*float64(i%5), y+ch*float64(i/5+1), cw, ch, 0.8, gris)
+		l.borde(x+cw*float64(i%5), y+ch*float64(i/5+1), cw, ch, 0.8, negro)
 	}
-	l.borde(x, y, w, h, 1.6, principal)
+	l.borde(x, y, w, h, 1.6, negro)
 }
 
 // Casillas por tabla.

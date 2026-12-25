@@ -101,7 +101,7 @@ function Tabla({ numeros, datos, fotos, eventoId }: { numeros: number[]; datos: 
   const cabecera: CSSProperties = { background: datos.color, color: colorDeTexto(datos.color) }
   const franja = Math.max(0, ...fotos.map((x) => ALTO_TABLA[x.tamano]))
   return (
-    <div className="flex h-full min-h-0 flex-col border-2" style={{ borderColor: datos.color, containerType: 'inline-size' }}>
+    <div className="flex h-full min-h-0 flex-col border-2 border-[#121721]" style={{ containerType: 'inline-size' }}>
       {franja > 0 && (
         <div className="flex min-h-0 basis-0 items-center justify-center" style={{ flexGrow: franja, gap: '1.5cqw', padding: '0.8cqw' }}>
           {fotos.map((x, i) => (
@@ -118,7 +118,7 @@ function Tabla({ numeros, datos, fotos, eventoId }: { numeros: number[]; datos: 
         {numeros.map((n, i) => (
           <span
             key={i}
-            className="flex min-w-0 items-center justify-center overflow-hidden border border-slate-500 text-center leading-tight font-bold"
+            className="flex min-w-0 items-center justify-center overflow-hidden border border-[#121721] text-center leading-tight font-bold"
             style={
               i === CENTRO && n === 0
                 ? { background: `color-mix(in srgb, ${datos.color} 12%, white)`, fontSize: `${tamanoDelCentro(datos.centro || 'LIBRE', 11)}cqw`, lineHeight: 1.15 }

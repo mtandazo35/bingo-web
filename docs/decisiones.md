@@ -34,6 +34,7 @@ Lo que decidió el dueño del sistema. **Manda** sobre el contrato, las especifi
 | 2026-12-25 | El servidor, y no la API, consulta el repositorio y actualiza; la API solo deja un pedido | La credencial de git y los privilegios nunca entran en la aplicación web |
 | 2026-12-25 | Actualizar pide un aviso y un clic, sin escribir la versión | Mismo criterio que al eliminar un bingo |
 | 2026-12-25 | Al cambiar de versión se hace un segundo volcado con el sistema detenido | Lo escrito mientras se construye no se pierde si hay que volver atrás |
+| 2026-12-25 | Las líneas de las tablas son siempre negras, no del color del bingo | Pedido del dueño; con un color blanco desaparecía el borde |
 
 ## Fuera de alcance por ahora
 

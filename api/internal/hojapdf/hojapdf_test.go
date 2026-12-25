@@ -131,6 +131,20 @@ func TestTituloLegibleConColorClaro(t *testing.T) {
 	}
 }
 
+func TestLasLineasDeLaTablaSonSiempreNegras(t *testing.T) {
+	for _, color := range []string{"#ffffff", "#ffd400", "#1e3a5f"} {
+		c, err := leerColor(color)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var l lienzo
+		dibujarTabla(&l, "", make([]int, Casillas), c, nil, 0, 0, 200, 240)
+		if total, negras := bytes.Count(l.Bytes(), []byte(" RG ")), bytes.Count(l.Bytes(), []byte("0.070 0.090 0.130 RG ")); total != Casillas+2 || negras != total {
+			t.Errorf("%s: %d líneas negras de %d", color, negras, total)
+		}
+	}
+}
+
 func TestCentroCabeYAprovechaLaCasilla(t *testing.T) {
 	// Casilla de una hoja de 6 tablas, la más pequeña.
 	const ancho, alto = 46.0, 26.0
