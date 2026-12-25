@@ -63,7 +63,7 @@ export function gruposDeMenu(
       const definicion = submenus.find((s) => s.clave === m.submenu)
       if ((definicion?.seccion ?? m.seccion) !== clave) continue
       if (definicion === undefined) {
-        elementos.push({ a: m.ruta, etiqueta: m.etiqueta, icono: m.icono, permiso: m.permiso })
+        elementos.push({ a: m.ruta, etiqueta: m.etiqueta, icono: m.icono, permiso: m.permiso, ...(m.insignia && { insignia: m.insignia }) })
         continue
       }
       const hijo: ElementoNav = {
@@ -71,6 +71,7 @@ export function gruposDeMenu(
         etiqueta: m.etiquetaEnSubmenu ?? m.etiqueta,
         icono: m.icono,
         permiso: m.permiso,
+        ...(m.insignia && { insignia: m.insignia }),
       }
       const existente = submenusDeLaSeccion.get(definicion.clave)
       if (existente !== undefined) {

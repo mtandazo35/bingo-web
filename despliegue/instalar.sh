@@ -8,6 +8,8 @@
 # PUBLIC_URL es la dirección con la que entra la gente; la lleva el QR de las hojas: ponerla antes de imprimir.
 set -Eeuo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
+# shellcheck source=comun.sh
+source ./comun.sh
 
 docker compose version >/dev/null 2>&1 || { echo "Falta Docker con el complemento compose." >&2; exit 1; }
 
@@ -19,6 +21,9 @@ if [[ ! -f .env ]]; then
     echo "Creado despliegue/.env"
 fi
 
+fijar_version "$(version_del_codigo)"
+# Antes de levantar: si las carpetas no existieran, Docker las crearía de root y la API no podría escribir.
+bash instalar-actualizador.sh || echo "Aviso: el sistema funciona, pero no se podrá actualizar desde la pantalla." >&2
 docker compose up -d --build --wait
 
 admins="$(docker compose exec -T db psql -U bingo -d bingo -tAc 'SELECT count(*) FROM usuarios')"

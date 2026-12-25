@@ -43,14 +43,16 @@ Administrador ──botón──▶ API ──escribe──▶ pedido (archivo, 
 | Pieza | Dónde | Corre como |
 |---|---|---|
 | Pantalla y rutas | Aplicación | Usuario sin privilegios |
-| Pedido | `/var/lib/bingo-web/actualizacion/pedido.json` | Lo escribe la API |
-| Unidad que vigila | `bingo-web-actualizar.path` + `.service` | root |
+| Pedido | `/var/lib/bingo-web/actualizacion/pedido/` (`actualizar.json`, `comprobar.json`) | Lo escribe la API |
+| Unidades | `bingo-web-actualizar.path` + `.service` (pedidos) y `bingo-web-comprobar.timer` + `.service` (cada hora); las pone `despliegue/instalar-actualizador.sh` | root |
 | Script | `/root/bingo-web/despliegue/actualizar.sh` | root |
-| Estado | `/var/lib/bingo-web/actualizacion/estado.json` | Lo escribe el script; la API lo lee |
+| Estado | `/var/lib/bingo-web/actualizacion/estado/` (`estado.json`, `disponible.json`) | Lo escribe el script; la API lo lee (montado de solo lectura) |
 | Registro | `/var/log/bingo-web/actualizar-<fecha>.log` | Los 5 últimos |
 | Respaldos | `/root/backups/bingo-web-pre-actualizar-<fecha>.*` | Los 5 últimos |
 
-El pedido lleva solo: versión pedida, quién la pidió y cuándo. El script **no confía** en él: valida el formato,
+Quien consulta el repositorio es el servidor, no la API: la credencial de git nunca entra en la aplicación web.
+
+El pedido lleva solo un código y la versión; quién la pidió queda en la tabla `actualizaciones`. El script **no confía** en él: valida el formato,
 que la versión exista en el remoto acordado y que no sea anterior a la instalada.
 
 ## 3. Pasos del script
@@ -61,16 +63,19 @@ que la versión exista en el remoto acordado y que no sea anterior a la instalad
 | 2 | Validar el pedido y la versión | Rechaza; nada cambió |
 | 3 | Comprobar espacio en disco para respaldo e imágenes | Aborta; nada cambió |
 | 4 | **Respaldo**: volcado de la base + `tar.gz` de código y configuración | Aborta; nada cambió |
-| 5 | **Verificar el respaldo**: existe, pesa más de cero y se puede listar | Aborta; nada cambió |
+| 5 | **Verificar el respaldo**: existe, se puede listar y se restaura en una base de prueba | Aborta; nada cambió |
 | 6 | Anotar la versión actual como punto de vuelta | Aborta |
 | 7 | Traer la versión exacta | Aborta; nada cambió |
 | 8 | Construir las imágenes | Aborta; sigue corriendo la anterior |
-| 9 | Recrear los servicios (`up -d --force-recreate`) | Vuelve a la anterior |
-| 10 | Migraciones (las aplica la API al arrancar) | Restaura el volcado y vuelve a la anterior |
+| 9 | Detener interfaz y API, **segundo volcado** (el del corte: nadie puede escribir) y recrear: primero la API; la interfaz no se abre hasta que la API nueva funciona | Vuelve a la anterior |
+| 10 | Migraciones (las aplica la API al arrancar) | Restaura el volcado del corte y vuelve a la anterior |
 | 11 | Comprobar que el contenedor corre la imagen nueva | Vuelve a la anterior |
 | 12 | Comprobar salud: `/healthz` y versión que responde | Vuelve a la anterior |
 | 13 | Rotar respaldos y registros (quedan 5) | Avisa; la actualización vale |
 | 14 | Escribir el estado final | — |
+
+Hasta dónde se llegó queda anotado en `/var/lib/bingo-web/actualizacion/punto`: tras un corte de luz, el servicio termina la
+actualización si la versión nueva funciona o vuelve a la anterior si no.
 
 Reglas del script: `set -euo pipefail` con cuidado de que una orden que «no encuentra nada» no lo mate; nada de
 `pkill -f`; `systemctl restart` cuando haya que reiniciar; sin variables llamadas `HOSTNAME`, `UID` o `PWD`.
@@ -87,8 +92,8 @@ Reglas del script: `set -euo pipefail` con cuidado de que una orden que «no enc
 |---|---|---|
 | `GET /api/sistema/version` | Versión instalada, commit y fecha | 200 (cualquier sesión) |
 | `GET /api/sistema/actualizacion` | Versión instalada, versión disponible y estado de la última o de la que está en curso | 200 |
-| `POST /api/sistema/actualizacion/comprobar` | Consulta el remoto y refresca la versión disponible | 200 |
-| `POST /api/sistema/actualizacion` | Deja el pedido: `{ "version", "confirmacion" }` | 202 |
+| `POST /api/sistema/actualizacion/comprobar` | Pide al servidor que consulte el remoto; `comprobado_en` cambia cuando contesta | 202 |
+| `POST /api/sistema/actualizacion` | Deja el pedido: `{ "version" }` | 202 |
 | `GET /api/sistema/actualizacion/historial` | Actualizaciones anteriores, paginado | 200 |
 
 Errores propios:
@@ -99,13 +104,13 @@ Errores propios:
 | `version_no_disponible` | 422 | La versión no existe o no está publicada |
 | `version_anterior` | 409 | Es anterior a la instalada |
 | `sin_novedades` | 409 | Ya está en esa versión |
-| `confirmacion_incorrecta` | 422 | El texto de confirmación no coincide |
 | `actualizador_no_disponible` | 503 | El servicio del sistema no está instalado o no responde |
 
 Detalles fijos:
 
-- La versión disponible se guarda en caché **1 hora**; «Comprobar» la refresca a mano.
-- Lanzar exige escribir la versión como confirmación.
+- El servidor consulta la versión disponible **cada hora**; «Comprobar» lo pide a mano.
+- Lanzar pide un aviso y un clic, sin escribir la versión (decisión del dueño para las confirmaciones).
+- Un pedido que el servidor no recoge en 3 minutos se retira y queda como `abortada`.
 - La respuesta es 202: la actualización sigue aunque la persona cierre la pantalla.
 - El estado se consulta por sondeo; durante el reinicio la API no responde y la pantalla lo espera sin dar error.
 - Ninguna ruta devuelve el contenido del registro del script con secretos: se muestran pasos y resultado.
@@ -137,7 +142,7 @@ Tabla `actualizaciones`:
 | Historial | Fecha, de qué versión a cuál, quién y resultado |
 
 - En el menú, una insignia avisa al Administrador de que hay versión nueva; los demás roles no la ven.
-- «Actualizar» abre un diálogo que pide escribir la versión.
+- «Actualizar» abre un aviso: habrá un corte breve, no durante una jugada.
 - La versión instalada se muestra también en el pie de la aplicación.
 
 ## 8. Auditoría y registros
@@ -180,7 +185,20 @@ Las pruebas 5 a 8 se corren en el **servidor de pruebas**, no en el PC.
 - Volver a una versión anterior desde la pantalla (se hace por `docs/despliegue.md`, con orden del dueño).
 - Actualizar el sistema operativo o Docker.
 
-## 12. Preguntas para el dueño
+## 12. Publicar una versión
+
+Con el QA aprobado y todo en `main`:
+
+```
+git tag -a v1.0.0 -m "Resumen de la versión" -m "Novedades que verá el Administrador"
+git push origin v1.0.0
+```
+
+Las notas salen en la pantalla. Una etiqueta publicada no se mueve ni se reutiliza.
+
+El servidor necesita ser un clon con acceso de lectura al repositorio (llave de despliegue de solo lectura para root).
+
+## 13. Preguntas para el dueño
 
 | N.º | Pregunta | Recomendación | Respuesta |
 |---|---|---|---|

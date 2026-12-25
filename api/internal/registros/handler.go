@@ -23,7 +23,7 @@ var zona = time.FixedZone("ECT", -5*60*60)
 
 var (
 	formaAccion = regexp.MustCompile(`^[a-z0-9_]{1,60}$`)
-	tipos       = []string{"usuario", "rol", "evento"}
+	tipos       = []string{"usuario", "rol", "evento", "actualizacion"}
 	resultados  = []string{"ok", "fallidos", "salida", "sesion_revocada"}
 )
 

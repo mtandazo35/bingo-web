@@ -4,7 +4,10 @@ WORKDIR /src
 COPY go.mod go.sum* ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /salida/api ./cmd/api
+ARG VERSION=desarrollo
+ARG COMMIT=
+ARG FECHA=
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X bingo-web.local/api/internal/version.Version=$VERSION -X bingo-web.local/api/internal/version.Commit=$COMMIT -X bingo-web.local/api/internal/version.Fecha=$FECHA" -o /salida/api ./cmd/api
 
 FROM alpine:3
 # Usuario sin privilegios: el servidor no necesita root.

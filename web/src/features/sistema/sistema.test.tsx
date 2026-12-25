@@ -1,0 +1,118 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { useRoutes } from 'react-router'
+import { errorApi, renderizarPantalla } from '@/test/soporte'
+import { server } from '@/test/server'
+import { actualizacionRoutes, InsigniaDeVersion, VersionInstalada } from '.'
+import type { Actualizacion, EstadoDelSistema } from './api'
+
+const disponible = { version: 'v1.3.0', commit: 'abc', fecha: '2026-12-25T15:00:00Z', notas: 'Tablas movibles\n\nY más', comprobado_en: '2026-12-25T15:00:00Z', error: '' }
+const alDia: EstadoDelSistema = {
+  instalada: { version: 'v1.2.0', commit: 'def', fecha: '2026-12-20T15:00:00Z' }, disponible: { ...disponible, version: 'v1.2.0' },
+  hay_nueva: false, actualizador: true, en_curso: null, ultima: null,
+}
+const conNueva: EstadoDelSistema = { ...alDia, disponible, hay_nueva: true }
+const revertida: Actualizacion = {
+  id: 4, version_desde: 'v1.2.0', version_hasta: 'v1.3.0', pedido_por: 1, pedido_por_nombre: 'Ana Pérez', origen: 'panel', inicio: '2026-12-25T15:00:00Z',
+  fin: '2026-12-25T15:05:00Z', resultado: 'revertida', paso_fallido: 'salud', mensaje: 'La versión nueva no responde bien.', respaldo: 'copia.dump',
+}
+
+let estado: EstadoDelSistema | null
+let historial: Actualizacion[]
+let pedidos: unknown[]
+beforeEach(() => {
+  estado = alDia
+  historial = []
+  pedidos = []
+  server.use(
+    // `null`: el sistema se está reiniciando.
+    http.get('/api/sistema/actualizacion', () => (estado === null ? new HttpResponse(null, { status: 502 }) : HttpResponse.json(estado))),
+    http.get('/api/sistema/actualizacion/historial', () => HttpResponse.json({ items: historial, page: 1, page_size: 20, total: historial.length })),
+    http.post('/api/sistema/actualizacion', async ({ request }) => {
+      pedidos.push(await request.json())
+      estado = { ...conNueva, en_curso: { desde: 'v1.2.0', hasta: 'v1.3.0', inicio: '2026-12-25T15:00:00Z', pasos: [] } }
+      return HttpResponse.json({}, { status: 202 })
+    }),
+  )
+})
+function App() {
+  return useRoutes([{ path: '/sistema/actualizacion', children: actualizacionRoutes }])
+}
+const abrir = () => renderizarPantalla(<App />, { ruta: '/sistema/actualizacion' })
+
+it('al día no ofrece actualizar', async () => {
+  abrir()
+  expect(await screen.findByText('Estás al día')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Actualizar/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Historial' })).not.toBeInTheDocument()
+})
+
+it('actualiza con un aviso y un clic, enseña los pasos, aguanta el reinicio y ofrece recargar', async () => {
+  estado = conNueva
+  const { user } = abrir()
+  expect(await screen.findByText(/Tablas movibles/)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Actualizar a v1.3.0' }))
+  const dialogo = screen.getByRole('alertdialog')
+  expect(within(dialogo).getByText(/no la instales durante una jugada/)).toBeInTheDocument()
+  expect(within(dialogo).queryByRole('textbox')).not.toBeInTheDocument()
+  await user.click(within(dialogo).getByRole('button', { name: 'Actualizar' }))
+  const marcha = await screen.findByRole('region', { name: 'Actualización en curso' })
+  expect(pedidos).toEqual([{ version: 'v1.3.0' }])
+  expect(within(marcha).getByText('Avisar al servidor')).toBeInTheDocument()
+  estado = { ...estado, en_curso: { ...estado.en_curso!, pasos: [{ nombre: 'respaldo', estado: 'hecho' }, { nombre: 'recrear', estado: 'en_curso' }] } }
+  await waitFor(() => expect(within(marcha).getAllByRole('listitem')).toHaveLength(2), { timeout: 4000 })
+  estado = null
+  expect(await screen.findByText(/se está reiniciando/, {}, { timeout: 4000 })).toBeInTheDocument()
+  expect(within(marcha).getAllByRole('listitem')).toHaveLength(2)
+  estado = { ...alDia, instalada: { ...alDia.instalada, version: 'v1.3.0' }, ultima: { ...revertida, resultado: 'correcta', mensaje: '' } }
+  expect(await screen.findByRole('button', { name: 'Recargar' }, { timeout: 4000 })).toBeInTheDocument()
+  expect(screen.getByText('Se instaló la versión v1.3.0')).toBeInTheDocument()
+}, 20_000)
+
+it('si falla, dice por qué, dónde está el respaldo y queda en el historial', async () => {
+  estado = { ...conNueva, ultima: revertida }
+  historial = [revertida, { ...revertida, id: 3, origen: 'comando', pedido_por: null, pedido_por_nombre: '', resultado: 'correcta', mensaje: 'Instalada.' }]
+  abrir()
+  const aviso = await screen.findByRole('alert')
+  expect(within(aviso).getByText('La versión v1.3.0 falló y se volvió a la anterior')).toBeInTheDocument()
+  expect(within(aviso).getByText('copia.dump')).toBeInTheDocument()
+  const tabla = await screen.findByRole('table')
+  expect(within(tabla).getByText('Volvió a la anterior')).toBeInTheDocument()
+  expect(within(tabla).getByText('Consola del servidor')).toBeInTheDocument()
+  // El motivo es para lo que no salió bien.
+  expect(within(tabla).queryByText('Instalada.')).not.toBeInTheDocument()
+})
+
+it('comprobar espera la respuesta del servidor', async () => {
+  server.use(http.post('/api/sistema/actualizacion/comprobar', () => HttpResponse.json({}, { status: 202 })))
+  const { user } = abrir()
+  await user.click(await screen.findByRole('button', { name: 'Comprobar' }))
+  expect(await screen.findByRole('button', { name: 'Comprobando…' })).toBeDisabled()
+  estado = { ...conNueva, disponible: { ...disponible, comprobado_en: '2026-12-25T16:00:00Z' } }
+  expect(await screen.findByText('Hay una versión nueva: v1.3.0', {}, { timeout: 4000 })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Comprobar' })).toBeEnabled()
+}, 10_000)
+
+it('explica los rechazos y el servidor sin actualizador', async () => {
+  server.use(http.post('/api/sistema/actualizacion/comprobar', () => errorApi(503, 'actualizador_no_disponible', 'El servicio no responde.')))
+  const { user, unmount } = abrir()
+  await user.click(await screen.findByRole('button', { name: 'Comprobar' }))
+  expect(await screen.findByText('El servicio no responde.')).toBeInTheDocument()
+  unmount()
+  estado = { ...alDia, actualizador: false, disponible: null }
+  abrir()
+  expect(await screen.findByText(/no tiene activado el servicio/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Comprobar' })).not.toBeInTheDocument()
+})
+
+it('la insignia solo sale con versión nueva, y el pie dice la instalada', async () => {
+  estado = conNueva
+  const { unmount } = renderizarPantalla(<><InsigniaDeVersion contraido={false} /><VersionInstalada /></>)
+  expect(await screen.findByText('Nueva')).toBeInTheDocument()
+  expect(await screen.findByText('Versión v0.0.0')).toBeInTheDocument()
+  unmount()
+  estado = alDia
+  renderizarPantalla(<><InsigniaDeVersion contraido={false} /><VersionInstalada /></>)
+  expect(await screen.findByText('Versión v0.0.0')).toBeInTheDocument()
+  expect(screen.queryByText('Nueva')).not.toBeInTheDocument()
+})

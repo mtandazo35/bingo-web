@@ -4,7 +4,7 @@ import { crearMe, meAdministrador, meOperador } from './fixtures'
 describe('personas de prueba', () => {
   it('el Administrador tiene todos los permisos del catálogo, ordenados por texto', () => {
     expect(meAdministrador.rol).toBe(1)
-    expect(meAdministrador.permisos).toEqual(['auditoria:ver', 'eventos:eliminar', 'eventos:gestionar', 'eventos:jugar', 'eventos:ver', 'usuarios:gestionar'])
+    expect(meAdministrador.permisos).toEqual(['auditoria:ver', 'eventos:eliminar', 'eventos:gestionar', 'eventos:jugar', 'eventos:ver', 'sistema:actualizar', 'usuarios:gestionar'])
     expect([...meAdministrador.permisos].sort()).toEqual(meAdministrador.permisos)
   })
 

@@ -13,11 +13,13 @@ import (
 	"syscall"
 	"time"
 
+	"bingo-web.local/api/internal/actualizacion"
 	"bingo-web.local/api/internal/app"
 	"bingo-web.local/api/internal/auth"
 	"bingo-web.local/api/internal/config"
 	"bingo-web.local/api/internal/migrate"
 	"bingo-web.local/api/internal/usuarios"
+	"bingo-web.local/api/internal/version"
 	"bingo-web.local/api/migrations"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
@@ -28,9 +30,17 @@ const plazoDeCierre = 10 * time.Second
 // intervaloPurga es cada cuánto se borran las sesiones y los intentos de login vencidos.
 const intervaloPurga = time.Hour
 
+// intervaloActualizaciones es cada cuánto se mira si el servidor terminó una actualización.
+const intervaloActualizaciones = 30 * time.Second
+
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "admin-inicial" {
 		os.Exit(ejecutarAdminInicial(os.Args[2:], os.Stdout, os.Stderr))
+	}
+	// La usa el actualizador para saber qué versión corre de verdad.
+	if len(os.Args) > 1 && os.Args[1] == "version" {
+		fmt.Println(version.Version)
+		return
 	}
 	if err := ejecutar(); err != nil {
 		slog.New(slog.NewJSONHandler(os.Stdout, nil)).Error("la API se detuvo", "error", err.Error())
@@ -62,9 +72,12 @@ func ejecutar() error {
 	rutasLogin := auth.NewHandler(sesiones, cfg).ConLogger(log)
 	// Usuarios se conecta aquí y no en app.modulos porque cierra sesiones con el mismo servicio del login.
 	rutasUsuarios := usuarios.NewHandler(usuarios.NewService(db, sesiones), cfg, log)
+	actualizaciones := actualizacion.NewService(db, cfg.ActualizacionDir, log)
+	actualizaciones.Iniciar(ctx, intervaloActualizaciones)
+	rutasSistema := actualizacion.NewHandler(actualizaciones, cfg, log)
 	servidor := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           app.Nueva(db, cfg, log, sesiones, rutasLogin, rutasUsuarios).Handler,
+		Handler:           app.Nueva(db, cfg, log, sesiones, rutasLogin, rutasUsuarios, rutasSistema).Handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,

@@ -29,6 +29,8 @@ export const ACCIONES: Readonly<Record<string, string>> = {
   bola_anulada: 'Número anulado',
   ganador_anotado: 'Ganador anotado',
   ganador_quitado: 'Ganador quitado',
+  actualizacion_pedida: 'Actualización pedida',
+  actualizacion_terminada: 'Actualización terminada',
 }
 
 /** Los objetos que se auditan, con la ruta de su ficha y sus acciones para el filtro. */
@@ -36,6 +38,7 @@ export const OBJETOS = [
   { tipo: 'usuario', nombre: 'Usuario', plural: 'Usuarios', ruta: '/usuarios', es: (a: string) => /^(usuario|perfil)_/.test(a) },
   { tipo: 'rol', nombre: 'Rol', plural: 'Roles', ruta: '/usuarios/roles', es: (a: string) => a.startsWith('rol_') },
   { tipo: 'evento', nombre: 'Bingo', plural: 'Bingos', ruta: '/eventos', es: (a: string) => /^(evento|hojas|partida|bola|ganador)_/.test(a) },
+  { tipo: 'actualizacion', nombre: 'Versión', plural: 'Actualizaciones', ruta: '/sistema/actualizacion', es: (a: string) => a.startsWith('actualizacion_') },
 ] as const
 
 const CAMPOS: Readonly<Record<string, string>> = {
@@ -45,7 +48,7 @@ const CAMPOS: Readonly<Record<string, string>> = {
   figuras: 'Figuras', numero_inicial: 'Número inicial', hojas: 'Hojas', desde: 'Desde la hoja', hasta: 'Hasta la hoja',
   numeros_iguales: 'Mismos números en todas las tablas', encabezado: 'Estilo del encabezado', imagenes: 'Imágenes',
   origen: 'Copia del bingo n.º', partida: 'Jugada', tabla: 'Tabla', tablas: 'Tablas', bola: 'Número', bolas: 'Números cantados',
-  cantadas: 'Cuántos se cantaron', ganadoras: 'Hojas ganadoras', hoja: 'Hoja',
+  cantadas: 'Cuántos se cantaron', ganadoras: 'Hojas ganadoras', hoja: 'Hoja', version_desde: 'Desde la versión', version_hasta: 'A la versión', resultado: 'Resultado',
 }
 
 export interface LineaDeDetalle {

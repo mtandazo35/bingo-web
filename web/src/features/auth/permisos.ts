@@ -17,6 +17,7 @@ export const GRUPOS_DE_PERMISOS = [
 const TEXTOS: ReadonlyMap<string, string> = new Map<string, string>([
   ...GRUPOS_DE_PERMISOS.flatMap((g) => g.permisos.map((p) => [p.permiso, p.texto] as const)),
   ['usuarios:gestionar', 'Administrar usuarios y roles'],
+  ['sistema:actualizar', 'Actualizar el sistema'],
 ])
 
 export const textoDePermiso = (permiso: string) => TEXTOS.get(permiso) ?? permiso

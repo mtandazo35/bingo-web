@@ -96,6 +96,7 @@ La especificación completa y fija está en `docs/modulos/usuarios.md`; aquí va
 | Login (incluye la tabla `usuarios`, de la que dependen las sesiones) | `0100`–`0199` |
 | Usuarios | `0200`–`0299` |
 | Bingos (`eventos`, `hojas`, `cartones`) | `0300`–`0399` |
+| Actualización (`actualizaciones`) | `0800`–`0899` |
 
 ## 7. Costuras congeladas
 

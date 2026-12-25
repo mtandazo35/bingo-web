@@ -28,6 +28,9 @@ type Config struct {
 	// PublicURL es la dirección con la que se entra al sistema, indicada por PUBLIC_URL, sin barra final. La llevan los
 	// códigos QR de las hojas; vacía, el QR solo lleva el código de la hoja.
 	PublicURL string
+	// ActualizacionDir es la carpeta compartida con el actualizador del servidor, indicada por ACTUALIZACION_DIR; vacía,
+	// no se puede actualizar desde la pantalla.
+	ActualizacionDir string
 	// SesionInactividad es la duración indicada por SESSION_IDLE_MINUTES.
 	SesionInactividad time.Duration
 	// SesionAbsoluta es la duración indicada por SESSION_ABSOLUTE_HOURS.
@@ -49,8 +52,9 @@ func Load() (Config, error) { return FromEnv(os.Getenv) }
 func FromEnv(get func(string) string) (Config, error) {
 	var errs []error
 	c := Config{
-		HTTPAddr: texto(get, "HTTP_ADDR", ":8080"),
-		DBDSN:    strings.TrimSpace(get("DB_DSN")),
+		HTTPAddr:         texto(get, "HTTP_ADDR", ":8080"),
+		DBDSN:            strings.TrimSpace(get("DB_DSN")),
+		ActualizacionDir: strings.TrimSpace(get("ACTUALIZACION_DIR")),
 	}
 	if c.DBDSN == "" {
 		errs = append(errs, errors.New("DB_DSN es obligatoria"))

@@ -17,6 +17,7 @@ import { SelectorTema } from '@/components/SelectorTema'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { useAuth } from '@/features/auth/contract'
+import { VersionInstalada } from '@/features/sistema'
 import { NOMBRE_APLICACION } from '@/lib/useTituloDeDocumento'
 import { cn } from '@/lib/utils'
 import { EnlaceDeMenu } from './EnlaceDeMenu'
@@ -158,6 +159,7 @@ function MenuNavegacion({ modulos, submenus, contraido = false, alAlternar, alNa
           })}
         </ul>
       </nav>
+      {usuario !== null && <VersionInstalada contraido={contraido} />}
     </div>
   )
 }

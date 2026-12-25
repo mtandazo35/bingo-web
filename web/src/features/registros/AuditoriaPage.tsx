@@ -40,7 +40,7 @@ function Detalle({ cambio: c, alCerrar }: { cambio: Cambio; alCerrar: () => void
         <dl className="grid gap-3 sm:grid-cols-2">
           <Dato etiqueta="Quién">{autorDe(c)}</Dato>
           <Dato etiqueta="Desde (IP)">{c.ip || '—'}</Dato>
-          <Dato etiqueta={objetoDe(c)?.nombre ?? 'Objeto'}><Objeto cambio={c} />{!c.objetivo_existe && c.objetivo_id !== null && ' (eliminado)'}</Dato>
+          <Dato etiqueta={objetoDe(c)?.nombre ?? 'Objeto'}><Objeto cambio={c} />{!c.objetivo_existe && c.objetivo_id !== null && c.objetivo_tipo !== 'actualizacion' && ' (eliminado)'}</Dato>
         </dl>
         {lineas.length > 0 && (
           <ul className="divide-y rounded-lg border">

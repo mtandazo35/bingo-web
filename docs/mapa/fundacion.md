@@ -69,3 +69,14 @@ Lo que trae la plantilla antes del primer módulo. Índice general y formato: [.
 - Para cambiar… una acción auditada nueva → su texto en `textos.ts`; un objeto nuevo → `OBJETOS` en `textos.ts`, `tipos` en
   `handler.go` y su `JOIN` en `consultas.go`; un resultado de acceso nuevo → además, los límites de `auth/limites.go`.
 - Hecho: módulo completo → `api/internal/registros`, `web/src/features/registros` · 2026-12-25
+
+### actualizacion (en pantalla, «Actualización»)
+- Qué: versión instalada y publicada, instalar la nueva, pasos en vivo e historial. Solo Administrador.
+- API: `api/internal/actualizacion/` — `/api/sistema/*`. Extra: `buzon.go` (carpeta compartida con el servidor). **No ejecuta
+  nada** (`archtest/procesos_test.go`). `api/internal/version/`: la versión, puesta al construir. Se conecta en `cmd/api/main.go`.
+- Servidor (root): `despliegue/actualizar.sh` (hace el trabajo), `comun.sh`, `instalar-actualizador.sh` (systemd).
+- Web: `web/src/features/sistema/` — `ActualizacionPage`, `InsigniaDeVersion` (menú), `VersionInstalada` (pie del menú).
+- Tablas: `actualizaciones` (0800).
+- Spec/pruebas: `docs/modulos/actualizacion.md` · `scripts/probar-actualizador.sh` (git real y Docker simulado).
+- Trampas: un paso nuevo del script va en `PASOS` de `actualizar.sh` y en `PASOS` de `ActualizacionPage.tsx`; un pedido
+  sin fin bloquea los demás (índice único): lo cierra `sincronizar`.

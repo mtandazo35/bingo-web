@@ -129,7 +129,7 @@ func TestPrincipalMe(t *testing.T) {
 	if m.ID != 7 || m.Rol != 1 || m.RolNombre != "Administrador" || m.Correo != "ana@ejemplo.test" {
 		t.Errorf("Me mal formado: %+v", m)
 	}
-	esperados := []string{"auditoria:ver", "eventos:eliminar", "eventos:gestionar", "eventos:jugar", "eventos:ver", "usuarios:gestionar"}
+	esperados := []string{"auditoria:ver", "eventos:eliminar", "eventos:gestionar", "eventos:jugar", "eventos:ver", "sistema:actualizar", "usuarios:gestionar"}
 	if !reflect.DeepEqual(m.Permisos, esperados) {
 		t.Errorf("permisos inesperados: %v", m.Permisos)
 	}

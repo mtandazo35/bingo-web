@@ -9,14 +9,14 @@ const (
 		LEFT JOIN roles ro ON a.objetivo_tipo = 'rol' AND ro.id = a.objetivo_id
 		WHERE ($1::text = '%%' OR u.nombre || ' ' || u.apellido ILIKE $1 ESCAPE '!' OR u.correo ILIKE $1 ESCAPE '!'
 			OR ou.nombre || ' ' || ou.apellido ILIKE $1 ESCAPE '!' OR ou.correo ILIKE $1 ESCAPE '!'
-			OR coalesce(oe.titulo, ro.nombre, a.detalle->>'titulo', a.detalle->>'nombre') ILIKE $1 ESCAPE '!')
+			OR coalesce(oe.titulo, ro.nombre, a.detalle->>'titulo', a.detalle->>'nombre', a.detalle->>'version_hasta') ILIKE $1 ESCAPE '!')
 		AND ($2::text = '' OR a.accion = $2) AND ($3::text = '' OR a.objetivo_tipo = $3)
 		AND ($4::timestamptz IS NULL OR a.creado_en >= $4) AND ($5::timestamptz IS NULL OR a.creado_en < $5) `
 
 	sqlContarAuditoria = `SELECT count(*)` + sqlDesdeAuditoria
 	sqlListarAuditoria = `SELECT a.id, a.actor_id, coalesce(u.nombre || ' ' || u.apellido, ''), a.accion,
 		a.objetivo_tipo, a.objetivo_id,
-		coalesce(ou.nombre || ' ' || ou.apellido, oe.titulo, ro.nombre, a.detalle->>'titulo', a.detalle->>'nombre', ''),
+		coalesce(ou.nombre || ' ' || ou.apellido, oe.titulo, ro.nombre, a.detalle->>'titulo', a.detalle->>'nombre', a.detalle->>'version_hasta', ''),
 		ou.id IS NOT NULL OR oe.id IS NOT NULL OR ro.id IS NOT NULL, coalesce(a.detalle, 'null'::jsonb)::text, a.ip, a.creado_en` +
 		sqlDesdeAuditoria + `ORDER BY a.creado_en DESC, a.id DESC LIMIT $6 OFFSET $7`
 

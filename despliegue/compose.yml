@@ -28,7 +28,13 @@ services:
     restart: unless-stopped
 
   api:
-    build: { context: ../api }
+    image: "bingo-web-api:${BINGO_VERSION:-desarrollo}"
+    build:
+      context: ../api
+      args:
+        VERSION: "${BINGO_VERSION:-desarrollo}"
+        COMMIT: "${BINGO_COMMIT:-}"
+        FECHA: "${BINGO_FECHA:-}"
     depends_on:
       db: { condition: service_healthy }
     environment:
@@ -37,7 +43,12 @@ services:
       COOKIE_SECURE: "${COOKIE_SECURE:-true}"
       PUBLIC_URL: "${PUBLIC_URL:-}"
       TRUSTED_PROXIES: "172.16.0.0/12"
+      ACTUALIZACION_DIR: /actualizacion
       TZ: UTC
+    volumes:
+      # La API deja aquí el pedido de actualizar y lee cómo va; quien actualiza es systemd (instalar-actualizador.sh).
+      - /var/lib/bingo-web/actualizacion/pedido:/actualizacion/pedido
+      - /var/lib/bingo-web/actualizacion/estado:/actualizacion/estado:ro
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/healthz"]
       interval: 5s
@@ -51,6 +62,7 @@ services:
     restart: unless-stopped
 
   web:
+    image: "bingo-web-web:${BINGO_VERSION:-desarrollo}"
     build: { context: ../web }
     depends_on:
       api: { condition: service_healthy }

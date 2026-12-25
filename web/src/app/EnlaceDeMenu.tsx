@@ -14,7 +14,7 @@ interface EnlaceDeMenuProps {
 
 /** Un elemento del menú. Contraído solo se ve el icono; el nombre sigue ahí para lectores de pantalla. */
 export function EnlaceDeMenu({ elemento, contraido, alNavegar }: EnlaceDeMenuProps) {
-  const { a, etiqueta, icono: Icono, exacto } = elemento
+  const { a, etiqueta, icono: Icono, exacto, insignia: Insignia } = elemento
   return (
     <NavLink
       to={a}
@@ -23,7 +23,7 @@ export function EnlaceDeMenu({ elemento, contraido, alNavegar }: EnlaceDeMenuPro
       title={contraido ? etiqueta : undefined}
       className={({ isActive }) =>
         cn(
-          'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
+          'relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
           contraido && 'justify-center px-0',
           // Activo: fondo resaltado y barra de acento a la izquierda (no solo color: también cambia el peso).
           isActive
@@ -37,6 +37,7 @@ export function EnlaceDeMenu({ elemento, contraido, alNavegar }: EnlaceDeMenuPro
     >
       <Icono aria-hidden="true" className="size-4 shrink-0" />
       <span className={cn('min-w-0 truncate', contraido && 'sr-only')}>{etiqueta}</span>
+      {Insignia !== undefined && <Insignia contraido={contraido} />}
     </NavLink>
   )
 }

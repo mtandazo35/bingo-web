@@ -20,7 +20,7 @@ func TestEfectivos(t *testing.T) {
 		{"eventos:ver", "eventos:ver"},
 		{"auditoria:ver", "auditoria:ver"},
 		// Aunque alguien lo escribiera en la base, gestionar usuarios no sale del Administrador.
-		{"usuarios:gestionar inventado:ver eventos:ver", "eventos:ver"},
+		{"usuarios:gestionar sistema:actualizar inventado:ver eventos:ver", "eventos:ver"},
 	}
 	for _, c := range casos {
 		got := Efectivos(3, Leer(c.guardados))
@@ -46,7 +46,7 @@ func TestTodosFormaOrdenYUnicidad(t *testing.T) {
 		if len(partes) != 2 || partes[0] == "" || partes[1] == "" || string(permiso) != strings.ToLower(string(permiso)) {
 			t.Errorf("permiso mal formado: %q", permiso)
 		}
-		if Asignable(permiso) == (permiso == PermUsuariosGestionar) {
+		if Asignable(permiso) == (permiso == PermUsuariosGestionar || permiso == PermSistemaActualizar) {
 			t.Errorf("Asignable(%q) = %v", permiso, Asignable(permiso))
 		}
 	}

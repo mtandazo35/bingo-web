@@ -39,7 +39,7 @@ Lo que se haga en un servidor se anota en su nota de memoria (`project_<servicio
 | Variables | `despliegue/.env.example` (el `.env` real no va a git) |
 | Secretos | `despliegue/secrets/` en el servidor, fuera de git |
 | Respaldo | `despliegue/respaldar.sh` |
-| Vuelta atrás | `despliegue/volver.sh` |
+| Actualización | `despliegue/actualizar.sh vX.Y.Z` (el mismo que usa la pantalla; vuelve solo a la anterior si falla) |
 
 Reglas de los scripts:
 

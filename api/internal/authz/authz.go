@@ -32,6 +32,8 @@ const (
 	PermEventosEliminar Permiso = "eventos:eliminar"
 	// PermEventosJugar permite iniciar jugadas, cantar números y anotar ganadores.
 	PermEventosJugar Permiso = "eventos:jugar"
+	// PermSistemaActualizar permite instalar una versión nueva. Es solo del Administrador.
+	PermSistemaActualizar Permiso = "sistema:actualizar"
 	// PermAuditoriaVer permite ver el historial de cambios y de accesos.
 	PermAuditoriaVer Permiso = "auditoria:ver"
 )
@@ -39,12 +41,12 @@ const (
 // Todos devuelve una copia ordenada de todos los permisos conocidos.
 func Todos() []Permiso {
 	return []Permiso{PermAuditoriaVer, PermEventosEliminar, PermEventosGestionar, PermEventosJugar, PermEventosVer,
-		PermUsuariosGestionar}
+		PermSistemaActualizar, PermUsuariosGestionar}
 }
 
 // Asignable indica si el permiso se puede dar a un rol creado por el Administrador.
 func Asignable(p Permiso) bool {
-	return p != PermUsuariosGestionar && slices.Contains(Todos(), p)
+	return p != PermUsuariosGestionar && p != PermSistemaActualizar && slices.Contains(Todos(), p)
 }
 
 // Efectivos devuelve, ordenados, los permisos reales de un rol a partir de los guardados. El Administrador los tiene

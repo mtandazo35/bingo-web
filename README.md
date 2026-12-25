@@ -14,6 +14,9 @@ Para probar por HTTP en una red interna: `WEB_BIND=0.0.0.0 COOKIE_SECURE=false b
 La primera vez crea `despliegue/.env` con una clave de base al azar y muestra **una sola vez** la clave del
 administrador. La base empieza vacía. Repetir el comando reconstruye y levanta sin tocar los datos.
 
+Actualizar: desde la pantalla «Actualización» o con `bash despliegue/actualizar.sh vX.Y.Z`. El servidor debe ser un clon de este
+repositorio con acceso de lectura (`docs/modulos/actualizacion.md`).
+
 Respaldo de la base: `bash despliegue/respaldar.sh [carpeta]` (por defecto `/root/backups`).
 
 ## Desarrollo

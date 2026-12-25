@@ -9,7 +9,7 @@ import type { Me } from '@/features/auth/contract'
  *
  * Datos inventados (dominio `.test`).
  */
-export const PERMISOS_ADMINISTRADOR = ['auditoria:ver', 'eventos:eliminar', 'eventos:gestionar', 'eventos:jugar', 'eventos:ver', 'usuarios:gestionar'] as const
+export const PERMISOS_ADMINISTRADOR = ['auditoria:ver', 'eventos:eliminar', 'eventos:gestionar', 'eventos:jugar', 'eventos:ver', 'sistema:actualizar', 'usuarios:gestionar'] as const
 
 export const PERMISOS_OPERADOR = ['eventos:eliminar', 'eventos:gestionar', 'eventos:jugar', 'eventos:ver'] as const
 

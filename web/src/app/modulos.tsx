@@ -23,13 +23,15 @@
  *
  * Este archivo solo exporta constantes y funciones (regla `react-refresh/only-export-components`).
  */
-import { Dices, Grid3x3, LogIn, ScrollText, Users, type LucideIcon } from 'lucide-react'
+import type { ComponentType } from 'react'
+import { Dices, Download, Grid3x3, LogIn, ScrollText, Users, type LucideIcon } from 'lucide-react'
 import { Outlet, type RouteObject } from 'react-router'
 import { RequirePermission } from '@/components/RequirePermission'
 import { tienePermiso, type Me } from '@/features/auth/contract'
 import { eventosRoutes } from '@/features/eventos'
 import { jugarRoutes } from '@/features/juego'
 import { accesosRoutes, auditoriaRoutes } from '@/features/registros'
+import { actualizacionRoutes, InsigniaDeVersion } from '@/features/sistema'
 import { usuariosRoutes } from '@/features/usuarios'
 
 /**
@@ -74,6 +76,8 @@ export interface Modulo {
   rutas: RouteObject[]
   /** Clave del submenú de `SUBMENUS` en el que se pinta. Sin ella, el módulo sale suelto en su sección. */
   submenu?: string
+  /** Aviso junto al nombre en el menú; solo se monta para quien puede ver el módulo. */
+  insignia?: ComponentType<{ contraido: boolean }>
   /** Texto del enlace dentro de su submenú, si no es `etiqueta` (el nombre del módulo y de su página no cambia). */
   etiquetaEnSubmenu?: string
 }
@@ -89,6 +93,10 @@ export const MODULOS: readonly Modulo[] = [
   { ruta: '/usuarios', etiqueta: 'Usuarios', icono: Users, permiso: 'usuarios:gestionar', seccion: 'administracion', rutas: usuariosRoutes },
   { ruta: '/auditoria', etiqueta: 'Auditoría', icono: ScrollText, permiso: 'auditoria:ver', seccion: 'administracion', rutas: auditoriaRoutes },
   { ruta: '/accesos', etiqueta: 'Accesos', icono: LogIn, permiso: 'auditoria:ver', seccion: 'administracion', rutas: accesosRoutes },
+  {
+    ruta: '/sistema/actualizacion', etiqueta: 'Actualización', icono: Download, permiso: 'sistema:actualizar', seccion: 'administracion',
+    rutas: actualizacionRoutes, insignia: InsigniaDeVersion,
+  },
 ]
 
 /** Una entrada del menú lateral. */
@@ -98,6 +106,7 @@ export interface ElementoNav {
   icono: LucideIcon
   /** Solo se muestra si la persona tiene este permiso. Sin permiso, lo ve cualquiera. */
   permiso?: string
+  insignia?: ComponentType<{ contraido: boolean }>
   /** Coincidencia exacta de la ruta (para `/`). */
   exacto?: boolean
 }

@@ -8,9 +8,10 @@
   Usuarios: gestión, roles a medida, historial de cada cuenta y «Mi perfil» con cambio de contraseña.
   Auditoría y accesos en pantalla, con los cierres de sesión y su motivo.
   Día del bingo: partidas, números, comprobación por QR, ganadores y pantalla para el público.
-- **Sin probar:** `despliegue/` (Compose, instalador y respaldo). La VM de desarrollo no tiene Docker.
+  Actualización desde la web: pedido, pasos en vivo, vuelta atrás e historial.
+- **Sin probar:** `despliegue/` con Docker real (Compose, instalador, respaldo, actualizador y servicios de systemd). La VM de desarrollo no tiene Docker.
 - **Desplegado:** en ningún servidor.
-- **Siguiente:** 1) probar `despliegue/` en un servidor con Docker; 2) actualización del sistema desde la web.
+- **Siguiente:** 1) probar `despliegue/` en un servidor con Docker, incluida una actualización y una vuelta atrás; 2) publicar la v1.0.0.
 
 ## Desarrollo en la VM `maat` (sin Docker ni root)
 
@@ -18,6 +19,13 @@
 `test.sh ./...` (pruebas Go), `run.sh` (API en :8081 e interfaz compilada en :4173, solo locales).
 
 ## Diario
+
+### 2026-12-25 — Actualización desde la web
+
+- Verificado: paquetes Go y suite web en verde; `scripts/probar-actualizador.sh` con git real y Docker **simulado** (rechazos,
+  respaldo malo, construcción fallida, versión que no arranca, migración rota, corte de luz, rotación); la pantalla,
+  en el navegador, con los archivos que dejaría el servidor.
+- Sin verificar: Docker y systemd de verdad.
 
 ### 2026-12-25 — Columnas movibles en las tablas
 

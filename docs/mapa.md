@@ -39,6 +39,7 @@ Forma fija en `docs/guia-modulo.md` §2. El mapa **no la repite**: solo nombra l
 |---|---|---|---|
 | Fundación (login, permisos, auditoría, base, web común) | `auth`, `authz`, `auditoria`, `dbx`, `httpx`, `config`, `migrate`, `password`, `testsupport`, `archtest` | `auth` | [fundacion](mapa/fundacion.md) |
 | Bingos (diseño, cartones, PDF) | `eventos`, `hojapdf` | `eventos` | [bingos](mapa/bingos.md) |
+| Actualización del sistema | `actualizacion`, `version` | `sistema` | [fundacion](mapa/fundacion.md) |
 
 Al añadir un módulo: una fila aquí y su entrada en un grupo de `docs/mapa/` (crear el grupo si no encaja en
 ninguno; un grupo = módulos que se tocan juntos, 50-100 líneas).

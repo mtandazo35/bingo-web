@@ -31,6 +31,9 @@ Lo que decidió el dueño del sistema. **Manda** sobre el contrato, las especifi
 | 2026-12-25 | Eliminar bingos y dirigir la jugada son permisos aparte de editar | Permite un rol que solo canta |
 | 2026-12-25 | Quien puede ver un bingo puede imprimir cualquiera de sus hojas: el premio se entrega contra la hoja original | Revisión de seguridad; el QR prueba que la hoja existe, no quién la compró |
 | 2026-12-25 | El orden, el ancho y las columnas ocultas se guardan en el navegador, no en la cuenta | Preferencia de cada equipo; no necesita servidor |
+| 2026-12-25 | El servidor, y no la API, consulta el repositorio y actualiza; la API solo deja un pedido | La credencial de git y los privilegios nunca entran en la aplicación web |
+| 2026-12-25 | Actualizar pide un aviso y un clic, sin escribir la versión | Mismo criterio que al eliminar un bingo |
+| 2026-12-25 | Al cambiar de versión se hace un segundo volcado con el sistema detenido | Lo escrito mientras se construye no se pierde si hay que volver atrás |
 
 ## Fuera de alcance por ahora
 
