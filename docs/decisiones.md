@@ -29,6 +29,7 @@ Lo que decidió el dueño del sistema. **Manda** sobre el contrato, las especifi
 | 2026-12-25 | Con números iguales, las tablas de una hoja son la misma; entre hojas no se repite ninguna | Pedido del dueño: una hoja para varias jugadas |
 | 2026-12-25 | Los roles se crean desde la web; administrar usuarios y roles sigue siendo solo del Administrador | Pedido del dueño; así nadie puede ampliarse sus propios permisos |
 | 2026-12-25 | Eliminar bingos y dirigir la jugada son permisos aparte de editar | Permite un rol que solo canta |
+| 2026-12-25 | Quien puede ver un bingo puede imprimir cualquiera de sus hojas: el premio se entrega contra la hoja original | Revisión de seguridad; el QR prueba que la hoja existe, no quién la compró |
 
 ## Fuera de alcance por ahora
 

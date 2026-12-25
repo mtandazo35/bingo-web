@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -44,7 +45,7 @@ func (h *Handler) turnoDePDF(w http.ResponseWriter, r *http.Request) (func(), bo
 	defer limite.Stop()
 	select {
 	case h.pdfs <- struct{}{}:
-		return func() { <-h.pdfs }, true
+		return sync.OnceFunc(func() { <-h.pdfs }), true
 	case <-r.Context().Done():
 	case <-limite.C:
 	}
@@ -285,7 +286,7 @@ func (h *Handler) pdf(w http.ResponseWriter, r *http.Request, id int64) {
 		h.fallo(w, r, err)
 		return
 	}
-	h.enviarPDF(w, r, e, hojas, fmt.Sprintf("bingo-%d-hojas-%d-a-%d.pdf", id, hojas[0].Numero, hojas[len(hojas)-1].Numero))
+	h.enviarPDF(w, r, soltar, e, hojas, fmt.Sprintf("bingo-%d-hojas-%d-a-%d.pdf", id, hojas[0].Numero, hojas[len(hojas)-1].Numero))
 }
 
 func (h *Handler) muestra(w http.ResponseWriter, r *http.Request, id int64) {
@@ -304,10 +305,10 @@ func (h *Handler) muestra(w http.ResponseWriter, r *http.Request, id int64) {
 		h.fallo(w, r, err)
 		return
 	}
-	h.enviarPDF(w, r, e, []Hoja{hoja}, fmt.Sprintf("bingo-%d-muestra.pdf", id))
+	h.enviarPDF(w, r, soltar, e, []Hoja{hoja}, fmt.Sprintf("bingo-%d-muestra.pdf", id))
 }
 
-func (h *Handler) enviarPDF(w http.ResponseWriter, r *http.Request, e Evento, hojas []Hoja, nombre string) {
+func (h *Handler) enviarPDF(w http.ResponseWriter, r *http.Request, soltar func(), e Evento, hojas []Hoja, nombre string) {
 	archivos, err := h.svc.Archivos(r.Context(), e.ID, 0)
 	if err != nil {
 		h.fallo(w, r, err)
@@ -328,6 +329,8 @@ func (h *Handler) enviarPDF(w http.ResponseWriter, r *http.Request, e Evento, ho
 		h.fallo(w, r, err)
 		return
 	}
+	// Quien descarga despacio no ocupa el turno de los demás.
+	soltar()
 	w.Header().Set("Content-Type", "application/pdf")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+nombre+`"`)
 	w.Header().Set("Content-Length", strconv.Itoa(len(b)))

@@ -19,6 +19,15 @@
 
 ## Diario
 
+### 2026-12-25 — Revisión de seguridad (N3)
+
+- Hecha con Codex en solo lectura sobre cuentas, juego, web y despliegue, y otra vez sobre las correcciones. Gemini no pudo
+  leer el código sin permisos extra.
+- Corregido: hojas ganadoras visibles con solo `eventos:ver`, PDF simultáneos sin límite, imágenes en la caché del
+  navegador, cierre de sesión que aparentaba éxito, sesión vieja al restaurar una cuenta, cambio de persona en otra pestaña.
+- Pendiente para la prueba de Docker: `172.16.0.0/12` es de confianza en `nginx.conf` y `compose.yml`; acotarlo a la red real
+  del proxy, o quien entre desde esa red podría falsear su IP.
+
 ### 2026-12-25 — Diseño de la hoja y roles a medida
 
 - Verificado: paquetes Go y suite web en verde; mutaciones de permisos y de unicidad; dos recorridos en el navegador como
