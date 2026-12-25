@@ -1,5 +1,7 @@
 /** Cómo se dice en pantalla lo que guardan `auditoria` y `accesos`. Un valor sin texto se enseña tal cual. */
 
+import { textoDePermiso } from '@/features/auth/permisos'
+
 export const ACCIONES: Readonly<Record<string, string>> = {
   usuario_creado: 'Cuenta creada',
   usuario_editado: 'Datos editados',
@@ -9,6 +11,9 @@ export const ACCIONES: Readonly<Record<string, string>> = {
   usuario_clave_fijada: 'Contraseña cambiada por un administrador',
   perfil_editado: 'Editó su perfil',
   perfil_clave_cambiada: 'Cambió su contraseña',
+  rol_creado: 'Rol creado',
+  rol_editado: 'Rol editado',
+  rol_eliminado: 'Rol eliminado',
   evento_creado: 'Bingo creado',
   evento_editado: 'Bingo editado',
   evento_duplicado: 'Bingo duplicado',
@@ -29,11 +34,12 @@ export const ACCIONES: Readonly<Record<string, string>> = {
 /** Los objetos que se auditan, con la ruta de su ficha y sus acciones para el filtro. */
 export const OBJETOS = [
   { tipo: 'usuario', nombre: 'Usuario', plural: 'Usuarios', ruta: '/usuarios', es: (a: string) => /^(usuario|perfil)_/.test(a) },
+  { tipo: 'rol', nombre: 'Rol', plural: 'Roles', ruta: '/usuarios/roles', es: (a: string) => a.startsWith('rol_') },
   { tipo: 'evento', nombre: 'Bingo', plural: 'Bingos', ruta: '/eventos', es: (a: string) => /^(evento|hojas|partida|bola|ganador)_/.test(a) },
 ] as const
 
 const CAMPOS: Readonly<Record<string, string>> = {
-  nombre: 'Nombre', apellido: 'Apellido', correo: 'Correo', telefono: 'Teléfono', direccion: 'Dirección', rol: 'Rol',
+  nombre: 'Nombre', apellido: 'Apellido', correo: 'Correo', telefono: 'Teléfono', direccion: 'Dirección', rol: 'Rol', permisos: 'Permisos',
   titulo: 'Título', subtitulo: 'Subtítulo', organizador: 'Organizador', lugar: 'Lugar', fecha: 'Fecha', hora: 'Hora',
   valor: 'Valor', nota: 'Nota', centro: 'Texto del centro', premios: 'Premios', color: 'Color', tablas_por_hoja: 'Tablas por hoja',
   figuras: 'Figuras', numero_inicial: 'Número inicial', hojas: 'Hojas', desde: 'Desde la hoja', hasta: 'Hasta la hoja',
@@ -55,7 +61,7 @@ function texto(v: unknown): string {
   if (Array.isArray(v)) return v.length === 0 ? 'vacío' : v.map(texto).join(', ')
   if (typeof v === 'number') return String(v)
   if (typeof v === 'boolean') return v ? 'sí' : 'no'
-  return typeof v === 'string' && v !== '' ? v : 'vacío'
+  return typeof v === 'string' && v !== '' ? textoDePermiso(v) : 'vacío'
 }
 
 function cambio(clave: string, antes: unknown, despues: unknown): LineaDeDetalle {

@@ -69,7 +69,7 @@ function Preparar({ id }: { id: number }) {
   return (
     <>
       <NuevaPartida
-        juego={juego} gestiona={tienePermiso(usuario, 'eventos:gestionar')} ocupado={accion.isPending}
+        juego={juego} gestiona={tienePermiso(usuario, 'eventos:jugar')} ocupado={accion.isPending}
         alAbrir={(d) => empezar({ accion: 'abrir', ...d })}
         alReabrir={() => partida !== null && empezar({ accion: 'reabrir', partida: partida.id })}
       />

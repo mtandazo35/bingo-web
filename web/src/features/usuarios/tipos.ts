@@ -23,6 +23,9 @@ export interface Rol {
   id: number
   nombre: string
   permisos: string[]
+  /** El Administrador: no se edita ni se elimina. */
+  fijo: boolean
+  usuarios: number
 }
 
 export interface Cambio {

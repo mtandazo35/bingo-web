@@ -35,7 +35,7 @@ func (autenticador) Autenticar(r *http.Request) (*auth.Principal, error) {
 	if _, err := fmt.Sscan(r.Header.Get("X-Rol"), &rol); err != nil {
 		return nil, auth.ErrNoAutenticado
 	}
-	return &auth.Principal{UsuarioID: 7, Rol: authz.Rol(rol)}, nil
+	return &auth.Principal{UsuarioID: 7, Rol: authz.Rol(rol), Permisos: testsupport.PermisosOperador}, nil
 }
 
 type banco struct {

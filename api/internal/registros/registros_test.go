@@ -90,10 +90,10 @@ func TestSoloQuienTienePermiso(t *testing.T) {
 	}
 	s := NewService(b.db)
 	f := Filtros{Page: 1, PageSize: 20}
-	if _, err := s.Auditoria(context.Background(), authz.RolOperador, f); !errors.Is(err, ErrSinPermiso) {
+	if _, err := s.Auditoria(context.Background(), auth.Principal{Rol: authz.RolOperador, Permisos: testsupport.PermisosOperador}, f); !errors.Is(err, ErrSinPermiso) {
 		t.Errorf("servicio de auditoría sin permiso: %v", err)
 	}
-	if _, err := s.Accesos(context.Background(), authz.RolOperador, f); !errors.Is(err, ErrSinPermiso) {
+	if _, err := s.Accesos(context.Background(), auth.Principal{Rol: authz.RolOperador, Permisos: testsupport.PermisosOperador}, f); !errors.Is(err, ErrSinPermiso) {
 		t.Errorf("servicio de accesos sin permiso: %v", err)
 	}
 }

@@ -79,7 +79,7 @@ export function AuditoriaPage() {
         recurso="auditoria"
         titulo="Auditoría"
         descripcion="Quién cambió qué y cuándo. No se puede editar ni borrar."
-        pista="Buscar por persona o bingo"
+        pista="Buscar persona, bingo o rol"
         sustantivo={{ singular: 'cambio', plural: 'cambios' }}
         filtros={[
           { clave: 'tipo', etiqueta: 'Objeto', todos: 'Todos', opciones: OBJETOS.map((o) => ({ valor: o.tipo, texto: o.plural })), limpia: 'accion' },

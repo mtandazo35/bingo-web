@@ -101,25 +101,22 @@ func (s *Service) Autenticar(r *http.Request) (*Principal, error) {
 	}
 	ahora := s.ahoraUTC()
 	var p Principal
-	var rol int
+	var permisos string
 	var tocar bool
 	err = s.db.QueryRowContext(r.Context(),
-		`SELECT s.id, u.id, u.correo, u.nombre, u.apellido, u.rol, s.ultimo_uso <= $1
-		 FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
+		`SELECT s.id, u.id, u.correo, u.nombre, u.apellido, u.rol, r.nombre, array_to_string(r.permisos, ' '), s.ultimo_uso <= $1
+		 FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id JOIN roles r ON r.id = u.rol
 		 WHERE s.token_hash = $2 AND s.revocada_en IS NULL AND s.expira_en > $3
 		 AND s.ultimo_uso > $4 AND u.activo`,
 		ahora.Add(-intervaloActualizarUso), hash, ahora, ahora.Add(-s.cfg.SesionInactividad),
-	).Scan(&p.SesionID, &p.UsuarioID, &p.Correo, &p.Nombre, &p.Apellido, &rol, &tocar)
+	).Scan(&p.SesionID, &p.UsuarioID, &p.Correo, &p.Nombre, &p.Apellido, &p.Rol, &p.RolNombre, &permisos, &tocar)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNoAutenticado
 	}
 	if err != nil {
 		return nil, err
 	}
-	p.Rol = authz.Rol(rol)
-	if !p.Rol.Valido() {
-		return nil, ErrNoAutenticado
-	}
+	p.Permisos = authz.Leer(permisos)
 	if tocar {
 		_, err = s.db.ExecContext(r.Context(),
 			"UPDATE sesiones SET ultimo_uso = $1 WHERE id = $2 AND ultimo_uso <= $3",

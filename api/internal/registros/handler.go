@@ -23,7 +23,7 @@ var zona = time.FixedZone("ECT", -5*60*60)
 
 var (
 	formaAccion = regexp.MustCompile(`^[a-z0-9_]{1,60}$`)
-	tipos       = []string{"usuario", "evento"}
+	tipos       = []string{"usuario", "rol", "evento"}
 	resultados  = []string{"ok", "fallidos", "salida", "sesion_revocada"}
 )
 
@@ -43,18 +43,18 @@ func (h *Handler) Register(mux *http.ServeMux, mw auth.Middlewares) {
 	mux.Handle("GET /api/accesos", ver(listar(h, h.svc.Accesos)))
 }
 
-func listar[T any](h *Handler, leer func(context.Context, authz.Rol, Filtros) (*dbx.Pagina[T], error)) http.HandlerFunc {
+func listar[T any](h *Handler, leer func(context.Context, auth.Principal, Filtros) (*dbx.Pagina[T], error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		f, campos := leerFiltros(r.URL.Query())
 		if len(campos) > 0 {
 			httpx.ErrorValidacion(w, campos)
 			return
 		}
-		var rol authz.Rol
+		var quien auth.Principal
 		if p, ok := auth.PrincipalDe(r.Context()); ok {
-			rol = p.Rol
+			quien = *p
 		}
-		pagina, err := leer(r.Context(), rol, f)
+		pagina, err := leer(r.Context(), quien, f)
 		switch {
 		case errors.Is(err, ErrSinPermiso):
 			httpx.SinPermiso(w)

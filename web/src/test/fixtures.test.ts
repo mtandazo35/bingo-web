@@ -4,13 +4,13 @@ import { crearMe, meAdministrador, meOperador } from './fixtures'
 describe('personas de prueba', () => {
   it('el Administrador tiene todos los permisos del catálogo, ordenados por texto', () => {
     expect(meAdministrador.rol).toBe(1)
-    expect(meAdministrador.permisos).toEqual(['auditoria:ver', 'eventos:gestionar', 'eventos:ver', 'usuarios:gestionar'])
+    expect(meAdministrador.permisos).toEqual(['auditoria:ver', 'eventos:eliminar', 'eventos:gestionar', 'eventos:jugar', 'eventos:ver', 'usuarios:gestionar'])
     expect([...meAdministrador.permisos].sort()).toEqual(meAdministrador.permisos)
   })
 
   it('el Operador solo gestiona los bingos', () => {
     expect(meOperador.rol).toBe(2)
-    expect(meOperador.permisos).toEqual(['eventos:gestionar', 'eventos:ver'])
+    expect(meOperador.permisos).toEqual(['eventos:eliminar', 'eventos:gestionar', 'eventos:jugar', 'eventos:ver'])
   })
 
   it('crearMe sustituye solo lo que se le pasa y no comparte la lista de permisos', () => {

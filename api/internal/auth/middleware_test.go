@@ -74,11 +74,11 @@ func TestRequireAuth(t *testing.T) {
 		t.Errorf("(nil, nil) debía tratarse como sin sesión: %d", rec.Code)
 	}
 
-	// Un rol que no existe en el catálogo no entra.
-	raro := &Principal{UsuarioID: 2, Correo: "x@ejemplo.test", Rol: authz.Rol(99)}
+	// Quien no tiene rol no entra.
+	raro := &Principal{UsuarioID: 2, Correo: "x@ejemplo.test", Rol: 0}
 	rec = peticion(RequireAuth(autenticadorFalso{p: raro}, silencio())(ok()))
 	if rec.Code != 401 {
-		t.Errorf("un rol desconocido debía dar 401, dio %d", rec.Code)
+		t.Errorf("un usuario sin rol debía dar 401, dio %d", rec.Code)
 	}
 }
 
@@ -123,12 +123,13 @@ func TestSinSesiones(t *testing.T) {
 func TestPrincipalMe(t *testing.T) {
 	p := Principal{
 		UsuarioID: 7, Nombre: "Ana", Apellido: "Pérez", Correo: "ana@ejemplo.test", Rol: authz.RolAdministrador,
+		RolNombre: "Administrador",
 	}
 	m := p.Me()
 	if m.ID != 7 || m.Rol != 1 || m.RolNombre != "Administrador" || m.Correo != "ana@ejemplo.test" {
 		t.Errorf("Me mal formado: %+v", m)
 	}
-	esperados := []string{"auditoria:ver", "eventos:gestionar", "eventos:ver", "usuarios:gestionar"}
+	esperados := []string{"auditoria:ver", "eventos:eliminar", "eventos:gestionar", "eventos:jugar", "eventos:ver", "usuarios:gestionar"}
 	if !reflect.DeepEqual(m.Permisos, esperados) {
 		t.Errorf("permisos inesperados: %v", m.Permisos)
 	}

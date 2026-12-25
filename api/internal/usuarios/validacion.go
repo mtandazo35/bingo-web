@@ -91,7 +91,7 @@ func (d *Datos) revisar(campos map[string]string) {
 	case !reCorreo.MatchString(d.Correo):
 		campos["correo"] = "El correo no es válido."
 	}
-	if !d.Rol.Valido() {
+	if d.Rol < 1 || d.Rol > maxIDRol {
 		campos["rol"] = "Elige un rol."
 	}
 }

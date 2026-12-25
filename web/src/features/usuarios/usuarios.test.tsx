@@ -35,7 +35,8 @@ beforeEach(() => {
       }])),
     ),
     http.get('/api/roles', () => HttpResponse.json({ items: [
-      { id: 1, nombre: 'Administrador', permisos: ['usuarios:gestionar'] }, { id: 2, nombre: 'Operador', permisos: ['eventos:ver'] },
+      { id: 1, nombre: 'Administrador', permisos: ['usuarios:gestionar'], fijo: true, usuarios: 1 },
+      { id: 2, nombre: 'Operador', permisos: ['eventos:ver'], fijo: false, usuarios: 1 },
     ] })),
     http.get('/api/perfil', () => HttpResponse.json(luis)),
   )
@@ -153,4 +154,41 @@ it('guardar el perfil actualiza el nombre de la barra', async () => {
   await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
   await waitFor(() => expect(auth.refrescar).toHaveBeenCalled())
   expect(cuerpo).toEqual({ nombre: 'Luis', apellido: 'Gómez', telefono: '', direccion: 'Calle 1' })
+})
+
+it('crea un rol: elegir una acción incluye ver, y el nombre repetido sale en su campo', async () => {
+  const cuerpos: unknown[] = []
+  server.use(
+    http.post('/api/roles', async ({ request }) => {
+      cuerpos.push(await request.json())
+      return cuerpos.length === 1 ? errorApi(409, 'rol_duplicado', 'Ya hay un rol con ese nombre.') : HttpResponse.json({}, { status: 201 })
+    }),
+  )
+  const { user } = abrir('/usuarios/roles/nuevo')
+  await user.type(await screen.findByLabelText('Nombre del rol'), 'Cantador')
+  await user.click(screen.getByLabelText(/^Iniciar jugadas/))
+  expect(screen.getByLabelText(/^Ver los bingos/)).toBeChecked()
+  expect(screen.getByLabelText(/^Ver los bingos/)).toBeDisabled()
+  await user.click(screen.getByRole('button', { name: 'Crear rol' }))
+  expect(await screen.findByText('Ya hay un rol con ese nombre.')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Crear rol' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(cuerpos.at(-1)).toEqual({ nombre: 'Cantador', permisos: ['eventos:jugar', 'eventos:ver'] })
+})
+
+it('el Administrador es fijo, y un rol en uso explica por qué no se elimina', async () => {
+  server.use(http.delete('/api/roles/2', () => errorApi(409, 'rol_en_uso', 'Hay usuarios con este rol.')))
+  const { user } = abrir('/usuarios/roles')
+  const fijo = await screen.findByRole('article', { name: 'Administrador' })
+  expect(within(fijo).queryByRole('button')).not.toBeInTheDocument()
+  expect(within(fijo).queryByRole('link')).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Eliminar: Operador' }))
+  await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Eliminar' }))
+  expect(await screen.findByText(/Hay usuarios con este rol/)).toBeInTheDocument()
+})
+
+it('no abre la edición del Administrador aunque se escriba su dirección', async () => {
+  abrir('/usuarios/roles/1')
+  expect(await screen.findByRole('article', { name: 'Administrador' })).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })

@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 
-	"bingo-web.local/api/internal/authz"
+	"bingo-web.local/api/internal/auth"
 	"bingo-web.local/api/internal/dbx"
 )
 
@@ -18,8 +18,8 @@ func NewService(db *sql.DB) *Service { return &Service{db: db} }
 func patron(texto string) string { return "%" + dbx.EscaparLike(texto) + "%" }
 
 // Auditoria devuelve una página de cambios, del más reciente al más antiguo.
-func (s *Service) Auditoria(ctx context.Context, rol authz.Rol, f Filtros) (*dbx.Pagina[Cambio], error) {
-	if err := exigir(rol); err != nil {
+func (s *Service) Auditoria(ctx context.Context, quien auth.Principal, f Filtros) (*dbx.Pagina[Cambio], error) {
+	if err := exigir(quien); err != nil {
 		return nil, err
 	}
 	q := patron(f.Texto)
@@ -51,8 +51,8 @@ func (s *Service) Auditoria(ctx context.Context, rol authz.Rol, f Filtros) (*dbx
 }
 
 // Accesos devuelve una página de entradas, intentos fallidos y cierres de sesión.
-func (s *Service) Accesos(ctx context.Context, rol authz.Rol, f Filtros) (*dbx.Pagina[Acceso], error) {
-	if err := exigir(rol); err != nil {
+func (s *Service) Accesos(ctx context.Context, quien auth.Principal, f Filtros) (*dbx.Pagina[Acceso], error) {
+	if err := exigir(quien); err != nil {
 		return nil, err
 	}
 	q := patron(f.Texto)

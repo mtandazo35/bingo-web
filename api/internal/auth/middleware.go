@@ -31,7 +31,7 @@ func NewMiddlewares(a Authenticator, log *slog.Logger) Middlewares {
 }
 
 // RequireAuth responde 401 `no_autenticado` si no hay sesión válida y, si la hay, deja el Principal en el contexto
-// de la petición. Un usuario con un rol que no existe en el catálogo no entra (401).
+// de la petición. Un usuario sin rol no entra (401).
 func RequireAuth(a Authenticator, log *slog.Logger) httpx.Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -45,7 +45,7 @@ func RequireAuth(a Authenticator, log *slog.Logger) httpx.Middleware {
 				httpx.ErrorInterno(w)
 				return
 			}
-			if p == nil || !p.Rol.Valido() {
+			if p == nil || p.Rol < 1 {
 				httpx.NoAutenticado(w)
 				return
 			}
@@ -64,7 +64,7 @@ func RequirePermiso(p authz.Permiso) httpx.Middleware {
 				httpx.NoAutenticado(w)
 				return
 			}
-			if !pr.Rol.Tiene(p) {
+			if !pr.Tiene(p) {
 				httpx.SinPermiso(w)
 				return
 			}

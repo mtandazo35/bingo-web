@@ -15,7 +15,8 @@ Lo que trae la plantilla antes del primer módulo. Índice general y formato: [.
 - Spec: `docs/modulos/usuarios.md` (apartado fijo), `docs/seguridad.md`.
 
 ### authz (catálogo de roles y permisos)
-- `api/internal/authz/authz.go`: roles y permisos son código, no datos; uno nuevo se añade aquí.
+- `api/internal/authz/authz.go`: los permisos son código; uno nuevo se añade aquí y en `web/src/features/auth/permisos.ts`.
+  Los roles son datos: `api/internal/usuarios/roles.go`, migración `0201`, pantallas `RolesPage` y `RolFormulario`.
 
 ### auditoria
 - `api/internal/auditoria/`: `auditoria.go` (registra cambios de todos los módulos, con `objetivo_tipo`),

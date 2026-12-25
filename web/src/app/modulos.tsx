@@ -85,7 +85,7 @@ export interface Modulo {
  */
 export const MODULOS: readonly Modulo[] = [
   { ruta: '/eventos', etiqueta: 'Generador de bingos', icono: Grid3x3, permiso: 'eventos:ver', seccion: 'principal', rutas: eventosRoutes },
-  { ruta: '/jugar', etiqueta: 'Iniciar jugada', icono: Dices, permiso: 'eventos:gestionar', seccion: 'principal', rutas: jugarRoutes },
+  { ruta: '/jugar', etiqueta: 'Iniciar jugada', icono: Dices, permiso: 'eventos:jugar', seccion: 'principal', rutas: jugarRoutes },
   { ruta: '/usuarios', etiqueta: 'Usuarios', icono: Users, permiso: 'usuarios:gestionar', seccion: 'administracion', rutas: usuariosRoutes },
   { ruta: '/auditoria', etiqueta: 'Auditoría', icono: ScrollText, permiso: 'auditoria:ver', seccion: 'administracion', rutas: auditoriaRoutes },
   { ruta: '/accesos', etiqueta: 'Accesos', icono: LogIn, permiso: 'auditoria:ver', seccion: 'administracion', rutas: accesosRoutes },

@@ -5,7 +5,7 @@
 - **Última actualización:** 2026-12-25
 - **Hecho:** fundación y login (de la plantilla) + módulo Bingos: diseño de la hoja con vista previa, encabezado e
   imágenes a medida, figuras por tabla, números iguales o distintos, comprobador de repetidas, generación de hojas sin cartones repetidos, PDF, consulta de una hoja por número, duplicar y archivar.
-  Usuarios: gestión, roles, historial de cada cuenta y «Mi perfil» con cambio de contraseña.
+  Usuarios: gestión, roles a medida, historial de cada cuenta y «Mi perfil» con cambio de contraseña.
   Auditoría y accesos en pantalla, con los cierres de sesión y su motivo.
   Día del bingo: partidas, números, comprobación por QR, ganadores y pantalla para el público.
 - **Sin probar:** `despliegue/` (Compose, instalador y respaldo). La VM de desarrollo no tiene Docker.
@@ -18,6 +18,12 @@
 `test.sh ./...` (pruebas Go), `run.sh` (API en :8081 e interfaz compilada en :4173, solo locales).
 
 ## Diario
+
+### 2026-12-25 — Diseño de la hoja y roles a medida
+
+- Verificado: paquetes Go y suite web en verde; mutaciones de permisos y de unicidad; dos recorridos en el navegador como
+  una persona (bingo completo; roles, cuentas, perfil y accesos), en escritorio, teléfono y oscuro.
+- Pendiente (N3): la revisión adversaria por otra familia de modelos.
 
 ### 2026-12-25 — Día del bingo
 

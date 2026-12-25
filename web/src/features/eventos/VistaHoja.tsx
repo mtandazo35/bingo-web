@@ -25,7 +25,7 @@ function Linea({ tam, avance, color, negrita, children }: { tam: number; avance:
     p.style.fontSize = pt(tam)
     if (p.scrollWidth > p.clientWidth && p.scrollWidth > 0) p.style.fontSize = pt(Math.max(6, (tam * p.clientWidth) / p.scrollWidth - 0.05))
   })
-  return <p ref={ref} className={cn('truncate', negrita && 'font-bold')} style={{ color, fontSize: pt(tam), lineHeight: pt(avance) }}>{children}</p>
+  return <p ref={ref} className={cn('-mb-[0.25em] truncate pb-[0.25em]', negrita && 'font-bold')} style={{ color, fontSize: pt(tam), lineHeight: pt(avance) }}>{children}</p>
 }
 
 function Lado({ fotos, eventoId, lado, alCargar }: FotosProps & { lado: 'izquierda' | 'centro' | 'derecha'; alCargar: () => void }) {

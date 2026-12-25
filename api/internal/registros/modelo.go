@@ -6,6 +6,7 @@ import (
 	"errors"
 	"time"
 
+	"bingo-web.local/api/internal/auth"
 	"bingo-web.local/api/internal/authz"
 )
 
@@ -50,8 +51,8 @@ type Filtros struct {
 	Page, PageSize          int
 }
 
-func exigir(rol authz.Rol) error {
-	if !rol.Tiene(authz.PermAuditoriaVer) {
+func exigir(quien auth.Principal) error {
+	if !quien.Tiene(authz.PermAuditoriaVer) {
 		return ErrSinPermiso
 	}
 	return nil

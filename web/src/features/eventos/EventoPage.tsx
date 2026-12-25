@@ -32,7 +32,7 @@ export function EventoPage() {
   const consulta = useEvento(id)
   useTituloDeDocumento(consulta.data?.titulo ?? 'Bingo')
   if (id === null || (consulta.error instanceof ApiError && consulta.error.status === 404)) {
-    return <RecursoNoEncontrado titulo="Evento no encontrado" descripcion="Puede que se haya eliminado." volverA="/eventos" textoVolver="Volver a eventos" />
+    return <RecursoNoEncontrado titulo="Evento no encontrado" descripcion="Puede que se haya eliminado." volverA="/eventos" textoVolver="Volver a los bingos" />
   }
   if (consulta.isError) {
     return <ErrorDeCarga titulo="No se pudo cargar el evento" error={consulta.error} alReintentar={() => void consulta.refetch()} />
@@ -98,6 +98,7 @@ function ResultadoDeRevision({ r }: { r: Revision }) {
 function Ficha({ evento }: { evento: Evento }) {
   const { usuario } = useAuth()
   const gestiona = tienePermiso(usuario, 'eventos:gestionar')
+  const elimina = tienePermiso(usuario, 'eventos:eliminar')
   const editable = gestiona && !evento.archivado
   const navigate = useNavigate()
   const [dialogo, setDialogo] = useState<'archivar' | 'eliminar' | null>(null)
@@ -127,7 +128,7 @@ function Ficha({ evento }: { evento: Evento }) {
   return (
     <div className="space-y-5">
       <EncabezadoDeFicha
-        volver={{ a: '/eventos', texto: 'Volver a eventos' }}
+        volver={{ a: '/eventos', texto: 'Volver a los bingos' }}
         titulo={evento.titulo}
         insignias={
           <>
@@ -177,10 +178,12 @@ function Ficha({ evento }: { evento: Evento }) {
                   <Archive aria-hidden="true" />Archivar
                 </Button>
               )}
+            </>
+            )}
+            {elimina && (
               <Button variant="destructive" size="sm" onClick={() => setDialogo('eliminar')}>
                 <Trash2 aria-hidden="true" />Eliminar
               </Button>
-            </>
             )}
           </>
         }

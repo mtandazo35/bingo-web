@@ -38,6 +38,9 @@ export const fijarClave = (id: number, clave: string) =>
 export const leerHistorial = (id: number, pagina: number, tamano: number, signal?: AbortSignal) =>
   apiFetch<Pagina<Cambio>>(`${BASE}/${id}/historial?page=${pagina}&page_size=${tamano}`, { signal })
 export const listarRoles = (signal?: AbortSignal) => apiFetch<Lista<Rol>>('/api/roles', { signal })
+export const guardarRol = (id: number | null, cuerpo: { nombre: string; permisos: string[] }) =>
+  apiFetch<Rol>(id === null ? '/api/roles' : `/api/roles/${id}`, { method: id === null ? 'POST' : 'PUT', cuerpo })
+export const eliminarRol = (id: number) => apiFetch<void>(`/api/roles/${id}`, { method: 'DELETE' })
 
 export const leerPerfil = (signal?: AbortSignal) => apiFetch<Usuario>('/api/perfil', { signal })
 export const editarPerfil = (cuerpo: DatosPersonales) => apiFetch<Usuario>('/api/perfil', { method: 'PUT', cuerpo })

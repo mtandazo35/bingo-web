@@ -41,7 +41,7 @@ export function JuegoPage() {
 function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: boolean }) {
   const { evento, partida, anteriores } = juego
   const { usuario } = useAuth()
-  const gestiona = tienePermiso(usuario, 'eventos:gestionar') && !evento.archivado
+  const gestiona = tienePermiso(usuario, 'eventos:jugar') && !evento.archivado
   const accion = useAccionDeJuego(evento.id)
   const [cerrando, setCerrando] = useState(false)
   const conHoja = useSearchParams()[0].has('hoja')

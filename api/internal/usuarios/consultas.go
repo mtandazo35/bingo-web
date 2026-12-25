@@ -2,7 +2,8 @@ package usuarios
 
 // Todo el SQL del módulo. Ninguna lectura para respuestas incluye clave_hash.
 const (
-	sqlColumnas = `SELECT id, nombre, apellido, correo, telefono, direccion, rol, activo, creado_en FROM usuarios `
+	sqlColumnas = `SELECT id, nombre, apellido, correo, telefono, direccion, rol,
+		(SELECT r.nombre FROM roles r WHERE r.id = usuarios.rol), activo, creado_en FROM usuarios `
 
 	sqlFiltro = `WHERE ($1::text = 'todos' OR activo = ($1::text = 'activos'))
 		AND ($2::int = 0 OR rol = $2::int)
@@ -15,8 +16,8 @@ const (
 		CASE WHEN $4::text = 'nombre' AND $5::bool THEN lower(nombre || ' ' || apellido) END DESC,
 		CASE WHEN $4::text = 'correo' AND NOT $5::bool THEN correo END,
 		CASE WHEN $4::text = 'correo' AND $5::bool THEN correo END DESC,
-		CASE WHEN $4::text = 'rol' AND NOT $5::bool THEN rol END,
-		CASE WHEN $4::text = 'rol' AND $5::bool THEN rol END DESC,
+		CASE WHEN $4::text = 'rol' AND NOT $5::bool THEN (SELECT lower(r.nombre) FROM roles r WHERE r.id = usuarios.rol) END,
+		CASE WHEN $4::text = 'rol' AND $5::bool THEN (SELECT lower(r.nombre) FROM roles r WHERE r.id = usuarios.rol) END DESC,
 		CASE WHEN $4::text = 'creado_en' AND NOT $5::bool THEN creado_en END,
 		CASE WHEN $4::text = 'creado_en' AND $5::bool THEN creado_en END DESC,
 		id LIMIT $6 OFFSET $7`
@@ -37,4 +38,13 @@ const (
 	// Solo cambia si la clave comprobada sigue siendo la vigente: otra petición pudo cambiarla mientras tanto.
 	sqlCambiarClave = `UPDATE usuarios SET clave_hash = $2, actualizado_en = now()
 		WHERE id = $1 AND activo AND clave_hash = $3`
+
+	sqlColumnasRol = `SELECT r.id, r.nombre, array_to_string(r.permisos, ' '),
+		(SELECT count(*) FROM usuarios u WHERE u.rol = r.id) FROM roles r `
+	sqlListarRoles   = sqlColumnasRol + `ORDER BY r.id <> 1, lower(r.nombre)`
+	sqlLeerRol       = sqlColumnasRol + `WHERE r.id = $1`
+	sqlBloquearRol   = sqlColumnasRol + `WHERE r.id = $1 FOR UPDATE`
+	sqlInsertarRol   = `INSERT INTO roles (nombre, permisos) VALUES ($1, string_to_array($2, ' ')) RETURNING id`
+	sqlActualizarRol = `UPDATE roles SET nombre = $2, permisos = string_to_array($3, ' '), actualizado_en = now() WHERE id = $1`
+	sqlEliminarRol   = `DELETE FROM roles WHERE id = $1`
 )

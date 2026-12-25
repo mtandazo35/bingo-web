@@ -35,6 +35,7 @@ type SesionNueva struct {
 }
 
 type usuarioLogin struct {
+	rolNombre, permisos      string
 	id                       int64
 	correo, nombre, apellido string
 	hash                     string
@@ -107,8 +108,6 @@ func (s *Service) Login(ctx context.Context, p ParamsLogin) (*SesionNueva, error
 		resultado = "clave_incorrecta"
 	case !u.activo:
 		resultado = "inactivo"
-	case !authz.Rol(u.rol).Valido():
-		resultado = "rol_invalido"
 	}
 	if resultado != "ok" {
 		liberar = false
@@ -134,8 +133,6 @@ func (s *Service) Login(ctx context.Context, p ParamsLogin) (*SesionNueva, error
 			motivo = "clave_incorrecta"
 		case !fresco.activo:
 			motivo = "inactivo"
-		case !authz.Rol(fresco.rol).Valido():
-			motivo = "rol_invalido"
 		}
 		if motivo != "" {
 			return ErrCredenciales
@@ -165,6 +162,7 @@ func (s *Service) Login(ctx context.Context, p ParamsLogin) (*SesionNueva, error
 	return &SesionNueva{Token: token, Expira: ahora.Add(s.cfg.SesionAbsoluta), Usuario: Principal{
 		UsuarioID: fresco.id, Correo: fresco.correo, Nombre: fresco.nombre,
 		Apellido: fresco.apellido, Rol: authz.Rol(fresco.rol),
+		RolNombre: fresco.rolNombre, Permisos: authz.Leer(fresco.permisos),
 	}}, nil
 }
 
@@ -182,8 +180,10 @@ func (s *Service) buscarUsuario(ctx context.Context, correo string) (usuarioLogi
 func (s *Service) releerUsuario(ctx context.Context, tx *sql.Tx, id int64) (usuarioLogin, bool, error) {
 	var u usuarioLogin
 	err := tx.QueryRowContext(ctx,
-		`SELECT id, correo, nombre, apellido, clave_hash, activo, rol FROM usuarios WHERE id = $1 FOR SHARE`, id,
-	).Scan(&u.id, &u.correo, &u.nombre, &u.apellido, &u.hash, &u.activo, &u.rol)
+		`SELECT u.id, u.correo, u.nombre, u.apellido, u.clave_hash, u.activo, u.rol, r.nombre,
+		 array_to_string(r.permisos, ' ')
+		 FROM usuarios u JOIN roles r ON r.id = u.rol WHERE u.id = $1 FOR SHARE OF u`, id,
+	).Scan(&u.id, &u.correo, &u.nombre, &u.apellido, &u.hash, &u.activo, &u.rol, &u.rolNombre, &u.permisos)
 	if errors.Is(err, sql.ErrNoRows) {
 		return u, false, nil
 	}

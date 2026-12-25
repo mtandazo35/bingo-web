@@ -18,7 +18,10 @@ type Principal struct {
 	Nombre    string
 	Apellido  string
 	// Rol es el rol ACTUAL en la base (no una copia de cuando se creó la sesión).
-	Rol      authz.Rol
+	Rol       authz.Rol
+	RolNombre string
+	// Permisos son los guardados en el rol; lo que valen lo decide Tiene.
+	Permisos []authz.Permiso
 	SesionID int64
 }
 
@@ -35,8 +38,8 @@ type Me struct {
 
 // Me convierte el principal en su representación pública. Permisos es siempre un arreglo (nunca null).
 func (p Principal) Me() Me {
-	permisos := make([]string, 0, 2)
-	for _, perm := range p.Rol.Permisos() {
+	permisos := []string{}
+	for _, perm := range authz.Efectivos(p.Rol, p.Permisos) {
 		permisos = append(permisos, string(perm))
 	}
 	return Me{
@@ -45,10 +48,13 @@ func (p Principal) Me() Me {
 		Apellido:  p.Apellido,
 		Correo:    p.Correo,
 		Rol:       int(p.Rol),
-		RolNombre: p.Rol.Nombre(),
+		RolNombre: p.RolNombre,
 		Permisos:  permisos,
 	}
 }
+
+// Tiene indica si el usuario tiene el permiso.
+func (p Principal) Tiene(perm authz.Permiso) bool { return authz.Tiene(p.Rol, p.Permisos, perm) }
 
 type ctxKeyPrincipal struct{}
 

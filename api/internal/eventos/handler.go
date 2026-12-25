@@ -45,7 +45,7 @@ func (h *Handler) Register(mux *http.ServeMux, mw auth.Middlewares) {
 	ver("GET /api/eventos/{id}/muestra", h.conID(h.muestra))
 	gestionar("POST /api/eventos", h.crear)
 	gestionar("PUT /api/eventos/{id}", h.conID(h.editar))
-	gestionar("DELETE /api/eventos/{id}", h.conID(h.eliminar))
+	mux.Handle("DELETE /api/eventos/{id}", mw.ConPermiso(authz.PermEventosEliminar)(h.conID(h.eliminar)))
 	gestionar("POST /api/eventos/{id}/duplicar", h.conID(h.duplicar))
 	gestionar("POST /api/eventos/{id}/archivar", h.conID(h.archivar(true)))
 	gestionar("POST /api/eventos/{id}/restaurar", h.conID(h.archivar(false)))

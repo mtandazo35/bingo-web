@@ -46,7 +46,7 @@ export function EditorEncabezado({ valor, alCambiar }: { valor: Encabezado; alCa
         </div>
         <ColorOpcional id="enc-fondo" etiqueta="Fondo del encabezado" valor={valor.fondo} vacio="Sin fondo" alCambiar={(fondo) => poner({ fondo })} />
         <div className="space-y-1.5">
-          <Label htmlFor="enc-etiqueta">Texto antes del organizador</Label>
+          <Label htmlFor="enc-etiqueta">Antes del organizador</Label>
           <Input id="enc-etiqueta" maxLength={30} value={valor.etiqueta} onChange={(e) => poner({ etiqueta: e.target.value })} />
         </div>
       </div>

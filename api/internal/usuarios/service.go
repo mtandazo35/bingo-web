@@ -39,7 +39,7 @@ func NewService(db *sql.DB, sesiones auth.SessionRevoker) *Service {
 }
 
 func (a Actor) exigirGestion() error {
-	if !a.Rol.Tiene(authz.PermUsuariosGestionar) {
+	if !authz.Tiene(a.Rol, nil, authz.PermUsuariosGestionar) {
 		return ErrSinPermiso
 	}
 	return nil
@@ -47,11 +47,10 @@ func (a Actor) exigirGestion() error {
 
 func escanear(f interface{ Scan(...any) error }) (Usuario, error) {
 	var u Usuario
-	err := f.Scan(&u.ID, &u.Nombre, &u.Apellido, &u.Correo, &u.Telefono, &u.Direccion, &u.Rol, &u.Activo, &u.CreadoEn)
+	err := f.Scan(&u.ID, &u.Nombre, &u.Apellido, &u.Correo, &u.Telefono, &u.Direccion, &u.Rol, &u.RolNombre, &u.Activo, &u.CreadoEn)
 	if errors.Is(err, sql.ErrNoRows) {
 		return u, ErrNoExiste
 	}
-	u.RolNombre = u.Rol.Nombre()
 	u.CreadoEn = u.CreadoEn.UTC()
 	return u, err
 }
@@ -146,12 +145,10 @@ func (s *Service) Crear(ctx context.Context, a Actor, in Alta) (Usuario, error) 
 			hash, int(in.Rol)).Scan(&id); err != nil {
 			return traducir(err)
 		}
-		detalle := map[string]any{"correo": in.Correo, "rol": in.Rol.Nombre()}
-		if err := auditar(ctx, tx, a, "usuario_creado", id, detalle); err != nil {
+		if u, err = escanear(tx.QueryRowContext(ctx, sqlLeer, id)); err != nil {
 			return err
 		}
-		u, err = escanear(tx.QueryRowContext(ctx, sqlLeer, id))
-		return err
+		return auditar(ctx, tx, a, "usuario_creado", id, map[string]any{"correo": u.Correo, "rol": u.RolNombre})
 	})
 	return u, err
 }
@@ -159,6 +156,10 @@ func (s *Service) Crear(ctx context.Context, a Actor, in Alta) (Usuario, error) 
 func traducir(err error) error {
 	if dbx.EsClaveDuplicada(err) {
 		return ErrCorreoDuplicado
+	}
+	// La única clave foránea que se escribe es el rol: no existe o lo acaban de eliminar.
+	if dbx.EsViolacionClaveForanea(err) {
+		return &ErrValidacion{Campos: map[string]string{"rol": "Ese rol ya no existe. Elige otro."}}
 	}
 	return err
 }
@@ -232,8 +233,12 @@ func guardar(ctx context.Context, tx *sql.Tx, a Actor, accion string, actual Usu
 	if antes.Rol == nuevo.Rol {
 		return nil
 	}
+	final, err := escanear(tx.QueryRowContext(ctx, sqlLeer, actual.ID))
+	if err != nil {
+		return err
+	}
 	return auditar(ctx, tx, a, "usuario_rol_cambiado", actual.ID, map[string]any{"cambios": map[string]auditoria.Cambio{
-		"rol": {Antes: antes.Rol.Nombre(), Despues: nuevo.Rol.Nombre()}}})
+		"rol": {Antes: actual.RolNombre, Despues: final.RolNombre}}})
 }
 
 // Editar cambia los datos y el rol. No cierra sesiones: el rol se lee en cada petición.

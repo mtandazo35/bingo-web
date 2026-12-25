@@ -243,7 +243,7 @@ func TestReglasDeNegocio(t *testing.T) {
 	b.espera(b.pedir("PUT", ruta(admin.ID, ""), token, repetido), 409, "correo_duplicado")
 
 	malo := map[string]any{"nombre": " ", "apellido": strings.Repeat("a", 101), "correo": "sin-arroba", "telefono": "12a",
-		"direccion": strings.Repeat("d", 256), "rol": 9, "clave": "corta"}
+		"direccion": strings.Repeat("d", 256), "rol": 0, "clave": "corta"}
 	campos := b.espera(b.pedir("POST", "/api/usuarios", token, malo), 422, "validacion")
 	if len(campos) != 7 {
 		t.Fatalf("campos con error = %v", campos)
@@ -264,7 +264,7 @@ func TestReglasDeNegocio(t *testing.T) {
 		b.espera(b.pedir("GET", r, token, nil), 404, "no_encontrado")
 	}
 	b.espera(b.pedir("POST", "/api/usuarios/999999/clave", token, map[string]string{"clave": claveNueva}), 404, "no_encontrado")
-	for _, q := range []string{"estado=x", "orden=clave_hash", "dir=x", "rol=9", "page=0"} {
+	for _, q := range []string{"estado=x", "orden=clave_hash", "dir=x", "rol=0", "page=0"} {
 		b.espera(b.pedir("GET", "/api/usuarios?"+q, token, nil), 422, "validacion")
 	}
 	if n := b.contar(`SELECT count(*) FROM auditoria`); n != 0 {

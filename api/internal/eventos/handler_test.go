@@ -31,7 +31,7 @@ func (autenticador) Autenticar(r *http.Request) (*auth.Principal, error) {
 	if _, err := fmt.Sscan(r.Header.Get("X-Rol"), &rol); err != nil {
 		return nil, auth.ErrNoAutenticado
 	}
-	return &auth.Principal{UsuarioID: 7, Rol: authz.Rol(rol)}, nil
+	return &auth.Principal{UsuarioID: 7, Rol: authz.Rol(rol), Permisos: testsupport.PermisosOperador}, nil
 }
 
 type banco struct {
@@ -451,4 +451,31 @@ func TestListado(t *testing.T) {
 		}
 	}
 	b.error(b.pedir("GET", "/api/eventos?archivados=x&page=0", "2", nil), 422, "validacion")
+}
+
+// Cada acción pide su permiso: editar no permite eliminar ni jugar.
+func TestPermisosSeparados(t *testing.T) {
+	pedidos := map[authz.Permiso]string{authz.PermEventosGestionar: "POST /api/eventos", authz.PermEventosEliminar: "DELETE /api/eventos/9",
+		authz.PermEventosVer: "GET /api/eventos/9"}
+	db := testsupport.NuevaBD(t)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	for tengo := range pedidos {
+		mux := http.NewServeMux()
+		NewHandler(NewService(db), config.Config{}, log).Register(mux, auth.NewMiddlewares(fijo{tengo}, log))
+		for pide, pedido := range pedidos {
+			metodo, ruta, _ := strings.Cut(pedido, " ")
+			w := httptest.NewRecorder()
+			mux.ServeHTTP(w, httptest.NewRequest(metodo, ruta, strings.NewReader("{}")))
+			debe := pide == tengo || pide == authz.PermEventosVer
+			if (w.Code != 403) != debe {
+				t.Errorf("con %s, %s = %d", tengo, pedido, w.Code)
+			}
+		}
+	}
+}
+
+type fijo struct{ permiso authz.Permiso }
+
+func (f fijo) Autenticar(*http.Request) (*auth.Principal, error) {
+	return &auth.Principal{UsuarioID: 7, Rol: 3, Permisos: []authz.Permiso{f.permiso}}, nil
 }

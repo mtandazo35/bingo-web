@@ -63,8 +63,13 @@ func TestAutenticacionSesion(t *testing.T) {
 	if err != nil || p.Rol != authz.RolAdministrador {
 		t.Fatalf("rol no actualizado: %+v, %v", p, err)
 	}
-	ejecutarSesion(t, db, "UPDATE usuarios SET rol = $1 WHERE id = $2", 99, u.ID)
-	exigirNoAutenticado(t, s, token)
+	// Los permisos del rol se leen en cada petición, no al entrar.
+	ejecutarSesion(t, db, "UPDATE usuarios SET rol = $1 WHERE id = $2", 2, u.ID)
+	ejecutarSesion(t, db, "UPDATE roles SET permisos = '{auditoria:ver}' WHERE id = $1", 2)
+	p, err = s.Autenticar(peticionSesion(token))
+	if err != nil || !p.Tiene(authz.PermAuditoriaVer) || p.Tiene(authz.PermEventosVer) || p.RolNombre != "Operador" {
+		t.Fatalf("permisos no actualizados: %+v, %v", p, err)
+	}
 	ejecutarSesion(t, db, "UPDATE usuarios SET rol = $1, activo = false WHERE id = $2", 1, u.ID)
 	exigirNoAutenticado(t, s, token)
 	if err := s.RevocarSesionesDeUsuario(context.Background(), u.ID, 0, MotivoClaveFijada); err != nil {

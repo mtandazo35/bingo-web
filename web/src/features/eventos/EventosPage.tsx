@@ -26,6 +26,7 @@ export function EventosPage() {
   useTituloDeDocumento('Generador de bingos')
   const { usuario } = useAuth()
   const gestiona = tienePermiso(usuario, 'eventos:gestionar')
+  const elimina = tienePermiso(usuario, 'eventos:eliminar')
   const [url, setUrl] = useSearchParams()
   const filtros = {
     q: url.get('q') ?? '',
@@ -90,7 +91,7 @@ export function EventosPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  {['Título', 'Fecha', 'Lugar', 'Valor', 'Tablas', 'Hojas', ...(gestiona ? ['Acciones'] : [])].map((t) => (
+                  {['Título', 'Fecha', 'Lugar', 'Valor', 'Tablas', 'Hojas', ...(gestiona || elimina ? ['Acciones'] : [])].map((t) => (
                     <TableHead key={t} className="text-center text-[11px] tracking-wide text-muted-foreground uppercase">{t}</TableHead>
                   ))}
                 </TableRow>
@@ -108,20 +109,22 @@ export function EventosPage() {
                     <TableCell className="whitespace-nowrap py-1.5">{e.valor || '—'}</TableCell>
                     <TableCell className="whitespace-nowrap py-1.5">{e.tablas_por_hoja}</TableCell>
                     <TableCell className="whitespace-nowrap py-1.5 tabular-nums">{e.hojas.toLocaleString('es')}</TableCell>
-                    {gestiona && (
+                    {(gestiona || elimina) && (
                       <TableCell className="py-1">
                         <div className="flex justify-center">
-                          {!e.archivado && (
+                          {gestiona && !e.archivado && (
                             <Button asChild variant="ghost" size="icon-sm" title="Editar" className="pointer-coarse:size-11">
                               <Link to={`/eventos/${e.id}/editar`} aria-label={`Editar: ${e.titulo}`}><Pencil aria-hidden="true" /></Link>
                             </Button>
                           )}
-                          <Button
-                            variant="ghost" size="icon-sm" title="Eliminar" aria-label={`Eliminar: ${e.titulo}`}
-                            className="text-destructive hover:text-destructive pointer-coarse:size-11" onClick={() => setAEliminar(e)}
-                          >
-                            <Trash2 aria-hidden="true" />
-                          </Button>
+                          {elimina && (
+                            <Button
+                              variant="ghost" size="icon-sm" title="Eliminar" aria-label={`Eliminar: ${e.titulo}`}
+                              className="text-destructive hover:text-destructive pointer-coarse:size-11" onClick={() => setAEliminar(e)}
+                            >
+                              <Trash2 aria-hidden="true" />
+                            </Button>
+                          )}
                         </div>
                       </TableCell>
                     )}

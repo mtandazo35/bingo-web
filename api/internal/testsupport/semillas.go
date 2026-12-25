@@ -17,6 +17,9 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+// PermisosOperador son los que trae el rol Operador recién instalado.
+var PermisosOperador = []authz.Permiso{authz.PermEventosEliminar, authz.PermEventosGestionar, authz.PermEventosJugar}
+
 // UsuarioSemilla describe un usuario a insertar. Los campos vacíos reciben valores inventados y únicos.
 type UsuarioSemilla struct {
 	Nombre, Apellido, Correo, Telefono, Direccion string

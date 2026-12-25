@@ -12,6 +12,8 @@ export const usuariosRoutes: RouteObject[] = [
   // El alta se abre encima de la lista.
   { path: 'nuevo', element: createElement(Fragment, null, createElement(UsuariosPage), createElement(UsuarioFormulario, { usuario: null })) },
   { path: 'roles', element: createElement(RolesPage) },
+  { path: 'roles/nuevo', element: createElement(RolesPage, { nuevo: true }) },
+  { path: 'roles/:rolId', element: createElement(RolesPage) },
   { path: ':id', element: createElement(UsuarioPage) },
   { path: ':id/editar', element: createElement(UsuarioPage, { editando: true }) },
 ]

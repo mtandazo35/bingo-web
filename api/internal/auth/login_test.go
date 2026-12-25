@@ -47,10 +47,6 @@ func TestLoginCredencialesIndistinguiblesU3c(t *testing.T) {
 	db := testsupport.NuevaBD(t)
 	activo := testsupport.CrearUsuario(t, db, testsupport.UsuarioSemilla{})
 	inactivo := testsupport.CrearUsuario(t, db, testsupport.UsuarioSemilla{Inactivo: true})
-	rol := testsupport.CrearUsuario(t, db, testsupport.UsuarioSemilla{})
-	if _, err := db.Exec("UPDATE usuarios SET rol = 99 WHERE id = $1", rol.ID); err != nil {
-		t.Fatal(err)
-	}
 	s := NewService(db, config.Config{})
 	var verificaciones atomic.Int64
 	verificar := s.verificar
@@ -63,7 +59,6 @@ func TestLoginCredencialesIndistinguiblesU3c(t *testing.T) {
 		{"ausente@ejemplo.test", activo.Clave},
 		{activo.Correo, "clave-incorrecta"},
 		{inactivo.Correo, inactivo.Clave},
-		{rol.Correo, rol.Clave},
 	}
 	var cuerpoEsperado string
 	for i, caso := range casos {

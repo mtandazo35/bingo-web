@@ -105,7 +105,7 @@ export function InicioPage() {
       </section>
       <nav aria-label="Accesos" className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
         {puede('eventos:ver') && <Acceso a="/eventos" icono={Grid3x3} titulo="Generador de bingos">Diseño, hojas e impresión</Acceso>}
-        {puede('eventos:gestionar') && <Acceso a="/jugar" icono={Dices} titulo="Iniciar jugada">Elige el bingo y las tablas</Acceso>}
+        {puede('eventos:jugar') && <Acceso a="/jugar" icono={Dices} titulo="Iniciar jugada">Elige el bingo y las tablas</Acceso>}
         {puede('usuarios:gestionar') && <Acceso a="/usuarios" icono={Users} titulo="Usuarios">Cuentas y roles</Acceso>}
         {puede('auditoria:ver') && <Acceso a="/auditoria" icono={ScrollText} titulo="Auditoría">Quién hizo cada cambio</Acceso>}
       </nav>

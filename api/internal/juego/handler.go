@@ -42,7 +42,7 @@ func (h *Handler) Register(mux *http.ServeMux, mw auth.Middlewares) {
 		})))
 	}
 	cambiar := func(ruta string, f func(*http.Request, Actor, int64, cuerpo) (Estado, error)) {
-		mux.Handle("POST "+base+ruta, mw.ConPermiso(authz.PermEventosGestionar)(h.conID(func(w http.ResponseWriter, r *http.Request, id int64) {
+		mux.Handle("POST "+base+ruta, mw.ConPermiso(authz.PermEventosJugar)(h.conID(func(w http.ResponseWriter, r *http.Request, id int64) {
 			var in cuerpo
 			if !httpx.DecodeJSON(w, r, &in) {
 				return

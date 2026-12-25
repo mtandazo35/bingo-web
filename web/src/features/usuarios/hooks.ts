@@ -27,9 +27,14 @@ export function useHistorial(id: number, pagina: number, tamano: number) {
   })
 }
 
-/** Los roles son código del servidor: no cambian mientras la aplicación está abierta. */
 export function useRoles() {
-  return useQuery({ queryKey: ['roles'], queryFn: ({ signal }) => listarRoles(signal), staleTime: Infinity })
+  return useQuery({ queryKey: ['roles'], queryFn: ({ signal }) => listarRoles(signal) })
+}
+
+/** El nombre del rol sale también en las cuentas. */
+export function useRefrescarRoles() {
+  const cliente = useQueryClient()
+  return () => Promise.all([cliente.invalidateQueries({ queryKey: ['roles'] }), cliente.invalidateQueries({ queryKey: [CLAVE] })])
 }
 
 export function usePerfil() {

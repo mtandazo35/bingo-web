@@ -50,18 +50,20 @@ Orden de comprobaciones: 401/403 → id mal formado (404) → 400 → 422 → 40
 
 ## 3. Roles y permisos
 
-Permisos con forma `recurso:accion`. `:gestionar` implica `:ver`.
+Permisos con forma `recurso:accion`. Cualquier acción implica `:ver`. Los roles se crean y editan desde la web (tabla `roles`).
 
 | Rol | Id | Descripción |
 |---|---|---|
 | Administrador | 1 | Acceso total |
-| Operador | 2 | Prepara los bingos; no gestiona usuarios |
+| Operador | 2 | Viene creado y se puede cambiar; de fábrica, prepara y dirige los bingos |
 
-| Permiso | Administrador | Operador |
+| Permiso | Administrador | Operador (de fábrica) |
 |---|---|---|
-| `usuarios:gestionar` | sí | no |
+| `usuarios:gestionar` (no se puede dar a otro rol) | sí | no |
 | `eventos:ver` | sí | sí |
 | `eventos:gestionar` | sí | sí |
+| `eventos:eliminar` | sí | sí |
+| `eventos:jugar` | sí | sí |
 | `auditoria:ver` | sí | no |
 
 ## 4. Sesión y login
@@ -122,7 +124,7 @@ export const <modulo>Routes: RouteObject[]
 
 ### 8. Bingos (`/api/eventos`)
 
-Permisos: leer y descargar `eventos:ver`; lo demás `eventos:gestionar`. Los dos roles tienen ambos.
+Permisos: leer y descargar `eventos:ver`; eliminar `eventos:eliminar`; lo demás `eventos:gestionar`.
 
 | Ruta | Qué hace |
 |---|---|
@@ -165,7 +167,7 @@ Permiso `auditoria:ver`. Solo `GET`, paginados, del más reciente al más antigu
 
 ### 11. Día del bingo (`/api/eventos/{id}/juego`)
 
-Leer: `eventos:ver`. Todo `POST`: `eventos:gestionar`; responde con el estado completo.
+Leer: `eventos:ver`. Todo `POST`: `eventos:jugar`; responde con el estado completo.
 
 | Ruta | Qué hace |
 |---|---|

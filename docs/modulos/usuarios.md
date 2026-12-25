@@ -36,18 +36,21 @@ Lo marcado como **Ajustable** trae un valor por defecto que se confirma en `docs
 | Rol | Id | Fijo |
 |---|---|---|
 | Administrador | 1 | Sí: acceso total, existe siempre |
-| <rol del negocio> | 2 | Ajustable |
-| <rol del negocio> | 3 | Ajustable |
+| Operador | 2 | Viene creado; se puede cambiar o eliminar |
+| Los que cree el Administrador | 3 en adelante | — |
 
 | Permiso | Quién | Qué permite |
 |---|---|---|
 | `usuarios:gestionar` | Solo Administrador | Toda la gestión de usuarios y ver roles con sus permisos |
 | (sesión iniciada) | Cualquiera | Su propio perfil y su propia clave |
 
-- El catálogo de roles y permisos vive en un solo paquete (`authz`) y es código, no datos editables.
-- `:gestionar` implica `:ver`.
+- Los permisos son código (`authz`); los roles son datos (tabla `roles`) que crea y edita el Administrador.
+- El rol Administrador es fijo: tiene todos los permisos, no se edita ni se elimina.
+- `usuarios:gestionar` no se puede dar a otro rol: quien lo tuviera podría darse los demás. Se ignora aunque esté en la base.
+- Los permisos se leen en cada petición: un cambio en el rol vale enseguida, sin cerrar sesiones.
+- Cualquier acción sobre un recurso implica su `:ver`.
 - No se declara un permiso que ninguna ruta aplique.
-- Un usuario con un rol que no existe en el catálogo no puede entrar.
+- Una cuenta no puede quedar sin rol: lo impide la clave foránea.
 
 ## 3. Datos del usuario
 
@@ -57,7 +60,7 @@ Lo marcado como **Ajustable** trae un valor por defecto que se confirma en `docs
 | `correo` | Obligatorio, formato válido, máximo 100, se guarda en minúsculas, único | Solo ASCII |
 | `telefono` | Ajustable: obligatorio, 7 a 10 dígitos, único | Según el país del sistema |
 | `direccion` | Ajustable: opcional, máximo 255 | — |
-| `rol` | Uno de los del catálogo | — |
+| `rol` | Uno de los de la tabla `roles` | — |
 | `activo` | Verdadero o falso | No se edita directamente: desactivar y restaurar |
 | `clave` | Mínimo 10 caracteres, máximo 72 bytes; no puede ser igual al correo | Solo entra; nunca sale |
 | `creado_en` | La pone el servidor, en UTC | — |
@@ -162,7 +165,9 @@ Todas exigen sesión. Las de gestión exigen `usuarios:gestionar`.
 | `POST /api/usuarios/{id}/restaurar` | Activa y revoca sus sesiones | 200 usuario (idempotente) |
 | `POST /api/usuarios/{id}/clave` | El administrador fija una clave: `{ "clave" }`. Revoca sus sesiones | 204 |
 | `GET /api/usuarios/{id}/historial` | Eventos de auditoría de ese usuario, paginado | 200 página |
-| `GET /api/roles` | Roles con sus permisos | 200 `{ "items": [] }` |
+| `GET /api/roles` | Roles con `permisos`, `fijo` y `usuarios` (cuentas que lo tienen) | 200 `{ "items": [] }` |
+| `POST /api/roles` · `PUT /api/roles/{id}` | Crea o edita: `{ "nombre", "permisos" }` | 201 · 200 rol |
+| `DELETE /api/roles/{id}` | Elimina un rol que nadie tiene | 204 · 409 |
 | `GET /api/perfil` | El propio usuario | 200 usuario |
 | `PUT /api/perfil` | Edita **solo** nombre, apellido, teléfono y dirección | 200 usuario |
 | `POST /api/perfil/clave` | `{ "clave_actual", "clave_nueva" }`. Revoca **las otras** sesiones | 204 |
@@ -181,6 +186,9 @@ No existe `DELETE /api/usuarios/{id}`.
 | 6 | Clave nueva que no cumple las reglas | 422 con `campos.clave` o `campos.clave_nueva` |
 | 7 | Más de 10 intentos de cambiar la propia clave en 15 minutos | 429 `demasiados_intentos` |
 | 8 | Más de 20 ediciones del propio perfil en una hora | 429 `demasiados_intentos` |
+| 9 | Nombre de rol repetido, sin distinguir mayúsculas | 409 `rol_duplicado` |
+| 10 | Eliminar un rol con cuentas, activas o no | 409 `rol_en_uso` |
+| 11 | Cambiar o eliminar el rol Administrador | 409 `rol_fijo` |
 
 Detalles fijos:
 
@@ -219,7 +227,7 @@ El detalle **nunca** incluye una clave. Si no se puede auditar, no se cambia nad
 | Alta | `/usuarios/nuevo` | Datos, rol y clave inicial | Guardar |
 | Detalle | `/usuarios/:id` | Datos, estado e historial | Editar, fijar clave, desactivar o restaurar |
 | Perfil | `/perfil` | Datos propios | Editar, cambiar clave |
-| Roles | `/usuarios/roles` | Cada rol con sus permisos, solo lectura | — |
+| Roles | `/usuarios/roles` | Cada rol con sus permisos y cuántas cuentas lo tienen | Crear, editar, eliminar |
 
 Reglas fijas de estas pantallas:
 
@@ -262,7 +270,6 @@ de los administradores, devolver la columna de la clave, quitar el cierre de ses
 
 - Registro público de usuarios y recuperación de clave por correo (el administrador fija la clave).
 - Segundo factor de autenticación.
-- Editar permisos de un rol desde la interfaz (el catálogo es código).
 - Inicio de sesión con proveedores externos.
 
 Cualquiera de estos se añade solo con una decisión del dueño.

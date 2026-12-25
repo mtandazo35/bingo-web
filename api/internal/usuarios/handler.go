@@ -45,6 +45,9 @@ func (h *Handler) Register(mux *http.ServeMux, mw auth.Middlewares) {
 	gestionar("POST /api/usuarios/{id}/clave", h.conID(h.fijarClave))
 	gestionar("GET /api/usuarios/{id}/historial", h.conID(h.historial))
 	gestionar("GET /api/roles", h.roles)
+	gestionar("POST /api/roles", h.crearRol)
+	gestionar("PUT /api/roles/{id}", h.conID(h.editarRol))
+	gestionar("DELETE /api/roles/{id}", h.conID(h.eliminarRol))
 	propio("GET /api/perfil", h.perfil)
 	propio("PUT /api/perfil", h.editarPerfil)
 	propio("POST /api/perfil/clave", h.cambiarClave)
@@ -93,6 +96,12 @@ func (h *Handler) responder(w http.ResponseWriter, r *http.Request, estado int, 
 			"Es el único administrador activo. Nombra a otro antes de hacer este cambio.")
 	case errors.Is(err, ErrAutoDesactivacion):
 		httpx.Error(w, http.StatusConflict, "auto_desactivacion", "No puedes desactivar tu propia cuenta.")
+	case errors.Is(err, ErrRolDuplicado):
+		httpx.Error(w, http.StatusConflict, "rol_duplicado", "Ya hay un rol con ese nombre.")
+	case errors.Is(err, ErrRolEnUso):
+		httpx.Error(w, http.StatusConflict, "rol_en_uso", "Hay usuarios con este rol, activos o desactivados. Cámbiales el rol antes de eliminarlo.")
+	case errors.Is(err, ErrRolFijo):
+		httpx.Error(w, http.StatusConflict, "rol_fijo", "El rol Administrador no se puede cambiar ni eliminar.")
 	default:
 		h.log.Error("fallo en usuarios", "error", err, "id", httpx.RequestIDFrom(r.Context()))
 		httpx.ErrorInterno(w)
@@ -118,7 +127,7 @@ func leerFiltros(q url.Values) (Filtros, map[string]string) {
 	f.Descendente = dir == "desc"
 	if v := q.Get("rol"); v != "" {
 		n, err := strconv.Atoi(v)
-		if err != nil || !authz.Rol(n).Valido() {
+		if err != nil || n < 1 || n > maxIDRol {
 			campos["rol"] = "El rol no existe."
 		}
 		f.Rol = n
@@ -191,19 +200,6 @@ func (h *Handler) historial(w http.ResponseWriter, r *http.Request, id int64) {
 	}
 	pagina, err := h.svc.Historial(r.Context(), h.actor(r), id, page, size)
 	h.responder(w, r, http.StatusOK, pagina, err)
-}
-
-func (h *Handler) roles(w http.ResponseWriter, _ *http.Request) {
-	type rol struct {
-		ID       authz.Rol       `json:"id"`
-		Nombre   string          `json:"nombre"`
-		Permisos []authz.Permiso `json:"permisos"`
-	}
-	items := []rol{}
-	for _, x := range authz.Roles() {
-		items = append(items, rol{ID: x, Nombre: x.Nombre(), Permisos: x.Permisos()})
-	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"items": items})
 }
 
 func (h *Handler) perfil(w http.ResponseWriter, r *http.Request) {

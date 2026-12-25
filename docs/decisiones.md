@@ -27,6 +27,8 @@ Lo que decidió el dueño del sistema. **Manda** sobre el contrato, las especifi
 | 2026-12-25 | Con un ganador anotado no se anula el último número: primero se quita el ganador | Dejaría un premio sin cartón completo |
 | 2026-12-25 | Se comprueba por el número impreso; en pantalla sale el código que debe llevar la hoja | Pedido del dueño; el código delata una copia con el número cambiado |
 | 2026-12-25 | Con números iguales, las tablas de una hoja son la misma; entre hojas no se repite ninguna | Pedido del dueño: una hoja para varias jugadas |
+| 2026-12-25 | Los roles se crean desde la web; administrar usuarios y roles sigue siendo solo del Administrador | Pedido del dueño; así nadie puede ampliarse sus propios permisos |
+| 2026-12-25 | Eliminar bingos y dirigir la jugada son permisos aparte de editar | Permite un rol que solo canta |
 
 ## Fuera de alcance por ahora
 
