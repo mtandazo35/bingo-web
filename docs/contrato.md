@@ -54,14 +54,14 @@ Permisos con forma `recurso:accion`. `:gestionar` implica `:ver`.
 
 | Rol | Id | Descripción |
 |---|---|---|
-| Administrador | 1 | <…> |
-| <…> | 2 | <…> |
+| Administrador | 1 | Acceso total |
+| Operador | 2 | Prepara los bingos; no gestiona usuarios |
 
-| Permiso | Administrador | <rol 2> | <rol 3> |
-|---|---|---|---|
-| `usuarios:gestionar` | sí | no | no |
-| `<modulo>:ver` | sí | <…> | <…> |
-| `<modulo>:gestionar` | sí | <…> | <…> |
+| Permiso | Administrador | Operador |
+|---|---|---|
+| `usuarios:gestionar` | sí | no |
+| `eventos:ver` | sí | sí |
+| `eventos:gestionar` | sí | sí |
 
 ## 4. Sesión y login
 
