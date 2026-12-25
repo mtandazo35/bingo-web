@@ -22,7 +22,7 @@ import { crearEvento, editarEvento } from './api'
 import { EditorEncabezado } from './EditorEncabezado'
 import { EditorFiguras } from './EditorFiguras'
 import { EditorImagenes } from './EditorImagenes'
-import { ajustarFiguras } from './figuras'
+import { ajustarFiguras, centroDe, conCentro } from './figuras'
 import { useCambioDeEvento, useEvento } from './hooks'
 import type { DatosEvento, Evento } from './tipos'
 import { ENCABEZADO_NORMAL } from './papel'
@@ -89,6 +89,7 @@ function Formulario({ evento }: { evento: Evento | null }) {
   const [premios, setPremios] = useState(() => datos.premios.join('\n'))
   const cambio = useCambioDeEvento((d: DatosEvento) => (evento === null ? crearEvento(d) : editarEvento(evento.id, d)))
   const errores = (cambio.error instanceof ApiError && cambio.error.campos) || {}
+  const centro = centroDe(datos.figuras)
   const conHojas = evento !== null && evento.hojas > 0
   const volver = evento === null ? '/eventos' : `/eventos/${evento.id}`
 
@@ -180,10 +181,10 @@ function Formulario({ evento }: { evento: Evento | null }) {
             descripcion={
               conHojas
                 ? 'Ya hay hojas generadas, así que esta parte no se puede cambiar. Para otra forma, duplica el bingo.'
-                : 'Las casillas marcadas llevan número. Pulsa el centro para cambiar entre LIBRE y un número.'
+                : 'Las casillas marcadas llevan número. Pulsa una casilla para ponerlo o quitarlo.'
             }
           >
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="campo-tablas_por_hoja">Tablas por hoja</Label>
                 <SelectNativo
@@ -218,7 +219,18 @@ function Formulario({ evento }: { evento: Evento | null }) {
                 />
                 {Error({ campo: 'numero_inicial' })}
               </div>
-              {texto('centro', 'Texto del centro', { maxLength: 16, placeholder: 'LIBRE' })}
+              <div className="space-y-1.5">
+                <Label htmlFor="campo-casilla-centro">Casilla del centro</Label>
+                <SelectNativo
+                  id="campo-casilla-centro" disabled={conHojas} value={centro}
+                  onChange={(e) => poner({ figuras: datos.figuras.map((f) => conCentro(f, e.target.value === 'numero')) })}
+                >
+                  <option value="texto">LIBRE u otro texto</option>
+                  <option value="numero">Un número</option>
+                  {centro === 'varios' && <option value="varios" disabled>Distinta según la tabla</option>}
+                </SelectNativo>
+              </div>
+              {centro !== 'numero' && texto('centro', 'Texto del centro', { maxLength: 16, placeholder: 'LIBRE' })}
             </div>
             {datos.tablas_por_hoja > 1 && (
               <div className="grid gap-4 sm:grid-cols-2">

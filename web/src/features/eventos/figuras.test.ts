@@ -1,4 +1,4 @@
-import { alternarCasilla, ajustarFiguras, cartonDeEjemplo, CENTRO, FIGURAS, MIN_CASILLAS, nombreDeFigura, TABLA_LLENA } from './figuras'
+import { alternarCasilla, ajustarFiguras, cartonDeEjemplo, CENTRO, centroDe, conCentro, elegirFigura, FIGURAS, MIN_CASILLAS, nombreDeFigura, TABLA_LLENA } from './figuras'
 import { colorDeTexto, colorSobreBlanco, fechaLarga } from './papel'
 
 it('todas las figuras de la lista son válidas para la API', () => {
@@ -31,6 +31,17 @@ it('alterna casillas, también el centro, y ajusta la cantidad de tablas', () =>
   expect(nombreDeFigura(cambiada)).toBe('Personalizada')
   expect(ajustarFiguras([cambiada], 2)).toEqual([cambiada, TABLA_LLENA])
   expect(ajustarFiguras([cambiada, TABLA_LLENA], 1)).toEqual([cambiada])
+})
+
+it('el centro con número no cambia la figura y se conserva al elegir otra o añadir tablas', () => {
+  const x = FIGURAS.find((f) => f.nombre === 'Letra X')!.mascara
+  const llena = conCentro(TABLA_LLENA, true)
+  expect(nombreDeFigura(conCentro(x, true))).toBe('Letra X')
+  expect(elegirFigura(x, llena)).toBe(conCentro(x, true))
+  expect(elegirFigura(x, TABLA_LLENA)).toBe(x)
+  expect(elegirFigura(TABLA_LLENA, llena)).toBe(TABLA_LLENA)
+  expect([[x], [llena], [x, llena]].map(centroDe)).toEqual(['texto', 'numero', 'varios'])
+  expect(ajustarFiguras([llena], 2)).toEqual([llena, llena])
 })
 
 it('la fecha no se corre de día y el texto contrasta con el color', () => {

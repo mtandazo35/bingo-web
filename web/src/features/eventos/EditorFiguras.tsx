@@ -3,7 +3,7 @@ import { Label } from '@/components/ui/label'
 import { SelectNativo } from '@/components/ui/select-nativo'
 import { cn } from '@/lib/utils'
 import { tamanoDelCentro } from './papel'
-import { alternarCasilla, CENTRO, FIGURAS } from './figuras'
+import { alternarCasilla, CENTRO, elegirFigura, figuraDeLista, FIGURAS } from './figuras'
 
 interface EditorFigurasProps {
   figuras: string[]
@@ -28,8 +28,8 @@ export function EditorFiguras({ figuras, unaParaTodas, centro, alCambiar, deshab
             <Label htmlFor={`figura-${i}`}>{rotulo(i)}</Label>
             <SelectNativo
               id={`figura-${i}`}
-              value={FIGURAS.some((f) => f.mascara === figura) ? figura : ''}
-              onChange={(e) => poner(i, e.target.value)}
+              value={figuraDeLista(figura)?.mascara ?? ''}
+              onChange={(e) => poner(i, elegirFigura(e.target.value, figura))}
             >
               <option value="" disabled>
                 Personalizada

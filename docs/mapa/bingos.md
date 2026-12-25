@@ -16,6 +16,7 @@
 - El texto del centro se ajusta al tamaño de la casilla en tres sitios: `encajarCentro` (PDF) y `tamanoDelCentro` (vista previa y editor).
 - Hecho: módulo completo → `api/internal/eventos`, `api/internal/hojapdf`, `web/src/features/eventos` · 2026-12-24
 - Hecho: encabezado e imágenes a medida, números iguales, centro con número y comprobador de repetidas · 2026-12-25
+- Hecho: «Casilla del centro» (texto o número) con cualquier figura → `figuras.ts`, `EventoFormPage.tsx`, `EditorFiguras.tsx` · 2026-12-25
 - Hecho: texto del centro visible en el editor y ajustado a la casilla → `hojapdf.go`, `papel.ts`, `EditorFiguras.tsx`, `VistaHoja.tsx` · 2026-12-24
 
 ### juego (día del bingo)
