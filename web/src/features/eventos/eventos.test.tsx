@@ -180,7 +180,7 @@ it('con números iguales no caben dos figuras distintas sin elegirlo', async () 
   expect(screen.getByLabelText('Todas las tablas')).toHaveDisplayValue('Tabla llena')
 })
 
-it('elimina un bingo desde la lista; con hojas pide escribir el título', async () => {
+it('elimina un bingo desde la lista; con hojas avisa de lo que se pierde', async () => {
   let borrado = false
   server.use(
     http.get('/api/eventos', () => HttpResponse.json({ items: borrado ? [] : [{ ...evento, hojas: 10 }], page: 1, page_size: 20, total: borrado ? 0 : 1 })),
@@ -192,9 +192,7 @@ it('elimina un bingo desde la lista; con hojas pide escribir el título', async 
   const { user } = abrir('/eventos')
   expect(await screen.findByRole('link', { name: 'Editar: Bingo de prueba' })).toHaveAttribute('href', '/eventos/5/editar')
   await user.click(screen.getByRole('button', { name: 'Eliminar: Bingo de prueba' }))
-  const eliminar = screen.getByRole('button', { name: 'Eliminar' })
-  expect(eliminar).toBeDisabled()
-  await user.type(screen.getByLabelText(/escribe el título/), 'Bingo de prueba')
-  await user.click(eliminar)
+  expect(screen.getByText(/Se borrarán también sus 10 hojas/)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Eliminar' }))
   expect(await screen.findByText('Todavía no hay bingos')).toBeInTheDocument()
 })
