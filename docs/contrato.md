@@ -166,8 +166,8 @@ Leer: `eventos:ver`. Todo `POST`: `eventos:gestionar`; responde con el estado co
 |---|---|
 | `GET …/juego` | Evento, última partida (abierta o cerrada) y anteriores |
 | `GET …/juego/completos` | Cuántas tablas completaron la figura y cuántas están a un número |
-| `GET …/juego/hoja/{codigo}` | Qué le falta a cada tabla de esa hoja; 404 si el código no es de este bingo |
-| `POST …/juego/abrir` (`tabla`; 0 = todas) · `/cerrar` · `/reabrir` | Partida |
+| `GET …/juego/hoja/{número o código}` | Qué le falta a cada tabla de esa hoja y su código; 404 si no es de este bingo |
+| `POST …/juego/abrir` (`tablas`, `desde` y `hasta`: hojas que entran; 0 y 0 = todas) · `/cerrar` · `/reabrir` | Partida |
 | `POST …/juego/cantar` (`partida`, `numero`, `cantadas`) | `numero` 0 lo saca al azar |
 | `POST …/juego/anular` (`partida`, `cantadas`) | Quita el último |
 | `POST …/juego/premiar` (`codigo`, `tabla`) · `/quitar-premio` (`hoja`, `tabla`) | Ganadores |

@@ -7,17 +7,20 @@ export const letraDe = (n: number) => LETRAS[Math.floor((n - 1) / 15)]
 /** «B 7». */
 export const cantada = (n: number) => `${letraDe(n)} ${n}`
 
-/** «Tabla 2 · Letra X» o «Todas las tablas». */
-export function nombreDeJuego(tabla: number, figuras: readonly string[]): string {
-  return tabla === 0 ? 'Todas las tablas' : `Tabla ${tabla} · ${nombreDeFigura(figuras[tabla - 1] ?? '')}`
+/** «Tabla 2 · Letra X», «Tablas 1, 2 y 4» o «Todas las tablas». */
+export function nombreDeJuego(tablas: readonly number[], figuras: readonly string[]): string {
+  if (tablas.length === 1) return `Tabla ${tablas[0]} · ${nombreDeFigura(figuras[tablas[0] - 1] ?? '')}`
+  if (tablas.length === figuras.length) return 'Todas las tablas'
+  return `Tablas ${tablas.slice(0, -1).join(', ')} y ${tablas.at(-1)}`
 }
 
 export const nombreDeHoja = (n: number) => `Hoja ${String(n).padStart(5, '0')}`
 
-/** El código de la hoja a partir de lo que llega: tecleado, el enlace del QR o lo que escribe un lector. `null` si no lo hay. */
-export function leerCodigo(texto: string): string | null {
+/** El número de la hoja («79» o «00079»), su código o el enlace del QR que escribe un lector. `null` si no es nada de eso. */
+export function leerHoja(texto: string): string | null {
   const limpio = texto.trim().toUpperCase()
   const enlace = /[?&]HOJA=([^&#]+)/.exec(limpio)?.[1]
   const codigo = (enlace ?? limpio).replace(/[\s-]/g, '')
+  if (/^\d{1,7}$/.test(codigo)) return String(Number(codigo))
   return /^[2-9A-HJKMNP-Z]{8}$/.test(codigo) ? codigo : null
 }

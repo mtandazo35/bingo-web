@@ -23,11 +23,12 @@
  *
  * Este archivo solo exporta constantes y funciones (regla `react-refresh/only-export-components`).
  */
-import { Grid3x3, LogIn, ScrollText, Users, type LucideIcon } from 'lucide-react'
+import { Dices, Grid3x3, LogIn, ScrollText, Users, type LucideIcon } from 'lucide-react'
 import { Outlet, type RouteObject } from 'react-router'
 import { RequirePermission } from '@/components/RequirePermission'
 import { tienePermiso, type Me } from '@/features/auth/contract'
 import { eventosRoutes } from '@/features/eventos'
+import { jugarRoutes } from '@/features/juego'
 import { accesosRoutes, auditoriaRoutes } from '@/features/registros'
 import { usuariosRoutes } from '@/features/usuarios'
 
@@ -84,6 +85,7 @@ export interface Modulo {
  */
 export const MODULOS: readonly Modulo[] = [
   { ruta: '/eventos', etiqueta: 'Generador de bingos', icono: Grid3x3, permiso: 'eventos:ver', seccion: 'principal', rutas: eventosRoutes },
+  { ruta: '/jugar', etiqueta: 'Iniciar jugada', icono: Dices, permiso: 'eventos:gestionar', seccion: 'principal', rutas: jugarRoutes },
   { ruta: '/usuarios', etiqueta: 'Usuarios', icono: Users, permiso: 'usuarios:gestionar', seccion: 'administracion', rutas: usuariosRoutes },
   { ruta: '/auditoria', etiqueta: 'Auditoría', icono: ScrollText, permiso: 'auditoria:ver', seccion: 'administracion', rutas: auditoriaRoutes },
   { ruta: '/accesos', etiqueta: 'Accesos', icono: LogIn, permiso: 'auditoria:ver', seccion: 'administracion', rutas: accesosRoutes },

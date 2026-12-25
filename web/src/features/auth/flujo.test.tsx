@@ -5,7 +5,7 @@
  */
 import { act, screen, waitFor } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
-import { http } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { Link } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from '@/app/router'
@@ -24,6 +24,8 @@ vigilarConsola()
 beforeEach(() => {
   // El menú recuerda en `localStorage` su estado: cada prueba parte del menú recién abierto.
   localStorage.clear()
+  // El Inicio enseña los bingos recientes.
+  server.use(http.get('/api/eventos', () => HttpResponse.json({ items: [], page: 1, page_size: 3, total: 0 })))
 })
 
 afterEach(() => {

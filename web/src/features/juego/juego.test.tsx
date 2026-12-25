@@ -4,21 +4,21 @@ import { useRoutes } from 'react-router'
 import { crearMe, meOperador } from '@/test/fixtures'
 import { renderConAplicacion } from '@/test/render'
 import { server } from '@/test/server'
-import { JuegoPage, PantallaPage } from '.'
+import { JuegoPage, JugarPage, PantallaPage } from '.'
 import type { EstadoDeJuego, Partida } from './api'
-import { leerCodigo, nombreDeJuego } from './bolas'
+import { leerHoja, nombreDeJuego } from './bolas'
 
 const llena = '1111111111110111111111111'
 const partida: Partida = {
-  id: 9, numero: 1, tabla: 1, bolas: [7, 22], abierta: true, creada_en: '2027-01-02T19:00:00Z', cerrada_en: null, ganadores: [],
+  id: 9, numero: 1, tablas: [1], hoja_desde: 1, hoja_hasta: 10, bolas: [7, 22], abierta: true, creada_en: '2027-01-02T19:00:00Z', cerrada_en: null, ganadores: [],
 }
 const estado = (p: Partida | null, evento: Partial<EstadoDeJuego['evento']> = {}): EstadoDeJuego => ({
-  evento: { id: 5, titulo: 'Bingo de prueba', subtitulo: '', color: '#1e3a5f', tablas_por_hoja: 2, figuras: [llena, llena], archivado: false, hojas: 10, ...evento },
+  evento: { id: 5, titulo: 'Bingo de prueba', subtitulo: '', color: '#1e3a5f', tablas_por_hoja: 2, figuras: [llena, llena], archivado: false, hojas: 10, primera_hoja: 1, ultima_hoja: 10, ...evento },
   partida: p, anteriores: [],
 })
 
 function App() {
-  return useRoutes([{ path: '/eventos/:id/juego', element: <JuegoPage /> }, { path: '/pantalla/:id', element: <PantallaPage /> }])
+  return useRoutes([{ path: '/eventos/:id/juego', element: <JuegoPage /> }, { path: '/jugar', element: <JugarPage /> }, { path: '/pantalla/:id', element: <PantallaPage /> }])
 }
 function abrir(e: EstadoDeJuego, ruta = '/eventos/5/juego', usuario = meOperador) {
   server.use(
@@ -36,12 +36,14 @@ function alPulsar(accion: string, respuesta: () => Response) {
   return cuerpos
 }
 
-it('lee el código tecleado, con guiones o desde el enlace del QR', () => {
-  expect(leerCodigo(' abcd-2345 ')).toBe('ABCD2345')
-  expect(leerCodigo('https://bingo.example/eventos/5/juego?hoja=ABCD2345')).toBe('ABCD2345')
+it('lee el número, el código o el enlace del QR', () => {
+  expect(leerHoja('00079')).toBe('79')
+  expect(leerHoja(' abcd-2345 ')).toBe('ABCD2345')
+  expect(leerHoja('https://bingo.example/eventos/5/juego?hoja=ABCD2345')).toBe('ABCD2345')
   // El 0, el 1, la I, la L y la O no se usan en los códigos.
-  for (const malo of ['', 'ABCD234', 'ABCD2340', 'ABCD234I', 'ABCD23456']) expect(leerCodigo(malo)).toBeNull()
-  expect(nombreDeJuego(0, [llena])).toBe('Todas las tablas')
+  for (const malo of ['', '12345678', 'ABCD234', 'ABCD2340', 'ABCD234I', 'ABCD23456']) expect(leerHoja(malo)).toBeNull()
+  expect(nombreDeJuego([1, 2], [llena, llena])).toBe('Todas las tablas')
+  expect(nombreDeJuego([1, 2, 4], [llena, llena, llena, llena])).toBe('Tablas 1, 2 y 4')
 })
 
 it('saca un número al azar o marca el del bombo diciendo cuántos iban', async () => {
@@ -68,11 +70,11 @@ it('enseña el motivo cuando el servidor rechaza el número', async () => {
 it('comprueba un cartón desde el QR y solo deja anotar la tabla completa', async () => {
   const numeros = Array.from({ length: 25 }, (_, i) => (i === 12 ? 0 : (i % 5) * 15 + Math.floor(i / 5) + 1))
   server.use(http.get('/api/eventos/5/juego/hoja/ABCD2345', () => HttpResponse.json({
-    hoja: 4, codigo: 'ABCD2345',
+    hoja: 4, codigo: 'ABCD2345', en_juego: true,
     tablas: [{ tabla: 1, numeros, faltan: [], bola: 2, ganador: false }, { tabla: 2, numeros, faltan: [61], bola: 0, ganador: false }],
   })))
   const cuerpos = alPulsar('premiar', () => HttpResponse.json(estado({ ...partida, ganadores: [{ hoja: 4, tabla: 1, bola: 2 }] })))
-  const { user } = abrir(estado({ ...partida, tabla: 0 }), '/eventos/5/juego?hoja=ABCD2345')
+  const { user } = abrir(estado({ ...partida, tablas: [1, 2] }), '/eventos/5/juego?hoja=ABCD2345')
   const incompleta = await screen.findByRole('article', { name: 'Tabla 2' })
   expect(within(incompleta).getByText('Falta: O 61')).toBeInTheDocument()
   expect(within(incompleta).queryByRole('button')).not.toBeInTheDocument()
@@ -81,29 +83,52 @@ it('comprueba un cartón desde el QR y solo deja anotar la tabla completa', asyn
   expect(cuerpos).toEqual([{ partida: 9, codigo: 'ABCD2345', tabla: 1 }])
 })
 
-it('avisa de un código que no es de este bingo', async () => {
-  server.use(http.get('/api/eventos/5/juego/hoja/ABCD2345', () => HttpResponse.json({ error: { codigo: 'no_encontrado', mensaje: 'No existe.' } }, { status: 404 })))
+it('comprueba por el número impreso y avisa si no existe', async () => {
+  server.use(http.get('/api/eventos/5/juego/hoja/79', () => HttpResponse.json({ error: { codigo: 'no_encontrado', mensaje: 'No existe.' } }, { status: 404 })))
   const { user } = abrir(estado(partida))
-  await user.type(await screen.findByLabelText('Código de la hoja'), 'abc')
+  await user.type(await screen.findByLabelText('Número de tabla'), 'abc')
   await user.click(screen.getByRole('button', { name: 'Comprobar' }))
-  expect(screen.getByText(/tiene 8 letras y números/)).toBeInTheDocument()
-  await user.clear(screen.getByLabelText('Código de la hoja'))
-  await user.type(screen.getByLabelText('Código de la hoja'), 'abcd2345')
+  expect(screen.getByText(/Escribe el número que sale impreso/)).toBeInTheDocument()
+  await user.clear(screen.getByLabelText('Número de tabla'))
+  await user.type(screen.getByLabelText('Número de tabla'), '00079')
   await user.click(screen.getByRole('button', { name: 'Comprobar' }))
-  expect(await screen.findByText('El código ABCD2345 no es de ninguna hoja de este bingo.')).toBeInTheDocument()
+  expect(await screen.findByText('No hay ninguna hoja «79» en este bingo.')).toBeInTheDocument()
 })
 
 it('propone la tabla que sigue a la última jugada', async () => {
-  const cuerpos = alPulsar('abrir', () => HttpResponse.json(estado({ ...partida, id: 10, numero: 2, tabla: 2, bolas: [] })))
+  const cuerpos = alPulsar('abrir', () => HttpResponse.json(estado({ ...partida, id: 10, numero: 2, tablas: [2], bolas: [] })))
   const { user } = abrir(estado({ ...partida, abierta: false }))
   await user.click(await screen.findByRole('button', { name: 'Empezar' }))
-  await waitFor(() => expect(cuerpos).toEqual([{ tabla: 2 }]))
+  await waitFor(() => expect(cuerpos).toEqual([{ tablas: [2], desde: 1, hasta: 10 }]))
+})
+
+it('inicia una jugada desde su apartado eligiendo bingo, tablas y hojas', async () => {
+  const cuerpos = alPulsar('abrir', () => HttpResponse.json(estado({ ...partida, bolas: [] })))
+  server.use(http.get('/api/eventos', () => HttpResponse.json({
+    items: [{ id: 6, titulo: 'Sin hojas', hojas: 0 }, { id: 5, titulo: 'Bingo de prueba', hojas: 10 }], page: 1, page_size: 100, total: 2,
+  })))
+  const { user } = abrir(estado(null), '/jugar')
+  // Solo se ofrecen los bingos que ya tienen hojas.
+  expect(await screen.findByLabelText('Bingo')).toHaveTextContent(/^Bingo de prueba$/)
+  await user.click(await screen.findByRole('checkbox', { name: /Tabla 2/ }))
+  await user.clear(screen.getByLabelText('Hasta la hoja'))
+  await user.type(screen.getByLabelText('Hasta la hoja'), '4')
+  await user.click(screen.getByRole('button', { name: 'Empezar' }))
+  await waitFor(() => expect(cuerpos).toEqual([{ tablas: [1, 2], desde: 1, hasta: 4 }]))
+  // Ya empezada, lleva al tablero.
+  expect(await screen.findByRole('button', { name: 'Sacar número' })).toBeInTheDocument()
+})
+
+it('no deja empezar sin ninguna tabla', async () => {
+  const { user } = abrir(estado(null))
+  await user.click(await screen.findByRole('checkbox', { name: /Tabla 1/ }))
+  expect(screen.getByRole('button', { name: 'Empezar' })).toBeDisabled()
 })
 
 it('quien solo puede ver sigue el juego sin poder tocarlo', async () => {
   abrir(estado(partida), undefined, crearMe({ permisos: ['eventos:ver'] }))
   expect(await screen.findByRole('status', { name: 'Último número' })).toHaveTextContent('I22')
-  expect(screen.queryByRole('button', { name: /Sacar|Anular|Cerrar partida|Marcar/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Sacar|Anular|Cerrar jugada|Marcar/ })).not.toBeInTheDocument()
 })
 
 it('la pantalla del público no cuenta cuántos cartones están completos', async () => {

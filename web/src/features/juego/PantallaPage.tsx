@@ -13,7 +13,7 @@ export function PantallaPage() {
   return <RequirePermission permiso="eventos:ver"><Pantalla /></RequirePermission>
 }
 
-/** Que el equipo del proyector no se apague a mitad de una partida. Si el navegador no puede, no pasa nada. */
+/** Que el equipo del proyector no se apague a mitad de una jugada. Si el navegador no puede, no pasa nada. */
 function usePantallaEncendida() {
   useEffect(() => {
     let bloqueo: WakeLockSentinel | undefined
@@ -48,12 +48,13 @@ function Contenido({ juego: { evento, partida } }: { juego: EstadoDeJuego }) {
   const bolas = abierta ? partida.bolas : []
   const ultima = bolas.at(-1)
   const salidos = new Set(bolas)
-  const figura = abierta && partida.tabla > 0 ? evento.figuras[partida.tabla - 1] : null
+  // Si todas las tablas en juego llevan la misma figura, basta con enseñarla una vez.
+  const figuras = abierta ? [...new Set(partida.tablas.map((t) => evento.figuras[t - 1]))] : []
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 px-[2vw] py-[1.5vh]" style={{ background: evento.color, color: colorDeTexto(evento.color) }}>
         <h1 className="text-[clamp(1.4rem,3vw,4rem)] leading-tight font-bold">{evento.titulo}</h1>
-        {abierta && <p className="text-[clamp(1rem,1.8vw,2.4rem)] font-semibold">Partida {partida.numero} · {nombreDeJuego(partida.tabla, evento.figuras)}</p>}
+        {abierta && <p className="text-[clamp(1rem,1.8vw,2.4rem)] font-semibold">Jugada {partida.numero} · {nombreDeJuego(partida.tablas, evento.figuras)}</p>}
       </header>
       {partida !== null && partida.ganadores.length > 0 && (
         <p role="status" className="bg-amber-400 px-[2vw] py-[1.5vh] text-center text-[clamp(1.4rem,3.4vw,5rem)] leading-tight font-black text-slate-950">
@@ -72,11 +73,11 @@ function Contenido({ juego: { evento, partida } }: { juego: EstadoDeJuego }) {
               {bolas.slice(-5, -1).reverse().map((n) => <li key={n} className="rounded-full bg-slate-800 px-[1.2vw] py-[0.4vw] tabular-nums">{cantada(n)}</li>)}
             </ol>
             <div className="flex items-center gap-[1.5vw] text-[clamp(1rem,1.5vw,2rem)]">
-              {figura !== null && (
-                <div role="img" aria-label="Figura que se juega" className="grid w-[clamp(4rem,7vw,9rem)] grid-cols-5 gap-0.5">
+              {figuras.map((figura) => (
+                <div key={figura} role="img" aria-label="Figura que se juega" className={cn(figuras.length > 2 ? 'w-[clamp(2rem,3.5vw,5rem)]' : 'w-[clamp(4rem,7vw,9rem)]', 'grid grid-cols-5 gap-0.5')}>
                   {[...figura].map((c, i) => <span key={i} className={cn('aspect-square rounded-[2px]', c === '1' ? 'bg-amber-400' : 'bg-slate-700')} />)}
                 </div>
-              )}
+              ))}
               <p><strong className="tabular-nums">{bolas.length}</strong> de 75</p>
             </div>
           </section>
@@ -94,7 +95,7 @@ function Contenido({ juego: { evento, partida } }: { juego: EstadoDeJuego }) {
       ) : (
         <div className="m-auto space-y-[2vh] p-8 text-center">
           {evento.subtitulo && <p className="text-[clamp(1.2rem,2.4vw,3rem)] text-slate-300">{evento.subtitulo}</p>}
-          <p className="text-[clamp(2rem,5vw,7rem)] leading-tight font-black">{partida === null ? 'Muy pronto empezamos' : 'La siguiente partida empieza pronto'}</p>
+          <p className="text-[clamp(2rem,5vw,7rem)] leading-tight font-black">{partida === null ? 'Muy pronto empezamos' : 'La siguiente jugada empieza pronto'}</p>
           <p className="text-[clamp(1rem,1.8vw,2.4rem)] text-slate-300">Ten lista tu hoja.</p>
         </div>
       )}

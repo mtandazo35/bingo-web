@@ -18,9 +18,9 @@ export const ACCIONES: Readonly<Record<string, string>> = {
   evento_logo_cambiado: 'Logo cambiado',
   evento_logo_quitado: 'Logo quitado',
   hojas_generadas: 'Hojas generadas',
-  partida_iniciada: 'Partida iniciada',
-  partida_cerrada: 'Partida cerrada',
-  partida_reabierta: 'Partida reabierta',
+  partida_iniciada: 'Jugada iniciada',
+  partida_cerrada: 'Jugada cerrada',
+  partida_reabierta: 'Jugada reabierta',
   bola_anulada: 'Número anulado',
   ganador_anotado: 'Ganador anotado',
   ganador_quitado: 'Ganador quitado',
@@ -37,7 +37,7 @@ const CAMPOS: Readonly<Record<string, string>> = {
   titulo: 'Título', subtitulo: 'Subtítulo', organizador: 'Organizador', lugar: 'Lugar', fecha: 'Fecha', hora: 'Hora',
   valor: 'Valor', nota: 'Nota', centro: 'Texto del centro', premios: 'Premios', color: 'Color', tablas_por_hoja: 'Tablas por hoja',
   figuras: 'Figuras', numero_inicial: 'Número inicial', hojas: 'Hojas', desde: 'Desde la hoja', hasta: 'Hasta la hoja',
-  origen: 'Copia del bingo n.º', partida: 'Partida', tabla: 'Tabla', bola: 'Número', bolas: 'Números cantados',
+  origen: 'Copia del bingo n.º', partida: 'Jugada', tabla: 'Tabla', tablas: 'Tablas', bola: 'Número', bolas: 'Números cantados',
   cantadas: 'Cuántos se cantaron', ganadoras: 'Hojas ganadoras', hoja: 'Hoja',
 }
 

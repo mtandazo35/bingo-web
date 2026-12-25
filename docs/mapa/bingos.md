@@ -16,11 +16,11 @@
 - Hecho: texto del centro visible en el editor y ajustado a la casilla → `hojapdf.go`, `papel.ts`, `EditorFiguras.tsx`, `VistaHoja.tsx` · 2026-12-24
 
 ### juego (día del bingo)
-- Qué: partidas, números cantados, comprobación de cartones por código o QR, ganadores y pantalla del público.
+- Qué: partidas, números cantados, comprobación por número de hoja o QR, ganadores y pantalla del público.
 - API: `api/internal/juego/` — `/api/eventos/{id}/juego`. QR: `api/internal/qr/` (codificador propio, sin librerías).
-- Web: `web/src/features/juego/` — `JuegoPage` (`/eventos/:id/juego`), `PantallaPage` (`/pantalla/:id`, fuera del menú),
-  `ComprobarHoja`, `TableroDeNumeros`, `bolas.ts` (letras y lectura del código).
-- Tablas: `partidas`, `ganadores` (migración `0301`).
+- Web: `web/src/features/juego/` — `JugarPage` (`/jugar`, «Iniciar jugada»), `NuevaPartida` (tablas y hojas), `JuegoPage` (`/eventos/:id/juego`), `PantallaPage` (`/pantalla/:id`, fuera del menú),
+  `ComprobarHoja`, `TableroDeNumeros`, `bolas.ts` (letras y lectura del número o del QR).
+- Tablas: `partidas`, `ganadores` (migraciones `0301` y `0302`). En pantalla una partida se llama «jugada».
 - Trampas: toda escritura bloquea la fila del evento, igual que generar; las pantallas se refrescan por consulta cada 1-2 s;
   una bola suelta no va a la auditoría, la serie completa va al cerrar la partida.
 - Hecho: módulo completo · 2026-12-25

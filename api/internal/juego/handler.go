@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"bingo-web.local/api/internal/auth"
@@ -14,7 +15,10 @@ import (
 )
 
 // formaCodigo es la del código impreso en la hoja (eventos.generarCodigo).
-var formaCodigo = regexp.MustCompile(`^[2-9A-HJKMNP-Z]{8}$`)
+var (
+	formaCodigo = regexp.MustCompile(`^[2-9A-HJKMNP-Z]{8}$`)
+	formaNumero = regexp.MustCompile(`^[0-9]{1,7}$`)
+)
 
 // Handler expone las rutas del juego, bajo /api/eventos/{id}/juego.
 type Handler struct {
@@ -49,15 +53,23 @@ func (h *Handler) Register(mux *http.ServeMux, mw auth.Middlewares) {
 	}
 	ver("", func(r *http.Request, id int64) (any, error) { return h.svc.Estado(r.Context(), id) })
 	ver("/completos", func(r *http.Request, id int64) (any, error) { return h.svc.Completos(r.Context(), id) })
+	// Sirve el número de hoja (hasta 7 cifras) o el código, que siempre tiene 8 caracteres.
 	ver("/hoja/{codigo}", func(r *http.Request, id int64) (any, error) {
+		if v := r.PathValue("codigo"); formaNumero.MatchString(v) {
+			n, err := strconv.Atoi(v)
+			if err != nil {
+				return nil, ErrNoExiste
+			}
+			return h.svc.Comprobar(r.Context(), id, "", n)
+		}
 		codigo, err := leerCodigo(r.PathValue("codigo"))
 		if err != nil {
 			return nil, err
 		}
-		return h.svc.Comprobar(r.Context(), id, codigo)
+		return h.svc.Comprobar(r.Context(), id, codigo, 0)
 	})
 	cambiar("/abrir", func(r *http.Request, a Actor, id int64, in cuerpo) (Estado, error) {
-		return h.svc.Abrir(r.Context(), a, id, in.Tabla)
+		return h.svc.Abrir(r.Context(), a, id, in.Tablas, in.Desde, in.Hasta)
 	})
 	cambiar("/cantar", func(r *http.Request, _ Actor, id int64, in cuerpo) (Estado, error) {
 		return h.svc.Cantar(r.Context(), id, in.Partida, in.Numero, in.Cantadas)
@@ -87,6 +99,9 @@ func (h *Handler) Register(mux *http.ServeMux, mw auth.Middlewares) {
 type cuerpo struct {
 	Partida  int64  `json:"partida"`
 	Tabla    int    `json:"tabla"`
+	Tablas   []int  `json:"tablas"`
+	Desde    int    `json:"desde"`
+	Hasta    int    `json:"hasta"`
 	Numero   int    `json:"numero"`
 	Cantadas int    `json:"cantadas"`
 	Codigo   string `json:"codigo"`
@@ -128,13 +143,13 @@ var conflictos = []struct {
 }{
 	{ErrArchivado, "evento_archivado", "El bingo está archivado. Restáuralo primero."},
 	{ErrSinHojas, "sin_hojas", "Genera las hojas antes de empezar a jugar."},
-	{ErrAbierta, "partida_abierta", "Ya hay una partida en curso. Ciérrala antes de empezar otra."},
-	{ErrCerrada, "partida_cerrada", "La partida ya está cerrada."},
-	{ErrCambio, "partida_cambio", "La partida cambió mientras tanto. Revisa el tablero y vuelve a intentarlo."},
+	{ErrAbierta, "partida_abierta", "Ya hay una jugada en curso. Ciérrala antes de empezar otra."},
+	{ErrCerrada, "partida_cerrada", "La jugada ya está cerrada."},
+	{ErrCambio, "partida_cambio", "La jugada cambió mientras tanto. Revisa el tablero y vuelve a intentarlo."},
 	{ErrRepetida, "numero_repetido", "Ese número ya se cantó."},
 	{ErrSinBolas, "sin_numeros", "No quedan números."},
 	{ErrConGanadores, "con_ganadores", "Ya hay ganadores anotados. Quítalos antes de anular un número."},
-	{ErrIncompleto, "carton_incompleto", "A ese cartón le faltan números o su tabla no se está jugando."},
+	{ErrIncompleto, "carton_incompleto", "A esa tabla le faltan números o no entra en esta jugada."},
 }
 
 func (h *Handler) responder(w http.ResponseWriter, r *http.Request, v any, err error) {
@@ -151,6 +166,8 @@ func (h *Handler) responder(w http.ResponseWriter, r *http.Request, v any, err e
 	switch {
 	case errors.Is(err, ErrNoExiste):
 		httpx.NoEncontrado(w)
+	case errors.Is(err, ErrRango):
+		httpx.ErrorValidacion(w, map[string]string{"hasta": "Elige hojas que ya estén generadas, de menor a mayor."})
 	case errors.Is(err, ErrInvalido):
 		httpx.ErrorValidacion(w, map[string]string{"valor": "Ese número o esa tabla no existe en este bingo."})
 	default:

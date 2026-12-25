@@ -1,6 +1,6 @@
-/** El tablero de quien dirige el bingo: abrir partidas, cantar números, comprobar cartones y anotar ganadores. */
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { Dices, MonitorPlay, Play, RotateCcw, Square, Trophy, Undo2, X } from 'lucide-react'
+/** El tablero de quien dirige el bingo: abrir jugadas, cantar números, comprobar cartones y anotar ganadores. */
+import { useState } from 'react'
+import { Dices, MonitorPlay, Square, Trophy, Undo2, X } from 'lucide-react'
 import { useParams, useSearchParams } from 'react-router'
 import { ConfirmarAccionDialog } from '@/components/ConfirmarAccionDialog'
 import { EncabezadoDeFicha } from '@/components/EncabezadoDeFicha'
@@ -9,8 +9,6 @@ import { CargandoLista } from '@/components/ListaEstados'
 import { RecursoNoEncontrado } from '@/components/RecursoNoEncontrado'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { SelectNativo } from '@/components/ui/select-nativo'
 import { tienePermiso, useAuth } from '@/features/auth/contract'
 import { ApiError } from '@/lib/api'
 import { textoDeError } from '@/lib/errores'
@@ -20,6 +18,8 @@ import { cn } from '@/lib/utils'
 import { useAccionDeJuego, useCompletos, useJuego, type EstadoDeJuego, type Partida } from './api'
 import { cantada, letraDe, MAX_BOLA, nombreDeHoja, nombreDeJuego } from './bolas'
 import { ComprobarHoja } from './ComprobarHoja'
+import { NuevaPartida } from './NuevaPartida'
+import { Panel } from './Panel'
 import { TableroDeNumeros } from './TableroDeNumeros'
 
 export function JuegoPage() {
@@ -38,15 +38,6 @@ export function JuegoPage() {
   return <Tablero juego={consulta.data} sinConexion={consulta.isError} />
 }
 
-function Panel({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-5">
-      <h2 className="font-semibold">{titulo}</h2>
-      {children}
-    </section>
-  )
-}
-
 function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: boolean }) {
   const { evento, partida, anteriores } = juego
   const { usuario } = useAuth()
@@ -62,8 +53,8 @@ function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: bo
       <EncabezadoDeFicha
         volver={{ a: `/eventos/${evento.id}`, texto: 'Volver al bingo' }}
         titulo={evento.titulo}
-        insignias={partida !== null && <Badge variant={abierta ? 'exito' : 'neutro'}>Partida {partida.numero} {abierta ? 'en juego' : 'cerrada'}</Badge>}
-        subtitulo={abierta ? nombreDeJuego(partida.tabla, evento.figuras) : undefined}
+        insignias={partida !== null && <Badge variant={abierta ? 'exito' : 'neutro'}>Jugada {partida.numero} {abierta ? 'en juego' : 'cerrada'}</Badge>}
+        subtitulo={abierta ? nombreDeJuego(partida.tablas, evento.figuras) : undefined}
         acciones={
           <Button asChild variant="outline" size="sm">
             <a href={`/pantalla/${evento.id}`} target="_blank" rel="noreferrer"><MonitorPlay aria-hidden="true" />Pantalla para el público</a>
@@ -93,16 +84,16 @@ function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: bo
           {!abierta && (
             <NuevaPartida
               juego={juego} gestiona={gestiona} ocupado={accion.isPending}
-              alAbrir={(tabla) => accion.mutate({ accion: 'abrir', tabla })}
+              alAbrir={(d) => accion.mutate({ accion: 'abrir', ...d })}
               alReabrir={() => partida !== null && accion.mutate({ accion: 'reabrir', partida: partida.id })}
             />
           )}
           {jugadas.length > 0 && (
-            <Panel titulo="Partidas jugadas">
+            <Panel titulo="Jugadas anteriores">
               <ul className="divide-y text-sm">
                 {jugadas.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2">
-                    <span className="font-medium">Partida {p.numero} · {nombreDeJuego(p.tabla, evento.figuras)}</span>
+                    <span className="font-medium">Jugada {p.numero} · {nombreDeJuego(p.tablas, evento.figuras)}</span>
                     <span className="text-muted-foreground">
                       {p.bolas.length} {p.bolas.length === 1 ? 'bola' : 'bolas'} · {p.ganadores.length === 0 ? 'sin ganador' : `Ganó: ${p.ganadores.map((g) => nombreDeHoja(g.hoja)).join(', ')}`}
                     </span>
@@ -129,12 +120,12 @@ function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: bo
 
       {cerrando && partida !== null && (
         <ConfirmarAccionDialog
-          titulo={`¿Cerrar la partida ${partida.numero}?`}
+          titulo={`¿Cerrar la jugada ${partida.numero}?`}
           descripcion={partida.ganadores.length === 0 ? 'Todavía no has anotado ningún ganador. Si la cierras por error, podrás reabrirla.' : 'Quedará guardada con sus ganadores y podrás empezar otra.'}
-          textoConfirmar="Cerrar partida"
+          textoConfirmar="Cerrar jugada"
           textoEnCurso="Cerrando…"
           ejecutar={() => accion.mutateAsync({ accion: 'cerrar', partida: partida.id })}
-          textoExito="Partida cerrada."
+          textoExito="Jugada cerrada."
           alCerrar={() => setCerrando(false)}
         />
       )}
@@ -160,44 +151,11 @@ function Cantar({ partida, gestiona, ocupado, alSacar, alAnular, alCerrar }: {
           <div className="flex flex-wrap gap-2">
             <Button size="lg" disabled={ocupado || partida.bolas.length === MAX_BOLA} onClick={alSacar}><Dices aria-hidden="true" />Sacar número</Button>
             <Button size="lg" variant="outline" disabled={ocupado || ultima === undefined} onClick={alAnular}><Undo2 aria-hidden="true" />Anular el último</Button>
-            <Button size="lg" variant="outline" disabled={ocupado} onClick={alCerrar}><Square aria-hidden="true" />Cerrar partida</Button>
+            <Button size="lg" variant="outline" disabled={ocupado} onClick={alCerrar}><Square aria-hidden="true" />Cerrar jugada</Button>
           </div>
         )}
       </div>
     </div>
-  )
-}
-
-function NuevaPartida({ juego: { evento, partida }, gestiona, ocupado, alAbrir, alReabrir }: {
-  juego: EstadoDeJuego; gestiona: boolean; ocupado: boolean; alAbrir: (tabla: number) => void; alReabrir: () => void
-}) {
-  // Por defecto, la tabla que sigue a la última que se jugó.
-  const siguiente = partida === null || partida.tabla === 0 ? 1 : (partida.tabla % evento.tablas_por_hoja) + 1
-  const [tabla, setTabla] = useState<number | null>(null)
-  if (!gestiona || evento.hojas === 0) {
-    return (
-      <Panel titulo="No hay ninguna partida en juego">
-        <p className="text-sm text-muted-foreground">
-          {evento.archivado ? 'El bingo está archivado. Restáuralo para jugar.' : evento.hojas === 0 ? 'Genera las hojas del bingo antes de empezar.' : 'Quien dirige el bingo todavía no la ha empezado.'}
-        </p>
-      </Panel>
-    )
-  }
-  return (
-    <Panel titulo="Empezar una partida">
-      <form className="flex flex-wrap items-end gap-3" onSubmit={(e: FormEvent) => { e.preventDefault(); alAbrir(tabla ?? siguiente) }}>
-        <div className="w-full space-y-1.5 sm:w-64">
-          <Label htmlFor="tabla-en-juego">Qué se juega</Label>
-          <SelectNativo id="tabla-en-juego" value={tabla ?? siguiente} onChange={(e) => setTabla(Number(e.target.value))}>
-            {evento.figuras.map((_, i) => <option key={i} value={i + 1}>{nombreDeJuego(i + 1, evento.figuras)}</option>)}
-            {evento.tablas_por_hoja > 1 && <option value={0}>Todas las tablas a la vez</option>}
-          </SelectNativo>
-        </div>
-        <Button type="submit" disabled={ocupado}><Play aria-hidden="true" />Empezar</Button>
-        {partida !== null && <Button type="button" variant="outline" disabled={ocupado} onClick={alReabrir}><RotateCcw aria-hidden="true" />Reabrir la partida {partida.numero}</Button>}
-      </form>
-      <p className="text-sm text-muted-foreground">Mientras haya una partida en juego no se pueden generar hojas nuevas.</p>
-    </Panel>
   )
 }
 
@@ -222,12 +180,11 @@ function Ganadores({ partida, gestiona, ocupado, alQuitar }: { partida: Partida;
   )
 }
 
-/** Cuenta TODAS las hojas generadas: el sistema no sabe cuáles se vendieron. Por eso no se anuncia en la pantalla del público. */
 function Avance({ eventoId, partida }: { eventoId: number; partida: Partida }) {
   const { data } = useCompletos(eventoId, partida)
   if (data === undefined) return null
   return (
-    <Panel titulo="Cómo va la partida">
+    <Panel titulo={`Cómo va la jugada (hojas ${partida.hoja_desde} a ${partida.hoja_hasta})`}>
       <dl className="grid grid-cols-2 gap-3">
         <div><dt className="text-xs text-muted-foreground">Cartones completos</dt><dd className="text-2xl font-semibold tabular-nums">{data.total.toLocaleString('es')}</dd></div>
         <div><dt className="text-xs text-muted-foreground">A un número</dt><dd className="text-2xl font-semibold tabular-nums">{data.a_uno.toLocaleString('es')}</dd></div>
@@ -238,7 +195,7 @@ function Avance({ eventoId, partida }: { eventoId: number; partida: Partida }) {
           {data.total > data.hojas.length && <li className="text-muted-foreground">y {(data.total - data.hojas.length).toLocaleString('es')} más</li>}
         </ul>
       )}
-      <p className="text-sm text-muted-foreground">Cuenta todas las hojas generadas, también las que no se vendieron. El público no ve estos datos.</p>
+      <p className="text-sm text-muted-foreground">El público no ve estos datos.</p>
     </Panel>
   )
 }

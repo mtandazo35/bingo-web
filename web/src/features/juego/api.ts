@@ -11,8 +11,10 @@ export interface Ganador {
 export interface Partida {
   id: number
   numero: number
-  /** 0 = todas las tablas de la hoja a la vez. */
-  tabla: number
+  /** Las que se juegan a la vez, en orden. */
+  tablas: number[]
+  hoja_desde: number
+  hoja_hasta: number
   /** En el orden en que se cantaron. */
   bolas: number[]
   abierta: boolean
@@ -22,7 +24,7 @@ export interface Partida {
 }
 
 export interface EstadoDeJuego {
-  evento: { id: number; titulo: string; subtitulo: string; color: string; tablas_por_hoja: number; figuras: string[]; archivado: boolean; hojas: number }
+  evento: { id: number; titulo: string; subtitulo: string; color: string; tablas_por_hoja: number; figuras: string[]; archivado: boolean; hojas: number; primera_hoja: number; ultima_hoja: number }
   /** La última, abierta o cerrada. */
   partida: Partida | null
   anteriores: Partida[]
@@ -46,11 +48,13 @@ export interface TablaComprobada {
 export interface Comprobacion {
   hoja: number
   codigo: string
+  /** `false` si hay jugada y esta hoja no entra en ella. */
+  en_juego: boolean
   tablas: TablaComprobada[]
 }
 
 export type Accion =
-  | { accion: 'abrir'; tabla: number }
+  | { accion: 'abrir'; tablas: number[]; desde: number; hasta: number }
   | { accion: 'cantar'; partida: number; numero: number; cantadas: number }
   | { accion: 'anular'; partida: number; cantadas: number }
   | { accion: 'cerrar' | 'reabrir'; partida: number }
@@ -98,6 +102,6 @@ export function useComprobacion(id: number, codigo: string, partida: Partida | n
     queryFn: ({ signal }) => apiFetch<Comprobacion>(`${base(id)}/hoja/${codigo}`, { signal }),
     enabled: codigo !== '',
     retry: false,
-    placeholderData: (previa) => (previa?.codigo === codigo ? previa : undefined),
+    placeholderData: (previa) => (previa !== undefined && [previa.codigo, String(previa.hoja)].includes(codigo) ? previa : undefined),
   })
 }

@@ -132,11 +132,11 @@ func TestPartidaCompleta(t *testing.T) {
 	if e := leerComo[Estado](b, b.pedir("GET", "", "2", nil)); e.Partida != nil || e.Anteriores == nil || e.Evento.Hojas != 40 {
 		t.Fatalf("antes de jugar: %+v", e)
 	}
-	p := b.ok("/abrir", m{"tabla": 1})
+	p := b.ok("/abrir", m{"tablas": []int{1}})
 	if p.Numero != 1 || !p.Abierta || p.Bolas == nil || p.Ganadores == nil {
 		t.Fatalf("partida nueva: %+v", p)
 	}
-	b.falla(b.pedir("POST", "/abrir", "2", m{"tabla": 2}), 409, "partida_abierta")
+	b.falla(b.pedir("POST", "/abrir", "2", m{"tablas": []int{2}}), 409, "partida_abierta")
 
 	// Se cantan los números de la tabla X de la hoja 5; el último se deja para el final.
 	hoja := b.hoja(5)
@@ -153,6 +153,15 @@ func TestPartidaCompleta(t *testing.T) {
 	c := leerComo[Comprobacion](b, b.pedir("GET", "/hoja/"+strings.ToLower(hoja.Codigo), "2", nil))
 	if c.Hoja != 5 || len(c.Tablas) != 1 || !slices.Equal(c.Tablas[0].Faltan, suyos[7:]) || c.Tablas[0].Bola != 0 {
 		t.Fatalf("a falta de uno: %+v", c)
+	}
+	// Por el número impreso sale la misma hoja, con el código que debe llevar.
+	for _, n := range []string{"5", "00005"} {
+		if x := leerComo[Comprobacion](b, b.pedir("GET", "/hoja/"+n, "2", nil)); x.Hoja != 5 || x.Codigo != hoja.Codigo || !slices.Equal(x.Tablas[0].Faltan, suyos[7:]) {
+			t.Fatalf("por número %s: %+v", n, x)
+		}
+	}
+	for _, n := range []string{"0", "9999999"} {
+		b.falla(b.pedir("GET", "/hoja/"+n, "2", nil), 404, "no_encontrado")
 	}
 	b.falla(b.pedir("POST", "/premiar", "2", m{"partida": p.ID, "codigo": hoja.Codigo, "tabla": 1}), 409, "carton_incompleto")
 
@@ -197,7 +206,7 @@ func TestPartidaCompleta(t *testing.T) {
 	}
 	b.ok("/cerrar", m{"partida": p.ID})
 	// Otra partida empieza limpia y la primera queda en las anteriores.
-	b.ok("/abrir", m{"tabla": 0})
+	b.ok("/abrir", m{"tablas": []int{1, 2}})
 	e := leerComo[Estado](b, b.pedir("GET", "", "2", nil))
 	if e.Partida.Numero != 2 || len(e.Partida.Bolas) != 0 || len(e.Anteriores) != 1 || len(e.Anteriores[0].Ganadores) != 1 {
 		t.Fatalf("segunda partida: %+v", e)
@@ -213,7 +222,7 @@ func TestPartidaCompleta(t *testing.T) {
 // Al azar salen los 75, sin repetir, y con todos cantados todas las tablas en juego están completas.
 func TestSacarTodasAlAzar(t *testing.T) {
 	b := nuevoBanco(t, 10)
-	p := b.ok("/abrir", m{"tabla": 2})
+	p := b.ok("/abrir", m{"tablas": []int{2}})
 	for i := range MaxBola {
 		p = b.ok("/cantar", m{"partida": p.ID, "numero": 0, "cantadas": i})
 	}
@@ -231,7 +240,7 @@ func TestSacarTodasAlAzar(t *testing.T) {
 // Doble clic o dos operadores a la vez: solo sale una bola.
 func TestCantarALaVez(t *testing.T) {
 	b := nuevoBanco(t, 1)
-	p := b.ok("/abrir", m{"tabla": 1})
+	p := b.ok("/abrir", m{"tablas": []int{1}})
 	estados := make([]int, 8)
 	var wg sync.WaitGroup
 	for i := range estados {
@@ -253,11 +262,11 @@ func TestCantarALaVez(t *testing.T) {
 func TestElBingoQuedaQuietoMientrasSeJuega(t *testing.T) {
 	b := nuevoBanco(t, 0)
 	ctx, yo := context.Background(), eventos.Actor{ID: 7}
-	b.falla(b.pedir("POST", "/abrir", "2", m{"tabla": 1}), 409, "sin_hojas")
+	b.falla(b.pedir("POST", "/abrir", "2", m{"tablas": []int{1}}), 409, "sin_hojas")
 	if _, err := b.eventos.Generar(ctx, yo, b.id, 1); err != nil {
 		t.Fatal(err)
 	}
-	p := b.ok("/abrir", m{"tabla": 1})
+	p := b.ok("/abrir", m{"tablas": []int{1}})
 	if _, err := b.eventos.Generar(ctx, yo, b.id, 1); err != eventos.ErrEnJuego {
 		t.Fatalf("generar en juego: %v", err)
 	}
@@ -269,7 +278,7 @@ func TestElBingoQuedaQuietoMientrasSeJuega(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.falla(b.pedir("POST", "/reabrir", "2", m{"partida": p.ID}), 409, "evento_archivado")
-	b.falla(b.pedir("POST", "/abrir", "2", m{"tabla": 1}), 409, "evento_archivado")
+	b.falla(b.pedir("POST", "/abrir", "2", m{"tablas": []int{1}}), 409, "evento_archivado")
 	if err := b.eventos.Eliminar(ctx, yo, b.id); err != nil {
 		t.Fatalf("eliminar con partidas: %v", err)
 	}
@@ -289,10 +298,11 @@ func TestPermisosYDatosInvalidos(t *testing.T) {
 		t.Fatalf("sin partida: %+v", c)
 	}
 	b.falla(b.pedir("POST", "/anular", "2", m{"partida": 1, "cantadas": 0}), 409, "partida_cambio")
-	for _, tabla := range []int{-1, 3} {
-		b.falla(b.pedir("POST", "/abrir", "2", m{"tabla": tabla}), 422, "validacion")
+	for _, malo := range []m{{}, {"tablas": []int{0}}, {"tablas": []int{1, 3}}, {"tablas": []int{1}, "desde": 1, "hasta": 2},
+		{"tablas": []int{1}, "desde": 1}, {"tablas": []int{1}, "hasta": 1}} {
+		b.falla(b.pedir("POST", "/abrir", "2", malo), 422, "validacion")
 	}
-	p := b.ok("/abrir", m{"tabla": 1})
+	p := b.ok("/abrir", m{"tablas": []int{1}})
 	b.falla(b.pedir("POST", "/anular", "2", m{"partida": p.ID, "cantadas": 0}), 409, "sin_numeros")
 	for _, n := range []int{-1, 76} {
 		b.falla(b.pedir("POST", "/cantar", "2", m{"partida": p.ID, "numero": n, "cantadas": 0}), 422, "validacion")
@@ -303,4 +313,28 @@ func TestPermisosYDatosInvalidos(t *testing.T) {
 	// Una hoja de otro bingo no vale en este.
 	otro := nuevoBanco(t, 1)
 	b.falla(b.pedir("GET", "/hoja/"+otro.hoja(1).Codigo, "2", nil), 404, "no_encontrado")
+}
+
+// Se juegan dos tablas de las tres primeras hojas: las demás hojas ni cuentan ni se pueden premiar.
+func TestSoloLasTablasYHojasElegidas(t *testing.T) {
+	b := nuevoBanco(t, 10)
+	p := b.ok("/abrir", m{"tablas": []int{2, 1, 2}, "desde": 1, "hasta": 3})
+	if !slices.Equal(p.Tablas, []int{1, 2}) || p.HojaDesde != 1 || p.HojaHasta != 3 {
+		t.Fatalf("partida: %+v", p)
+	}
+	for i := range MaxBola {
+		p = b.ok("/cantar", m{"partida": p.ID, "numero": 0, "cantadas": i})
+	}
+	if c := leerComo[Completos](b, b.pedir("GET", "/completos", "2", nil)); c.Total != 6 {
+		t.Fatalf("completos: %+v", c)
+	}
+	dentro, fuera := b.hoja(3), b.hoja(4)
+	if c := leerComo[Comprobacion](b, b.pedir("GET", "/hoja/3", "2", nil)); !c.EnJuego || len(c.Tablas) != 2 {
+		t.Fatalf("dentro: %+v", c)
+	}
+	if c := leerComo[Comprobacion](b, b.pedir("GET", "/hoja/4", "2", nil)); c.EnJuego || c.Codigo != fuera.Codigo {
+		t.Fatalf("fuera: %+v", c)
+	}
+	b.falla(b.pedir("POST", "/premiar", "2", m{"partida": p.ID, "codigo": fuera.Codigo, "tabla": 1}), 409, "carton_incompleto")
+	b.ok("/premiar", m{"partida": p.ID, "codigo": dentro.Codigo, "tabla": 2})
 }

@@ -86,7 +86,7 @@ func (h *Handler) fallo(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, ErrArchivado):
 		httpx.Error(w, http.StatusConflict, "evento_archivado", "El evento está archivado. Restáuralo primero.")
 	case errors.Is(err, ErrEnJuego):
-		httpx.Error(w, http.StatusConflict, "partida_abierta", "Hay una partida en curso. Ciérrala primero en el tablero.")
+		httpx.Error(w, http.StatusConflict, "partida_abierta", "Hay una jugada en curso. Ciérrala primero en el tablero.")
 	case errors.Is(err, ErrActivo):
 		httpx.Error(w, http.StatusConflict, "evento_activo", "Archiva el evento antes de eliminarlo.")
 	case errors.Is(err, ErrFiguraInsuficiente):

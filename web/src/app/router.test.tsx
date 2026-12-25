@@ -5,12 +5,14 @@
  * de los módulos y su permiso se prueban en `modulos.test.tsx`; el menú, en `AppLayout.test.tsx`.
  */
 import { screen, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { NOMBRE_APLICACION } from '@/lib/useTituloDeDocumento'
 import { SondaUbicacion } from '@/test/componentes'
 import { meAdministrador, meOperador } from '@/test/fixtures'
 import { renderConAplicacion, type OpcionesRender } from '@/test/render'
 import { ubicacionActual } from '@/test/soporte'
+import { server } from '@/test/server'
 import { AppRoutes } from './router'
 
 /** Las rutas reales con la sonda de la URL (para comprobar a dónde llevan las redirecciones). */
@@ -28,6 +30,8 @@ describe('router — humo', () => {
   beforeEach(() => {
     // El menú recuerda en `localStorage` su estado: cada prueba parte del menú recién abierto.
     window.localStorage.clear()
+    // El Inicio enseña los bingos recientes.
+    server.use(http.get('/api/eventos', () => HttpResponse.json({ items: [], page: 1, page_size: 3, total: 0 })))
   })
 
   it('/ es la pantalla de inicio, con un único h1 «Inicio» y el título de la pestaña', () => {
@@ -94,6 +98,8 @@ describe('router — humo', () => {
 describe('router — acceso y guarda de sesión', () => {
   beforeEach(() => {
     window.localStorage.clear()
+    // El Inicio enseña los bingos recientes.
+    server.use(http.get('/api/eventos', () => HttpResponse.json({ items: [], page: 1, page_size: 3, total: 0 })))
   })
 
   it('sin sesión, / lleva a /login y no se ve el diseño ni «Sin sesión»', () => {

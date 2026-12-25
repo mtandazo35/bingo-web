@@ -30,7 +30,8 @@ func leerEstado(ctx context.Context, q dbx.Consultador, id int64) (Estado, error
 	e := Estado{Anteriores: []Partida{}}
 	var figuras []byte
 	err := q.QueryRowContext(ctx, sqlEvento, id).Scan(&e.Evento.ID, &e.Evento.Titulo, &e.Evento.Subtitulo, &e.Evento.Color,
-		&e.Evento.TablasPorHoja, &figuras, &e.Evento.Archivado, &e.Evento.Hojas)
+		&e.Evento.TablasPorHoja, &figuras, &e.Evento.Archivado, &e.Evento.Hojas,
+		&e.Evento.PrimeraHoja, &e.Evento.UltimaHoja)
 	if errors.Is(err, sql.ErrNoRows) {
 		return e, ErrNoExiste
 	}
@@ -47,11 +48,11 @@ func leerEstado(ctx context.Context, q dbx.Consultador, id int64) (Estado, error
 	defer filas.Close()
 	for filas.Next() {
 		var p Partida
-		var bolas, ganadores []byte
-		if err := filas.Scan(&p.ID, &p.Numero, &p.Tabla, &bolas, &p.Abierta, &p.CreadaEn, &p.CerradaEn, &ganadores); err != nil {
+		var tablas, bolas, ganadores []byte
+		if err := filas.Scan(&p.ID, &p.Numero, &tablas, &p.HojaDesde, &p.HojaHasta, &bolas, &p.Abierta, &p.CreadaEn, &p.CerradaEn, &ganadores); err != nil {
 			return e, err
 		}
-		if err := errors.Join(json.Unmarshal(bolas, &p.Bolas), json.Unmarshal(ganadores, &p.Ganadores)); err != nil {
+		if err := errors.Join(json.Unmarshal(tablas, &p.Tablas), json.Unmarshal(bolas, &p.Bolas), json.Unmarshal(ganadores, &p.Ganadores)); err != nil {
 			return e, err
 		}
 		if e.Partida == nil {
@@ -107,26 +108,36 @@ func (s *Service) enPartida(ctx context.Context, id, partida int64, fn func(*sql
 	})
 }
 
-// Abrir empieza una partida con una tabla de la hoja o con todas.
-func (s *Service) Abrir(ctx context.Context, a Actor, id int64, tabla int) (Estado, error) {
+// Abrir empieza una partida con las tablas elegidas y las hojas de desde a hasta (0 y 0 = todas).
+func (s *Service) Abrir(ctx context.Context, a Actor, id int64, tablas []int, desde, hasta int) (Estado, error) {
+	tablas = slices.Clone(tablas)
+	slices.Sort(tablas)
+	tablas = slices.Compact(tablas)
 	return s.cambiar(ctx, id, func(tx *sql.Tx, e Estado) error {
-		if tabla < Todas || tabla > e.Evento.TablasPorHoja {
+		if len(tablas) == 0 || tablas[0] < 1 || tablas[len(tablas)-1] > e.Evento.TablasPorHoja {
 			return ErrInvalido
 		}
 		if e.Evento.Hojas == 0 {
 			return ErrSinHojas
 		}
+		if desde == 0 && hasta == 0 {
+			desde, hasta = e.Evento.PrimeraHoja, e.Evento.UltimaHoja
+		}
+		if desde < e.Evento.PrimeraHoja || hasta > e.Evento.UltimaHoja || desde > hasta {
+			return ErrRango
+		}
 		if e.Partida != nil && e.Partida.Abierta {
 			return ErrAbierta
 		}
-		if _, err := tx.ExecContext(ctx, sqlAbrir, id, tabla); err != nil {
+		if _, err := tx.ExecContext(ctx, sqlAbrir, id, tablas, desde, hasta); err != nil {
 			return err
 		}
 		numero := 1
 		if e.Partida != nil {
 			numero = e.Partida.Numero + 1
 		}
-		return auditar(ctx, tx, a, "partida_iniciada", id, map[string]any{"partida": numero, "tabla": tabla})
+		return auditar(ctx, tx, a, "partida_iniciada", id,
+			map[string]any{"partida": numero, "tablas": tablas, "desde": desde, "hasta": hasta})
 	})
 }
 
@@ -204,7 +215,7 @@ func (s *Service) Cerrar(ctx context.Context, a Actor, id, partida int64) (Estad
 			hojas = append(hojas, g.Hoja)
 		}
 		return auditar(ctx, tx, a, "partida_cerrada", id,
-			map[string]any{"partida": p.Numero, "tabla": p.Tabla, "bolas": p.Bolas, "ganadoras": hojas})
+			map[string]any{"partida": p.Numero, "tablas": p.Tablas, "bolas": p.Bolas, "ganadoras": hojas})
 	})
 }
 
@@ -255,7 +266,7 @@ func (o *orden) revisar(numeros []byte) (faltan []int, bola int) {
 	return faltan, bola
 }
 
-// Completos busca en todas las hojas generadas los cartones que ya completaron la figura en juego.
+// Completos busca en las hojas de la partida los cartones que ya completaron la figura en juego.
 func (s *Service) Completos(ctx context.Context, id int64) (Completos, error) {
 	c := Completos{Hojas: []Ganador{}}
 	e, err := s.Estado(ctx, id)
@@ -263,7 +274,7 @@ func (s *Service) Completos(ctx context.Context, id int64) (Completos, error) {
 		return c, err
 	}
 	o := ordenDe(e.Partida)
-	filas, err := s.db.QueryContext(ctx, sqlCartones, id, e.Partida.Tabla)
+	filas, err := s.db.QueryContext(ctx, sqlCartones, id, e.Partida.Tablas, e.Partida.HojaDesde, e.Partida.HojaHasta)
 	if err != nil {
 		return c, err
 	}
@@ -294,14 +305,10 @@ func (s *Service) Completos(ctx context.Context, id int64) (Completos, error) {
 	return c, nil
 }
 
-func comprobar(ctx context.Context, q dbx.Consultador, id int64, p *Partida, codigo string) (Comprobacion, error) {
-	c := Comprobacion{Codigo: codigo, Tablas: []Tabla{}}
-	tabla := Todas
-	if p != nil {
-		tabla = p.Tabla
-	}
+func comprobar(ctx context.Context, q dbx.Consultador, id int64, p *Partida, codigo string, numero int) (Comprobacion, error) {
+	c := Comprobacion{Tablas: []Tabla{}}
 	o := ordenDe(p)
-	filas, err := q.QueryContext(ctx, sqlHojaPorCode, id, codigo, tabla)
+	filas, err := q.QueryContext(ctx, sqlHoja, id, codigo, numero)
 	if err != nil {
 		return c, err
 	}
@@ -309,8 +316,12 @@ func comprobar(ctx context.Context, q dbx.Consultador, id int64, p *Partida, cod
 	for filas.Next() {
 		var t Tabla
 		var numeros []byte
-		if err := filas.Scan(&c.Hoja, &t.Tabla, &numeros); err != nil {
+		if err := filas.Scan(&c.Hoja, &c.Codigo, &t.Tabla, &numeros); err != nil {
 			return c, err
+		}
+		// Sin partida se enseña la hoja entera; con ella, solo las tablas que se juegan.
+		if p != nil && !slices.Contains(p.Tablas, t.Tabla) {
+			continue
 		}
 		for _, n := range numeros {
 			t.Numeros = append(t.Numeros, int(n))
@@ -322,30 +333,31 @@ func comprobar(ctx context.Context, q dbx.Consultador, id int64, p *Partida, cod
 	if err := filas.Err(); err != nil {
 		return c, err
 	}
-	if len(c.Tablas) == 0 {
+	if c.Hoja == 0 {
 		return c, ErrNoExiste
 	}
+	c.EnJuego = p != nil && c.Hoja >= p.HojaDesde && c.Hoja <= p.HojaHasta
 	return c, nil
 }
 
-// Comprobar busca una hoja por su código impreso y dice qué le falta en la última partida.
-func (s *Service) Comprobar(ctx context.Context, id int64, codigo string) (Comprobacion, error) {
+// Comprobar busca una hoja por su código impreso (o, si va vacío, por su número) y dice qué le falta en la última partida.
+func (s *Service) Comprobar(ctx context.Context, id int64, codigo string, numero int) (Comprobacion, error) {
 	e, err := s.Estado(ctx, id)
 	if err != nil {
 		return Comprobacion{}, err
 	}
-	return comprobar(ctx, s.db, id, e.Partida, codigo)
+	return comprobar(ctx, s.db, id, e.Partida, codigo, numero)
 }
 
 // Premiar anota un cartón ganador. Lo vuelve a comprobar aquí: nunca se fía de lo que diga la pantalla.
 func (s *Service) Premiar(ctx context.Context, a Actor, id, partida int64, codigo string, tabla int) (Estado, error) {
 	return s.enPartida(ctx, id, partida, func(tx *sql.Tx, p Partida) error {
-		c, err := comprobar(ctx, tx, id, &p, codigo)
+		c, err := comprobar(ctx, tx, id, &p, codigo, 0)
 		if err != nil {
 			return err
 		}
 		i := slices.IndexFunc(c.Tablas, func(t Tabla) bool { return t.Tabla == tabla })
-		if i < 0 || c.Tablas[i].Bola == 0 {
+		if !c.EnJuego || i < 0 || c.Tablas[i].Bola == 0 {
 			return ErrIncompleto
 		}
 		if c.Tablas[i].Ganador {

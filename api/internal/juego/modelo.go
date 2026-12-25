@@ -12,8 +12,6 @@ import (
 const (
 	// MaxBola es el número más alto: B 1-15, I 16-30, N 31-45, G 46-60 y O 61-75.
 	MaxBola = 75
-	// Todas es el valor de Partida.Tabla cuando juegan a la vez todas las tablas de la hoja.
-	Todas = 0
 	// maxCompletos y maxAnteriores acotan las listas que se envían a la pantalla.
 	maxCompletos  = 100
 	maxAnteriores = 20
@@ -29,6 +27,8 @@ type Evento struct {
 	Figuras       []string `json:"figuras"`
 	Archivado     bool     `json:"archivado"`
 	Hojas         int      `json:"hojas"`
+	PrimeraHoja   int      `json:"primera_hoja"`
+	UltimaHoja    int      `json:"ultima_hoja"`
 }
 
 // Ganador es un cartón comprobado y anotado.
@@ -41,9 +41,12 @@ type Ganador struct {
 
 // Partida es un juego de principio a fin. Bolas va en el orden en que se cantaron.
 type Partida struct {
-	ID        int64      `json:"id"`
-	Numero    int        `json:"numero"`
-	Tabla     int        `json:"tabla"`
+	ID     int64 `json:"id"`
+	Numero int   `json:"numero"`
+	// Tablas son las que se juegan a la vez, en orden. Solo entran las hojas de HojaDesde a HojaHasta.
+	Tablas    []int      `json:"tablas"`
+	HojaDesde int        `json:"hoja_desde"`
+	HojaHasta int        `json:"hoja_hasta"`
 	Bolas     []int      `json:"bolas"`
 	Abierta   bool       `json:"abierta"`
 	CreadaEn  time.Time  `json:"creada_en"`
@@ -58,7 +61,7 @@ type Estado struct {
 	Anteriores []Partida `json:"anteriores"`
 }
 
-// Completos resume los cartones que ya completaron su figura entre TODAS las hojas generadas, vendidas o no.
+// Completos resume los cartones que ya completaron su figura entre las hojas que entran en la partida.
 type Completos struct {
 	Total int       `json:"total"`
 	AUno  int       `json:"a_uno"`
@@ -75,11 +78,12 @@ type Tabla struct {
 	Ganador bool `json:"ganador"`
 }
 
-// Comprobacion es una hoja auténtica con sus tablas en juego.
+// Comprobacion es una hoja del bingo con sus tablas en juego. EnJuego es falso si la hoja no entra en la partida.
 type Comprobacion struct {
-	Hoja   int     `json:"hoja"`
-	Codigo string  `json:"codigo"`
-	Tablas []Tabla `json:"tablas"`
+	Hoja    int     `json:"hoja"`
+	Codigo  string  `json:"codigo"`
+	EnJuego bool    `json:"en_juego"`
+	Tablas  []Tabla `json:"tablas"`
 }
 
 // Actor es quien hace un cambio (para la auditoría).
@@ -107,8 +111,10 @@ var (
 	ErrSinBolas = errors.New("juego: sin números")
 	// ErrConGanadores impide anular un número con ganadores ya anotados.
 	ErrConGanadores = errors.New("juego: ya hay ganadores")
-	// ErrIncompleto indica que al cartón le faltan números o que su tabla no se juega.
+	// ErrIncompleto indica que al cartón le faltan números o que su tabla o su hoja no se juega.
 	ErrIncompleto = errors.New("juego: cartón incompleto")
+	// ErrRango indica que las hojas pedidas no están entre las generadas.
+	ErrRango = errors.New("juego: rango de hojas inválido")
 	// ErrInvalido indica una tabla o un número fuera de rango.
 	ErrInvalido = errors.New("juego: dato inválido")
 )
