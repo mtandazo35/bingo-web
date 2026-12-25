@@ -3,15 +3,19 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { SelectNativo } from '@/components/ui/select-nativo'
 import { cn } from '@/lib/utils'
+import { tamanoDelCentro } from './papel'
 import { alternarCasilla, CENTRO, FIGURAS, nombreDeFigura } from './figuras'
 
 interface EditorFigurasProps {
   figuras: string[]
+  /** Texto de la casilla central. */
+  centro: string
   alCambiar: (figuras: string[]) => void
   deshabilitado: boolean
 }
 
-export function EditorFiguras({ figuras, alCambiar, deshabilitado }: EditorFigurasProps) {
+export function EditorFiguras({ figuras, centro, alCambiar, deshabilitado }: EditorFigurasProps) {
+  const textoCentro = centro.trim() || 'LIBRE'
   const poner = (i: number, m: string) => alCambiar(figuras.map((f, j) => (j === i ? m : f)))
   return (
     <div className="space-y-3">
@@ -33,18 +37,31 @@ export function EditorFiguras({ figuras, alCambiar, deshabilitado }: EditorFigur
                 </option>
               ))}
             </SelectNativo>
-            <div className="grid max-w-40 grid-cols-5 gap-0.5">
-              {Array.from(figura, (c, j) => (
+            <div className="grid max-w-40 grid-cols-5 gap-0.5" style={{ containerType: 'inline-size' }}>
+              {Array.from('BINGO', (l) => (
+                <span key={l} aria-hidden="true" className="text-center text-xs font-bold text-muted-foreground">
+                  {l}
+                </span>
+              ))}
+              {Array.from(figura, (c, j) => j === CENTRO ? (
+                <span
+                  key={j}
+                  title={textoCentro}
+                  className="flex aspect-square min-w-0 items-center justify-center overflow-hidden rounded-xs border border-primary/40 bg-accent text-center font-bold text-accent-foreground"
+                  style={{ fontSize: `${tamanoDelCentro(textoCentro, 18)}cqw`, lineHeight: 1.15 }}
+                >
+                  {textoCentro}
+                </span>
+              ) : (
                 <button
                   key={j}
                   type="button"
-                  disabled={j === CENTRO}
                   aria-pressed={c === '1'}
                   aria-label={`Tabla ${i + 1}, fila ${Math.floor(j / 5) + 1}, columna ${'BINGO'[j % 5]}`}
                   onClick={() => poner(i, alternarCasilla(figura, j))}
                   className={cn(
                     'aspect-square rounded-xs border transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                    j === CENTRO ? 'border-dashed bg-transparent' : c === '1' ? 'border-primary bg-primary' : 'bg-muted hover:bg-accent',
+                    c === '1' ? 'border-primary bg-primary' : 'bg-muted hover:bg-accent',
                   )}
                 />
               ))}
@@ -52,7 +69,7 @@ export function EditorFiguras({ figuras, alCambiar, deshabilitado }: EditorFigur
           </fieldset>
         ))}
       </div>
-      {figuras.length > 1 && !deshabilitado && (
+      {figuras.some((f) => f !== figuras[0]) && !deshabilitado && (
         <Button type="button" variant="outline" size="sm" onClick={() => alCambiar(figuras.map(() => figuras[0]))}>
           Usar «{nombreDeFigura(figuras[0])}» en todas
         </Button>

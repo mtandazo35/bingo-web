@@ -11,4 +11,6 @@
 - Tablas: `eventos`, `hojas`, `cartones` (migración `0300`).
 - Trampas: la huella ordena los números por columna, así que el índice único también rechaza el mismo cartón en otro
   orden; generar bloquea la fila del evento, por eso la numeración no se cruza.
+- El texto del centro se ajusta al tamaño de la casilla en tres sitios: `encajarCentro` (PDF) y `tamanoDelCentro` (vista previa y editor).
 - Hecho: módulo completo → `api/internal/eventos`, `api/internal/hojapdf`, `web/src/features/eventos` · 2026-12-24
+- Hecho: texto del centro visible en el editor y ajustado a la casilla → `hojapdf.go`, `papel.ts`, `EditorFiguras.tsx`, `VistaHoja.tsx` · 2026-12-24

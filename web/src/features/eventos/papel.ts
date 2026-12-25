@@ -18,3 +18,13 @@ export function fechaLarga(iso: string): string {
 export function colorSobreBlanco(color: string): string {
   return colorDeTexto(color) === '#ffffff' ? color : '#121721'
 }
+
+/**
+ * Tamaño de letra (en % del ancho de la tabla, `cqw`) con el que el texto del centro cabe en su casilla, una palabra por
+ * línea como mucho. `alto` es el alto de la casilla en la misma unidad.
+ */
+export function tamanoDelCentro(texto: string, alto: number): number {
+  const palabras = texto.trim().split(/\s+/)
+  const masLarga = Math.max(...palabras.map((p) => p.length), 1)
+  return Math.min(alto * 0.45, 17 / (0.78 * masLarga), (alto * 0.9) / (palabras.length * 1.2))
+}

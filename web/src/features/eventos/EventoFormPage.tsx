@@ -202,7 +202,7 @@ function Formulario({ evento }: { evento: Evento | null }) {
               </div>
               {texto('centro', 'Texto del centro', { maxLength: 16, placeholder: 'LIBRE' })}
             </div>
-            <EditorFiguras figuras={datos.figuras} alCambiar={(figuras) => poner({ figuras })} deshabilitado={conHojas} />
+            <EditorFiguras figuras={datos.figuras} centro={datos.centro} alCambiar={(figuras) => poner({ figuras })} deshabilitado={conHojas} />
             {Error({ campo: 'figuras' })}
           </Seccion>
 

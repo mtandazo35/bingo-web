@@ -48,6 +48,9 @@ it('crea un bingo con una figura por tabla y los premios sin líneas vacías', a
   await user.type(screen.getByLabelText('Título'), 'Mi bingo')
   await user.selectOptions(screen.getByLabelText('Tablas por hoja'), '2')
   await user.selectOptions(screen.getByLabelText('Tabla 2'), 'Letra X')
+  // El texto del centro se ve en cada tabla del editor y en la vista previa.
+  await user.type(screen.getByLabelText('Texto del centro'), 'MAAT')
+  expect(screen.getAllByText('MAAT')).toHaveLength(4)
   await user.type(screen.getByLabelText('Premios'), 'Uno{Enter}{Enter}Dos')
   await user.click(screen.getByRole('button', { name: 'Crear bingo' }))
   expect(await screen.findByRole('heading', { name: 'Bingo de prueba' })).toBeInTheDocument()

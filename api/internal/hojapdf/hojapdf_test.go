@@ -67,3 +67,22 @@ func TestTituloLegibleConColorClaro(t *testing.T) {
 		t.Error("un color claro debe pasar a negro y uno oscuro quedarse igual")
 	}
 }
+
+func TestCentroCabeYAprovechaLaCasilla(t *testing.T) {
+	// Casilla de una hoja de 6 tablas, la más pequeña.
+	const ancho, alto = 46.0, 26.0
+	for _, s := range []string{"MAAT", "LIBRE", "Comité Ejemplo", "WWWWWWWWWWWWWWWW", "a b c d e f g h"} {
+		lineas, tam := encajarCentro(s, ancho, alto)
+		if float64(len(lineas))*tam*1.15 > alto {
+			t.Errorf("%q no cabe a lo alto: %v a %v", s, lineas, tam)
+		}
+		for _, l := range lineas {
+			if medir(negrita, tam, l) > ancho {
+				t.Errorf("%q no cabe a lo ancho a %v", l, tam)
+			}
+		}
+	}
+	if _, tam := encajarCentro("MAAT", ancho, alto); tam < 12 {
+		t.Errorf("un texto corto debe verse grande, salió a %v", tam)
+	}
+}

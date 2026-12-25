@@ -304,14 +304,8 @@ func dibujarTabla(l *lienzo, centro string, c []int, principal rgb, x, y, w, h f
 			if texto == "" {
 				texto = "LIBRE"
 			}
-			lineas := partir(texto, cw-6)
-			tam := 10.0
-			for _, s := range lineas {
-				_, t := ajustar(negrita, 10, 4, cw-6, s)
-				tam = min(tam, t)
-			}
+			lineas, tam := encajarCentro(texto, cw-6, ch-4)
 			for j, s := range lineas {
-				s, _ = ajustar(negrita, tam, 4, cw-6, s)
 				l.texto(negrita, tam, cx+cw/2, cy+ch/2+tam*0.36+(float64(j)-float64(len(lineas)-1)/2)*tam*1.15, 0.5, negro, s)
 			}
 		case n > 0:
@@ -329,11 +323,28 @@ func dibujarTabla(l *lienzo, centro string, c []int, principal rgb, x, y, w, h f
 // Casillas por tabla.
 const Casillas = 25
 
-// partir reparte las palabras en líneas que quepan a tamaño 10.
-func partir(s string, max float64) []string {
+// encajarCentro busca el tamaño más grande con el que el texto, partido por palabras, cabe en la casilla central.
+func encajarCentro(s string, max, altoMax float64) ([]string, float64) {
+	const minimo = 4.0
+	for tam := min(altoMax*0.5, 26); tam > minimo; tam -= 0.25 {
+		lineas := partir(s, max, tam)
+		cabe := float64(len(lineas))*tam*1.15 <= altoMax
+		for _, x := range lineas {
+			cabe = cabe && medir(negrita, tam, x) <= max
+		}
+		if cabe {
+			return lineas, tam
+		}
+	}
+	corto, tam := ajustar(negrita, minimo, minimo, max, s)
+	return []string{corto}, tam
+}
+
+// partir reparte las palabras en líneas que quepan a ese tamaño (una palabra más ancha queda sola en su línea).
+func partir(s string, max, tam float64) []string {
 	var lineas []string
 	for _, p := range strings.Fields(s) {
-		if n := len(lineas); n > 0 && medir(negrita, 10, lineas[n-1]+" "+p) <= max {
+		if n := len(lineas); n > 0 && medir(negrita, tam, lineas[n-1]+" "+p) <= max {
 			lineas[n-1] += " " + p
 		} else {
 			lineas = append(lineas, p)

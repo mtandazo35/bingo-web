@@ -4,7 +4,7 @@
  */
 import type { CSSProperties } from 'react'
 import { cartonDeEjemplo, CENTRO } from './figuras'
-import { colorDeTexto, colorSobreBlanco, fechaLarga } from './papel'
+import { colorDeTexto, colorSobreBlanco, fechaLarga, tamanoDelCentro } from './papel'
 import type { DatosEvento, Hoja } from './tipos'
 
 function Tabla({ numeros, datos }: { numeros: number[]; datos: DatosEvento }) {
@@ -22,7 +22,7 @@ function Tabla({ numeros, datos }: { numeros: number[]; datos: DatosEvento }) {
           className="flex min-w-0 items-center justify-center overflow-hidden border border-slate-500 text-center leading-tight font-bold"
           style={
             i === CENTRO
-              ? { background: `color-mix(in srgb, ${datos.color} 12%, white)`, fontSize: '3.6cqw' }
+              ? { background: `color-mix(in srgb, ${datos.color} 12%, white)`, fontSize: `${tamanoDelCentro(datos.centro || 'LIBRE', 11)}cqw`, lineHeight: 1.15 }
               : { background: n === 0 ? '#eef0f2' : undefined, fontSize: '11cqw' }
           }
         >
