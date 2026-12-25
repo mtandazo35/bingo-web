@@ -30,6 +30,7 @@ Lo que decidió el dueño del sistema. **Manda** sobre el contrato, las especifi
 | 2026-12-25 | Los roles se crean desde la web; administrar usuarios y roles sigue siendo solo del Administrador | Pedido del dueño; así nadie puede ampliarse sus propios permisos |
 | 2026-12-25 | Eliminar bingos y dirigir la jugada son permisos aparte de editar | Permite un rol que solo canta |
 | 2026-12-25 | Quien puede ver un bingo puede imprimir cualquiera de sus hojas: el premio se entrega contra la hoja original | Revisión de seguridad; el QR prueba que la hoja existe, no quién la compró |
+| 2026-12-25 | El orden, el ancho y las columnas ocultas se guardan en el navegador, no en la cuenta | Preferencia de cada equipo; no necesita servidor |
 
 ## Fuera de alcance por ahora
 

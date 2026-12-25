@@ -58,6 +58,7 @@ Viven en `web/src/components/` y se importan; no se copian a un módulo.
 | Buscador de lista | Con retardo; escribe en la URL |
 | Paginación | «Mostrando 1–20 de 134» |
 | Orden compacto | Selector de orden en pantallas pequeñas |
+| Tabla de datos (`TablaDeDatos`) | Columnas que se mueven (arrastrar el encabezado o Alt + flechas), se ensanchan (borde derecho o Alt + Mayús + flechas; doble clic, automático) y se ocultan (icono de la esquina). Se recuerda por tabla en el navegador; «Restablecer columnas» lo deshace. Con el dedo se mueve desde el asa. Acciones va siempre al final |
 | Lista responsive | Tabla en escritorio, tarjetas en móvil |
 | Estados de lista | Cargando, vacío, error con «Reintentar» |
 | Insignia de estado | Activo, inactivo |

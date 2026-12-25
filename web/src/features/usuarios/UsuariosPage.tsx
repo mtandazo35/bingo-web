@@ -1,34 +1,38 @@
 /** Lista de usuarios. Búsqueda, filtros, orden y página viven en la URL. */
-import { ArrowDown, ArrowUp, ArrowUpDown, Plus, Users } from 'lucide-react'
+import { Plus, Users } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { BuscadorLista } from '@/components/BuscadorLista'
 import { ErrorDeCarga } from '@/components/ErrorDeCarga'
 import { InsigniaEstado } from '@/components/InsigniaEstado'
 import { CargandoLista, ListaVacia } from '@/components/ListaEstados'
 import { PaginacionLista } from '@/components/PaginacionLista'
+import { TablaDeDatos, type Columna } from '@/components/TablaDeDatos'
 import { Button } from '@/components/ui/button'
 import { SelectNativo } from '@/components/ui/select-nativo'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatearFecha } from '@/lib/formato'
 import { enteroPositivo, leerBusqueda, leerDireccion, leerOrden, leerPagina, leerTamanoPagina, totalDePaginas } from '@/lib/listas'
-import { ariaSort } from '@/lib/tabla'
 import { useTituloDeDocumento } from '@/lib/useTituloDeDocumento'
-import { cn } from '@/lib/utils'
 import { AccionesDeUsuario } from './AccionesDeUsuario'
 import { ESTADOS, ORDENES, type FiltrosUsuarios } from './api'
 import { useRoles, useUsuarios } from './hooks'
+import type { Usuario } from './tipos'
 
-const COLUMNAS: readonly { titulo: string; orden?: FiltrosUsuarios['orden'] }[] = [
-  { titulo: 'Nombre', orden: 'nombre' },
-  { titulo: 'Correo', orden: 'correo' },
-  { titulo: 'Rol', orden: 'rol' },
-  { titulo: 'Estado' },
-  { titulo: 'Creado', orden: 'creado_en' },
-  { titulo: 'Acciones' },
+const nombreDe = (u: Usuario) => `${u.nombre} ${u.apellido}`
+const COLUMNAS: readonly Columna<Usuario>[] = [
+  {
+    id: 'nombre', titulo: 'Nombre', orden: 'nombre', completo: nombreDe, clase: 'max-w-48 sm:max-w-64',
+    celda: (u) => <Link to={`/usuarios/${u.id}`} className="font-medium text-primary underline-offset-4 hover:underline">{nombreDe(u)}</Link>,
+  },
+  { id: 'correo', titulo: 'Correo', orden: 'correo', celda: (u) => u.correo, completo: (u) => u.correo },
+  { id: 'rol', titulo: 'Rol', orden: 'rol', celda: (u) => u.rol_nombre || '—', completo: (u) => u.rol_nombre },
+  { id: 'estado', titulo: 'Estado', celda: (u) => <InsigniaEstado activo={u.activo} /> },
+  { id: 'creado', titulo: 'Creado', orden: 'creado_en', celda: (u) => formatearFecha(u.creado_en) },
+  {
+    // En el teléfono los iconos quedarían fuera de la vista: las acciones están en la ficha.
+    id: 'acciones', titulo: 'Acciones', fija: true, clase: 'max-sm:hidden',
+    celda: (u) => <div className="flex justify-center"><AccionesDeUsuario usuario={u} compactas /></div>,
+  },
 ]
-const CLASE_TITULO = 'text-center text-[11px] tracking-wide text-muted-foreground uppercase'
-/** En el teléfono los iconos quedarían fuera de la vista: las acciones están en la ficha. */
-const SOLO_ANCHA = 'max-sm:hidden'
 
 export function UsuariosPage() {
   useTituloDeDocumento('Usuarios')
@@ -92,50 +96,10 @@ export function UsuariosPage() {
         </ListaVacia>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {COLUMNAS.map(({ titulo, orden }) => {
-                    if (orden === undefined) return <TableHead key={titulo} className={cn(CLASE_TITULO, titulo === 'Acciones' && SOLO_ANCHA)}>{titulo}</TableHead>
-                    const sentido = filtros.orden === orden && filtros.dir
-                    const Icono = sentido === false ? ArrowUpDown : sentido === 'asc' ? ArrowUp : ArrowDown
-                    return (
-                      <TableHead key={titulo} aria-sort={ariaSort(sentido)} className={CLASE_TITULO}>
-                        <button
-                          type="button"
-                          className="relative rounded-sm uppercase outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-                          onClick={() => cambiar({ orden, dir: sentido === 'asc' ? 'desc' : 'asc' })}
-                        >
-                          {titulo}
-                          <Icono aria-hidden="true" className="absolute top-1/2 left-full ml-1 size-3 -translate-y-1/2" />
-                        </button>
-                      </TableHead>
-                    )
-                  })}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {datos.items.map((u) => {
-                  const nombre = `${u.nombre} ${u.apellido}`
-                  return (
-                    <TableRow key={u.id} className="text-center whitespace-nowrap">
-                      <TableCell className="max-w-48 py-1.5 sm:max-w-64">
-                        <Link to={`/usuarios/${u.id}`} title={nombre} className="block truncate font-medium text-primary underline-offset-4 hover:underline">{nombre}</Link>
-                      </TableCell>
-                      <TableCell className="max-w-64 truncate py-1.5" title={u.correo}>{u.correo}</TableCell>
-                      <TableCell className="py-1.5 whitespace-nowrap">{u.rol_nombre || '—'}</TableCell>
-                      <TableCell className="py-1.5 whitespace-nowrap"><InsigniaEstado activo={u.activo} /></TableCell>
-                      <TableCell className="py-1.5 whitespace-nowrap">{formatearFecha(u.creado_en)}</TableCell>
-                      <TableCell className={cn('w-px py-1', SOLO_ANCHA)}>
-                        <div className="flex justify-start"><AccionesDeUsuario usuario={u} compactas /></div>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
+          <TablaDeDatos
+            nombre="usuarios" columnas={COLUMNAS} filas={datos.items}
+            orden={{ por: filtros.orden, dir: filtros.dir, alOrdenar: (orden, dir) => cambiar({ orden, dir }) }}
+          />
           <PaginacionLista
             sustantivo={{ singular: 'usuario', plural: 'usuarios' }}
             pagina={filtros.pagina}

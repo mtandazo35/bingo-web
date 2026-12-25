@@ -10,11 +10,11 @@ import { BuscadorLista } from '@/components/BuscadorLista'
 import { ErrorDeCarga } from '@/components/ErrorDeCarga'
 import { CargandoLista, ListaVacia } from '@/components/ListaEstados'
 import { PaginacionLista, type Sustantivo } from '@/components/PaginacionLista'
+import { TablaDeDatos, type Columna } from '@/components/TablaDeDatos'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SelectNativo } from '@/components/ui/select-nativo'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { leerBusqueda, leerPagina, leerTamanoPagina, totalDePaginas } from '@/lib/listas'
 import { PANTALLA_COMPACTA, useCoincide } from '@/lib/useCoincide'
 import { useTituloDeDocumento } from '@/lib/useTituloDeDocumento'
@@ -42,9 +42,7 @@ interface Props<T> {
   pista: string
   sustantivo: Sustantivo
   filtros: readonly FiltroPropio[]
-  columnas: readonly string[]
-  /** Las celdas de una fila, en el orden de `columnas`. */
-  celdas: (fila: T) => ReactNode[]
+  columnas: readonly Columna<T>[]
   tarjeta: (fila: T) => ReactNode
 }
 
@@ -61,7 +59,7 @@ function Campo({ etiqueta, children }: { etiqueta: string; children: (id: string
 }
 
 export function PantallaDeRegistros<T extends { id: number }>({
-  recurso, titulo, descripcion, pista, sustantivo, filtros, columnas, celdas, tarjeta,
+  recurso, titulo, descripcion, pista, sustantivo, filtros, columnas, tarjeta,
 }: Props<T>) {
   useTituloDeDocumento(titulo)
   const compacta = useCoincide(PANTALLA_COMPACTA)
@@ -158,22 +156,7 @@ export function PantallaDeRegistros<T extends { id: number }>({
               {datos.items.map((fila) => <li key={fila.id} className="px-4 py-3 text-sm">{tarjeta(fila)}</li>)}
             </ul>
           ) : (
-            <div className="overflow-x-auto rounded-xl border bg-card">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    {columnas.map((c) => <TableHead key={c} className="text-center text-[11px] tracking-wide text-muted-foreground uppercase">{c}</TableHead>)}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {datos.items.map((fila) => (
-                    <TableRow key={fila.id} className="text-center">
-                      {celdas(fila).map((celda, i) => <TableCell key={columnas[i]} className="max-w-64 truncate py-1.5 whitespace-nowrap">{celda}</TableCell>)}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <TablaDeDatos nombre={recurso} columnas={columnas} filas={datos.items} />
           )}
           <PaginacionLista
             sustantivo={sustantivo}

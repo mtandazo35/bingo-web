@@ -19,6 +19,11 @@
 
 ## Diario
 
+### 2026-12-25 — Columnas movibles en las tablas
+
+- Verificado: suite web en verde; en el navegador, con ratón y teclado, mover, ensanchar, ocultar, recordar y restablecer
+  en bingos, usuarios, auditoría y accesos; capturas en escritorio, teléfono y oscuro.
+
 ### 2026-12-25 — Revisión de seguridad (N3)
 
 - Hecha con Codex en solo lectura sobre cuentas, juego, web y despliegue, y otra vez sobre las correcciones. Gemini no pudo

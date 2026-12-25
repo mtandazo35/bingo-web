@@ -6,8 +6,8 @@ import { BuscadorLista } from '@/components/BuscadorLista'
 import { ErrorDeCarga } from '@/components/ErrorDeCarga'
 import { CargandoLista, ListaVacia } from '@/components/ListaEstados'
 import { PaginacionLista } from '@/components/PaginacionLista'
+import { TablaDeDatos, type Columna } from '@/components/TablaDeDatos'
 import { Button } from '@/components/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { tienePermiso, useAuth } from '@/features/auth/contract'
 import { useTituloDeDocumento } from '@/lib/useTituloDeDocumento'
 import { EliminarBingoDialog } from './EliminarBingoDialog'
@@ -48,6 +48,39 @@ export function EventosPage() {
     setUrl(p)
   }
 
+  const columnas: Columna<Evento>[] = [
+    {
+      id: 'titulo', titulo: 'Título', completo: (e) => e.titulo, clase: 'max-w-48 sm:max-w-72',
+      celda: (e) => <Link to={`/eventos/${e.id}`} className="font-medium text-primary underline-offset-4 hover:underline">{e.titulo}</Link>,
+    },
+    { id: 'fecha', titulo: 'Fecha', celda: fechaCorta },
+    { id: 'lugar', titulo: 'Lugar', celda: (e) => e.lugar || '—', completo: (e) => e.lugar, clase: 'max-w-56' },
+    { id: 'valor', titulo: 'Valor', celda: (e) => e.valor || '—', completo: (e) => e.valor },
+    { id: 'tablas', titulo: 'Tablas', celda: (e) => e.tablas_por_hoja },
+    { id: 'hojas', titulo: 'Hojas', celda: (e) => e.hojas.toLocaleString('es'), clase: 'tabular-nums' },
+  ]
+  if (gestiona || elimina) {
+    columnas.push({
+      id: 'acciones', titulo: 'Acciones', fija: true,
+      celda: (e) => (
+        <div className="flex justify-center">
+          {gestiona && !e.archivado && (
+            <Button asChild variant="ghost" size="icon-sm" title="Editar" className="pointer-coarse:size-11">
+              <Link to={`/eventos/${e.id}/editar`} aria-label={`Editar: ${e.titulo}`}><Pencil aria-hidden="true" /></Link>
+            </Button>
+          )}
+          {elimina && (
+            <Button
+              variant="ghost" size="icon-sm" title="Eliminar" aria-label={`Eliminar: ${e.titulo}`}
+              className="text-destructive hover:text-destructive pointer-coarse:size-11" onClick={() => setAEliminar(e)}
+            >
+              <Trash2 aria-hidden="true" />
+            </Button>
+          )}
+        </div>
+      ),
+    })
+  }
   const datos = consulta.data
   const paginas = datos ? Math.ceil(datos.total / filtros.tamano) : 0
   const nuevo = gestiona && (
@@ -87,52 +120,7 @@ export function EventosPage() {
         )
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {['Título', 'Fecha', 'Lugar', 'Valor', 'Tablas', 'Hojas', ...(gestiona || elimina ? ['Acciones'] : [])].map((t) => (
-                    <TableHead key={t} className="text-center text-[11px] tracking-wide text-muted-foreground uppercase">{t}</TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {datos.items.map((e) => (
-                  <TableRow key={e.id} className="text-center whitespace-nowrap">
-                    <TableCell className="max-w-48 py-1.5 sm:max-w-72">
-                      <Link to={`/eventos/${e.id}`} title={e.titulo} className="block truncate font-medium text-primary underline-offset-4 hover:underline">
-                        {e.titulo}
-                      </Link>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap py-1.5">{fechaCorta(e)}</TableCell>
-                    <TableCell className="max-w-56 truncate whitespace-nowrap py-1.5" title={e.lugar}>{e.lugar || '—'}</TableCell>
-                    <TableCell className="whitespace-nowrap py-1.5">{e.valor || '—'}</TableCell>
-                    <TableCell className="whitespace-nowrap py-1.5">{e.tablas_por_hoja}</TableCell>
-                    <TableCell className="whitespace-nowrap py-1.5 tabular-nums">{e.hojas.toLocaleString('es')}</TableCell>
-                    {(gestiona || elimina) && (
-                      <TableCell className="py-1">
-                        <div className="flex justify-center">
-                          {gestiona && !e.archivado && (
-                            <Button asChild variant="ghost" size="icon-sm" title="Editar" className="pointer-coarse:size-11">
-                              <Link to={`/eventos/${e.id}/editar`} aria-label={`Editar: ${e.titulo}`}><Pencil aria-hidden="true" /></Link>
-                            </Button>
-                          )}
-                          {elimina && (
-                            <Button
-                              variant="ghost" size="icon-sm" title="Eliminar" aria-label={`Eliminar: ${e.titulo}`}
-                              className="text-destructive hover:text-destructive pointer-coarse:size-11" onClick={() => setAEliminar(e)}
-                            >
-                              <Trash2 aria-hidden="true" />
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <TablaDeDatos nombre="eventos" columnas={columnas} filas={datos.items} />
           <PaginacionLista
             sustantivo={{ singular: 'bingo', plural: 'bingos' }}
             pagina={filtros.pagina}

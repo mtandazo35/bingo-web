@@ -85,13 +85,12 @@ export function AuditoriaPage() {
           { clave: 'tipo', etiqueta: 'Objeto', todos: 'Todos', opciones: OBJETOS.map((o) => ({ valor: o.tipo, texto: o.plural })), limpia: 'accion' },
           { clave: 'accion', etiqueta: 'Acción', todos: 'Todas', opciones: acciones.map(([valor, texto]) => ({ valor, texto })) },
         ]}
-        columnas={['Fecha', 'Quién', 'Acción', 'Objeto', 'IP']}
-        celdas={(c) => [
-          formatearFecha(c.creado_en),
-          <span key="quien" title={autorDe(c)}>{autorDe(c)}</span>,
-          boton(c),
-          <Objeto key="objeto" cambio={c} />,
-          c.ip || '—',
+        columnas={[
+          { id: 'fecha', titulo: 'Fecha', celda: (c) => formatearFecha(c.creado_en) },
+          { id: 'quien', titulo: 'Quién', celda: autorDe, completo: autorDe },
+          { id: 'accion', titulo: 'Acción', celda: boton },
+          { id: 'objeto', titulo: 'Objeto', celda: (c) => <Objeto cambio={c} /> },
+          { id: 'ip', titulo: 'IP', celda: (c) => c.ip || '—' },
         ]}
         tarjeta={(c) => (
           <>

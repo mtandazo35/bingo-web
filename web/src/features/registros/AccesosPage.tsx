@@ -27,15 +27,14 @@ export function AccesosPage() {
           { valor: 'sesion_revocada', texto: 'Cerradas por el sistema' },
         ],
       }]}
-      columnas={['Fecha', 'Correo', 'Nombre', 'Resultado', 'Motivo', 'IP', 'Equipo']}
-      celdas={(a) => [
-        formatearFecha(a.creado_en),
-        <span key="correo" title={a.correo}>{a.correo || '—'}</span>,
-        a.nombre || '—',
-        <Resultado key="resultado" acceso={a} />,
-        <span key="motivo" title={motivoDe(a)}>{motivoDe(a) || '—'}</span>,
-        a.ip || '—',
-        <span key="equipo" title={a.user_agent}>{equipo(a.user_agent)}</span>,
+      columnas={[
+        { id: 'fecha', titulo: 'Fecha', celda: (a) => formatearFecha(a.creado_en) },
+        { id: 'correo', titulo: 'Correo', celda: (a) => a.correo || '—', completo: (a) => a.correo },
+        { id: 'nombre', titulo: 'Nombre', celda: (a) => a.nombre || '—', completo: (a) => a.nombre },
+        { id: 'resultado', titulo: 'Resultado', celda: (a) => <Resultado acceso={a} /> },
+        { id: 'motivo', titulo: 'Motivo', celda: (a) => motivoDe(a) || '—', completo: motivoDe },
+        { id: 'ip', titulo: 'IP', celda: (a) => a.ip || '—' },
+        { id: 'equipo', titulo: 'Equipo', celda: (a) => equipo(a.user_agent), completo: (a) => a.user_agent },
       ]}
       tarjeta={(a) => (
         <div className="space-y-1">

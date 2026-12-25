@@ -39,8 +39,9 @@ Lo que trae la plantilla antes del primer módulo. Índice general y formato: [.
 - `app/` — `modulos.tsx` (lista de módulos: ruta, permiso, sección, rutas hijas), `router.tsx`, `menu.ts`,
   `AppLayout.tsx`, `InicioPage.tsx`, `MenuDePersona.tsx`.
 - `lib/` — `api.ts` (cliente HTTP único), `errores.ts`, `listas.ts`, `formato.ts`, `tabla.ts`, `uso.ts`,
+  `columnas.ts` (orden, ocultas y anchos de una tabla, en `localStorage`),
   `tema.ts`, `queryClient.ts`.
-- `components/` — `ListaResponsive`, `BuscadorLista`, `PaginacionLista`, `EncabezadoDeFicha`, `ErrorDeCarga`,
+- `components/` — `TablaDeDatos` (tabla con columnas movibles: bingos, usuarios, auditoría y accesos), `ListaResponsive`, `BuscadorLista`, `PaginacionLista`, `EncabezadoDeFicha`, `ErrorDeCarga`,
   `RequirePermission`, `ConfirmarAccionDialog`, `ModalDeAlta`, `CamposFormulario`; shadcn en `components/ui/`.
 - `test/` — `render.tsx`, `server.ts` (MSW), `fixtures.ts`, `soporte.tsx`, `setup.ts`.
 
