@@ -1,0 +1,48 @@
+# Mapa — fundación
+
+Lo que trae la plantilla antes del primer módulo. Índice general y formato: [../mapa.md](../mapa.md).
+
+### auth (login y sesión)
+- Qué: login, logout, `/me`, sesión por cookie, límites anti fuerza bruta, administrador inicial.
+- API: `api/internal/auth/` — `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
+  Archivos: `login.go`, `service.go`, `handler.go`, `middleware.go` (`Middlewares`: lo que cada módulo usa para
+  proteger sus rutas), `ports.go`, `principal.go`, `sesion.go` (token + hash guardado), `cookie.go`,
+  `limites.go`, `intentos.go`, `ip.go` (IPv6 por /64), `carga.go` (carga controlada de bcrypt), `costes.go`
+  (tiempo uniforme), `purga.go`, `admin.go` (`CrearAdministradorInicial`).
+- Web: `web/src/features/auth/` — `LoginPage.tsx`, `RequireAuth.tsx`, `AuthProvider.tsx`, `contract.ts`,
+  `FormularioLogin.tsx`, `CuentaAtrasBloqueo.tsx`, `rutaSegura.ts` (evita redirección abierta), `espera.ts`.
+- Tablas: migraciones `0100_usuarios.sql`, `0101_sesiones_accesos.sql`.
+- Spec: `docs/modulos/usuarios.md` (apartado fijo), `docs/seguridad.md`.
+
+### authz (catálogo de roles y permisos)
+- `api/internal/authz/authz.go`: roles y permisos son código, no datos; uno nuevo se añade aquí.
+
+### auditoria
+- `api/internal/auditoria/`: `auditoria.go` (registra cambios de todos los módulos, con `objetivo_tipo`),
+  `historial.go` (`GET /api/<recurso>/{id}/historial` paginado). Migración `0002_auditoria.sql`.
+  Spec: `docs/registros.md` (apartado fijo).
+
+### Base de la API
+- `dbx/` — `dbx.go`, `tx.go` (reintento por interbloqueo), `unicidad.go` (bloqueo consultivo de transacción),
+  `limitador.go`, `listados.go` (paginación `page`/`page_size`, `docs/contrato.md` §2).
+- `httpx/` — `respuestas.go` (JSON y formato de error único), `middleware.go`.
+- `config/config.go` — toda la configuración del servidor, leída del entorno.
+- `migrate/migrate.go` + `api/migrations/embed.go` — aplica `api/migrations/*.sql` en orden.
+- `password/password.go` — bcrypt y validación de claves nuevas.
+- `testsupport/` — `db.go` (PostgreSQL desechable por prueba, ya migrada), `semillas.go`.
+- `archtest/archtest.go` — SQL siempre constante (`docs/contrato.md` §6).
+- `app/app.go` — único sitio donde se conecta un módulo (`modulos()`).
+- `api/cmd/api/` — `main.go` (servidor), `admin.go` (subcomando del administrador inicial).
+
+### Base de la web (`web/src/`)
+- `app/` — `modulos.tsx` (lista de módulos: ruta, permiso, sección, rutas hijas), `router.tsx`, `menu.ts`,
+  `AppLayout.tsx`, `InicioPage.tsx`, `MenuDePersona.tsx`.
+- `lib/` — `api.ts` (cliente HTTP único), `errores.ts`, `listas.ts`, `formato.ts`, `tabla.ts`, `uso.ts`,
+  `tema.ts`, `queryClient.ts`.
+- `components/` — `ListaResponsive`, `BuscadorLista`, `PaginacionLista`, `EncabezadoDeFicha`, `ErrorDeCarga`,
+  `RequirePermission`, `ConfirmarAccionDialog`, `ModalDeAlta`, `CamposFormulario`; shadcn en `components/ui/`.
+- `test/` — `render.tsx`, `server.ts` (MSW), `fixtures.ts`, `soporte.tsx`, `setup.ts`.
+
+### Scripts y despliegue
+- `scripts/test-api.sh` (pruebas Go), `scripts/verificar-constructor.sh <modulo>`, `docker/compose.yml`,
+  `docs/despliegue.md`.

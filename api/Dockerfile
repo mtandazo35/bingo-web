@@ -1,0 +1,15 @@
+FROM golang:1.27-alpine AS compilar
+WORKDIR /src
+# go.sum no existe hasta que se añade la primera dependencia: el comodín lo hace opcional.
+COPY go.mod go.sum* ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /salida/api ./cmd/api
+
+FROM alpine:3
+# Usuario sin privilegios: el servidor no necesita root.
+RUN adduser -D -u 10001 app
+USER app
+COPY --from=compilar /salida/api /usr/local/bin/api
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/api"]

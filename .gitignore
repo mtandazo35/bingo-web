@@ -1,0 +1,8 @@
+.env
+*.sql.gz
+*.dump
+respaldos/
+node_modules/
+dist/
+.claude/
+despliegue/secrets/

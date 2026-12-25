@@ -1,0 +1,273 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Tipografía del sistema: sin descargas de fuentes. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono",
+    monospace;
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-oro: var(--oro);
+  --color-oro-foreground: var(--oro-foreground);
+  --color-oro-suave: var(--oro-suave);
+  --color-oro-suave-foreground: var(--oro-suave-foreground);
+  --color-ok: var(--ok);
+  --color-ok-suave: var(--ok-suave);
+  --color-aviso: var(--aviso);
+  --color-aviso-suave: var(--aviso-suave);
+  --color-alerta: var(--alerta);
+  --color-alerta-suave: var(--alerta-suave);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * Paleta por defecto de la plantilla «Marino y oro» (contrastes WCAG ya validados). Cada sistema decide su color
+ * principal con el dueño (docs/interfaz.md sección 1) y, si lo cambia, vuelve a comprobar los contrastes.
+ *   - Marino: acción principal, navegación activa y enlaces.  - Oro: acento de marca (logo, sección activa,
+ *     acciones secundarias destacadas); nunca para todo, o deja de destacar.
+ *   - Verde, ámbar y rojo quedan reservados a los ESTADOS (con texto o símbolo), nunca a series de gráficos.
+ *   - Gráficos: chart-1 azul acero, chart-2 oro, chart-3 verde petróleo, validados con el validador de dataviz
+ *     (separación con daltonismo, banda de luminosidad y contraste) en claro y en oscuro.
+ * Contrastes WCAG comprobados (scratchpad contraste.mjs): texto/fondo 16:1, atenuado/fondo 7:1, blanco/marino
+ * 11,5:1, borde de campo 3,5-3,8:1, foco 6,7:1; en oscuro texto 15,5:1, atenuado 7,1:1, texto/oro 7,7:1.
+ */
+:root {
+  --background: #f5f6f8;
+  --foreground: #0f1b2d;
+  --card: #ffffff;
+  --card-foreground: #0f1b2d;
+  --popover: #ffffff;
+  --popover-foreground: #0f1b2d;
+  --primary: #1e3a5f;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1f5;
+  --secondary-foreground: #1e3a5f;
+  --muted: #eef1f5;
+  --muted-foreground: #4a5568;
+  --accent: #e6ecf4;
+  --accent-foreground: #1e3a5f;
+  --destructive: #b91c1c;
+  --border: #e2e5ea;
+  --input: #7b8496; /* borde de campo: 3,5-3,8:1 sobre fondo y tarjeta (WCAG 1.4.11) */
+  --ring: #2f5d9a;
+  --oro: #b7862e;
+  --oro-foreground: #1a1205;
+  --oro-suave: #f6eedc;
+  --oro-suave-foreground: #6b4b10;
+  /* Estados (reservados: nunca series de gráficos). Texto sobre su fondo suave 6,4-6,8:1. */
+  --ok: #166534;
+  --ok-suave: #dcfce7;
+  --aviso: #92400e;
+  --aviso-suave: #fef3c7;
+  --alerta: #991b1b;
+  --alerta-suave: #fee2e2;
+  --chart-1: #2f5d9a;
+  --chart-2: #b7862e;
+  --chart-3: #0f8a78;
+  --chart-4: #5a6b85;
+  --chart-5: #8a6d3b;
+  --radius: 0.625rem;
+  /* Menú lateral marino (ver `.menu-lateral`). Contrastes: texto 9,4:1, atenuado 6,4:1 (4,95:1 sobre el hover),
+   * blanco sobre el activo 8,9:1, barra dorada del activo 4,5:1, foco 5,9:1 (scratchpad contraste-menu.mjs). */
+  --sidebar: #1e3a5f;
+  --sidebar-foreground: #e3e9f2;
+  --sidebar-muted-foreground: #b4c3d8;
+  --sidebar-primary: #b7862e;
+  --sidebar-primary-foreground: #1a1205;
+  --sidebar-accent: #2a4b77;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2f5180;
+  --sidebar-input: #8aa0bf;
+  --sidebar-ring: #d9b46a;
+}
+
+/* Tema oscuro: lo activa la clase `dark` en <html> (ver `lib/tema.ts` y `index.html`). El oro pasa a ser la acción
+ * principal (el marino no se distingue sobre fondo oscuro). */
+.dark {
+  --background: #0b111c;
+  --foreground: #e6e9ef;
+  --card: #0f1726;
+  --card-foreground: #e6e9ef;
+  --popover: #0f1726;
+  --popover-foreground: #e6e9ef;
+  --primary: #c9a24f;
+  --primary-foreground: #1a1205;
+  --secondary: #1a2436;
+  --secondary-foreground: #e6e9ef;
+  --muted: #1a2436;
+  --muted-foreground: #9aa4b5;
+  --accent: #1e2a40;
+  --accent-foreground: #e6e9ef;
+  --destructive: #f87171; /* texto de error: 6,5:1 sobre la tarjeta (#dc2626 daba 3,7:1) */
+  --border: #1f2a3c;
+  --input: #64708a; /* borde de campo: 3,6:1 sobre la tarjeta */
+  --ring: #d9b46a;
+  --oro: #c9a24f;
+  --oro-foreground: #1a1205;
+  --oro-suave: #2e2410;
+  --oro-suave-foreground: #ecd39a;
+  --ok: #86efac;
+  --ok-suave: #14532d;
+  --aviso: #fcd34d;
+  --aviso-suave: #451a03;
+  --alerta: #fca5a5;
+  --alerta-suave: #450a0a;
+  --chart-1: #4a77b4;
+  --chart-2: #b7862e;
+  --chart-3: #119482;
+  --chart-4: #7d8ba3;
+  --chart-5: #a8894b;
+  --sidebar: #080d16;
+  --sidebar-foreground: #c4cedd;
+  --sidebar-muted-foreground: #8592a8;
+  --sidebar-primary: #c9a24f;
+  --sidebar-primary-foreground: #1a1205;
+  --sidebar-accent: #1a2740;
+  --sidebar-accent-foreground: #f2d9a2;
+  --sidebar-border: #1f2a3c;
+  --sidebar-input: #5d6a82;
+  --sidebar-ring: #d9b46a;
+}
+/*
+ * Dentro del menú lateral los tokens generales toman los del menú: así los componentes comunes que viven en él
+ * (botón «Cerrar sesión», selector de tema, separadores, botón de contraer, logo) se leen sobre el marino sin
+ * variantes propias. El logo cuadrado (`bg-primary`) queda en oro.
+ */
+.menu-lateral {
+  --background: var(--sidebar);
+  --foreground: var(--sidebar-foreground);
+  --card: var(--sidebar);
+  --card-foreground: var(--sidebar-foreground);
+  --popover: var(--sidebar);
+  --popover-foreground: var(--sidebar-foreground);
+  --primary: var(--sidebar-primary);
+  --primary-foreground: var(--sidebar-primary-foreground);
+  --secondary: var(--sidebar-accent);
+  --secondary-foreground: var(--sidebar-accent-foreground);
+  --muted: var(--sidebar-accent);
+  --muted-foreground: var(--sidebar-muted-foreground);
+  --accent: var(--sidebar-accent);
+  --accent-foreground: var(--sidebar-accent-foreground);
+  --border: var(--sidebar-border);
+  --input: var(--sidebar-input);
+  --ring: var(--sidebar-ring);
+  background-color: var(--sidebar);
+  color: var(--sidebar-foreground);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans antialiased;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground;
+    min-height: 100dvh;
+  }
+  /* Foco siempre visible para quien navega con teclado. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Respeta a quien pide menos movimiento. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Al imprimir, fondo blanco y texto negro siempre (también si la persona usa el tema oscuro): las hojas A4 y los tickets
+   que no ponen su propio fondo heredaban el gris o el negro de la aplicación. */
+@media print {
+  :root,
+  .dark {
+    --background: #ffffff;
+    --foreground: #000000;
+    --card: #ffffff;
+    --card-foreground: #000000;
+    --muted: #f3f4f6;
+    --muted-foreground: #374151;
+    --border: #d1d5db;
+  }
+
+  html,
+  body {
+    color-scheme: light;
+    background: #ffffff;
+  }
+}
+
+/* Barra de desplazamiento del menú lateral: fina (6 px), sin flechas y del color del menú. */
+.menu-lateral,
+.menu-lateral * {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--sidebar-foreground) 30%, transparent) transparent;
+}
+.menu-lateral ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.menu-lateral ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.menu-lateral ::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--sidebar-foreground) 30%, transparent);
+}
+.menu-lateral ::-webkit-scrollbar-button {
+  display: none;
+}

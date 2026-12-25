@@ -1,0 +1,34 @@
+package auth
+
+import (
+	"context"
+	"errors"
+	"net/http"
+)
+
+// ErrNoAutenticado lo devuelve Autenticar cuando la petición no trae una sesión válida (sin cookie, caducada,
+// revocada o de un usuario inactivo).
+var ErrNoAutenticado = errors.New("no autenticado")
+
+// Authenticator averigua quién hace una petición. Lo implementa el módulo de Usuarios con las sesiones de la base;
+// las pruebas de otros paquetes usan uno falso.
+//
+// Devuelve ErrNoAutenticado si no hay sesión válida; cualquier otro error es un fallo interno (el middleware
+// responde 500).
+type Authenticator interface {
+	Autenticar(r *http.Request) (*Principal, error)
+}
+
+// SessionRevoker revoca sesiones. Lo implementa el módulo de Usuarios (al desactivar a alguien, cambiarle la clave
+// o el rol).
+type SessionRevoker interface {
+	// RevocarSesionesDeUsuario revoca todas las sesiones activas del usuario, salvo exceptoSesionID (0 = ninguna).
+	RevocarSesionesDeUsuario(ctx context.Context, usuarioID, exceptoSesionID int64) error
+}
+
+// SinSesiones es el Authenticator de la fundación, antes de que exista el login: toda petición queda sin sesión
+// (401 en las rutas protegidas). El módulo de Usuarios lo sustituye por el real.
+type SinSesiones struct{}
+
+// Autenticar devuelve siempre ErrNoAutenticado.
+func (SinSesiones) Autenticar(*http.Request) (*Principal, error) { return nil, ErrNoAutenticado }

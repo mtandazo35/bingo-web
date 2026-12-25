@@ -1,0 +1,127 @@
+# Contrato de bingo-web
+
+Fuente de verdad de la API y de la base. Si un encargo o una especificación lo contradice, manda el contrato;
+si el contrato contradice `docs/decisiones.md`, mandan las decisiones.
+
+## 1. Alcance
+
+- Qué es el sistema: <…>
+- Módulos de la primera fase: <…>
+- Fuera de alcance: <…>
+
+## 2. Convenciones de la API
+
+- Prefijo `/api`. Solo JSON. Cuerpo máximo 1 MiB. Campos desconocidos se rechazan.
+- Peticiones que modifican: cabecera `X-Requested-With: bingo-web` (CSRF).
+- Sesión por cookie `bingo-web_sid` (`HttpOnly`, `Secure`, `SameSite=Lax`).
+- Fechas en ISO 8601 UTC. Dinero como cadena decimal, nunca número de coma flotante.
+- Nunca se devuelve `clave`, `token` ni un hash.
+
+### 2.1 Error único
+
+```json
+{ "error": { "codigo": "validacion", "mensaje": "Revisa los campos marcados.", "campos": { "correo": "…" } } }
+```
+
+| Situación | Estado | `codigo` |
+|---|---|---|
+| JSON roto, campo desconocido, tipo incorrecto | 400 | `solicitud_invalida` |
+| Sin sesión | 401 | `no_autenticado` |
+| Sin permiso o sin cabecera CSRF | 403 | `sin_permiso` / `csrf` |
+| No existe o id mal formado | 404 | `no_encontrado` |
+| Conflicto de negocio | 409 | código propio del módulo |
+| Datos inaceptables | 422 | `validacion` + `campos` |
+| Demasiados intentos | 429 | `demasiados_intentos` + `Retry-After` |
+| Cualquier otro | 500 | `error_interno` (el detalle solo va al log) |
+
+Orden de comprobaciones: 401/403 → id mal formado (404) → 400 → 422 → 404 → 409.
+
+### 2.2 Paginación, filtros y orden
+
+- `page` desde 1; `page_size` por defecto 20, máximo 100 (se recorta).
+- Respuesta: `{ "items": [], "page": 1, "page_size": 20, "total": 0 }`. `items` nunca es `null`.
+- Filtros y orden con lista blanca; un valor inválido da 422.
+
+### 2.3 Política de eliminar
+
+- **Desactivar y restaurar**: siempre disponibles para quien gestiona, idempotentes.
+- **Eliminar** es borrado físico y solo procede si el registro está desactivado, no es protegido y nada lo usa.
+  En uso: 409 `<modulo>_en_uso` con `uso: { "<referencia>": <conteo> }`.
+
+## 3. Roles y permisos
+
+Permisos con forma `recurso:accion`. `:gestionar` implica `:ver`.
+
+| Rol | Id | Descripción |
+|---|---|---|
+| Administrador | 1 | <…> |
+| <…> | 2 | <…> |
+
+| Permiso | Administrador | <rol 2> | <rol 3> |
+|---|---|---|---|
+| `usuarios:gestionar` | sí | no | no |
+| `<modulo>:ver` | sí | <…> | <…> |
+| `<modulo>:gestionar` | sí | <…> | <…> |
+
+## 4. Sesión y login
+
+La especificación completa y fija está en `docs/modulos/usuarios.md`; aquí va solo el resumen.
+
+- Hash de claves: bcrypt, coste 12. Tiempo de respuesta uniforme exista o no la cuenta.
+- Límite de intentos por par correo + IP, por IP y por correo global: <valores>.
+- Duración de la sesión y purga: <…>
+- Rutas públicas: login, logout y `/healthz`. Todo lo demás exige sesión.
+
+## 5. Auditoría
+
+- Se audita lo que **cambia** datos: quién, qué acción, sobre qué, IP y cuándo.
+- No se auditan lecturas, rechazos, ediciones sin cambios ni secretos.
+- Se escribe en la misma transacción que el cambio: si no se puede auditar, no se cambia nada.
+
+## 6. Base de datos
+
+- Motor y versión: PostgreSQL 18. Codificación UTF-8; horas en `timestamptz` (UTC).
+- Tablas nuevas: `snake_case` en plural y sin prefijo (`usuarios`, `sesiones`); claves `bigint GENERATED ALWAYS AS
+  IDENTITY`; unicidad sin distinguir mayúsculas con índice único sobre `lower(columna)`.
+- Aislamiento de las escrituras: `READ COMMITTED`.
+- Todo SQL es constante y parametrizado. Sin `SELECT *`.
+- Migraciones numeradas por rangos; una migración aplicada no se edita.
+
+| Módulo | Rango de migraciones |
+|---|---|
+| Fundación (paquetes compartidos, auditoría) | `0001`–`0099` |
+| Login (incluye la tabla `usuarios`, de la que dependen las sesiones) | `0100`–`0199` |
+| Usuarios | `0200`–`0299` |
+| <modulo> | `0300`–`0399` |
+
+## 7. Costuras congeladas
+
+Lo que ningún constructor edita. Un cambio aquí se pide como CAMBIO SOLICITADO.
+
+- Backend: `app`, `cmd`, `auth`, `authz`, `httpx`, `dbx`, `auditoria`, `password`, `config`, `migrate`,
+  `archtest`, `testsupport`.
+- Frontend: `src/app`, `src/components`, `src/lib`, `src/test`, configuración (`package.json`, lockfile,
+  ESLint, Vite, TypeScript).
+- Raíz: `docker/`, `scripts/`, `docs/`.
+
+Firmas que entrega cada módulo:
+
+```go
+func NewService(db *sql.DB) *Service
+func (s *Service) ConLogger(l *slog.Logger) *Service
+func NewHandler(svc *Service) *Handler
+func (h *Handler) Register(mux *http.ServeMux, mw auth.Middlewares)
+```
+
+```ts
+export const <modulo>Routes: RouteObject[]
+```
+
+## 8 en adelante. Una sección por módulo
+
+### 8. <Módulo>
+
+- Rutas: <método y ruta, permiso, respuesta>
+- Reglas de negocio: <…>
+- Códigos de error propios: <…>
+- Tablas: <…>
