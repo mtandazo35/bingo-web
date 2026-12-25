@@ -369,7 +369,7 @@ describe('AppLayout — menú de la persona', () => {
     await user.keyboard('{Enter}')
 
     expect(await opcionSalir()).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Cerrar sesión' })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Mi perfil' })).toHaveFocus())
     await user.keyboard('{Escape}')
     await waitFor(() => {
       expect(screen.queryByRole('menu')).not.toBeInTheDocument()

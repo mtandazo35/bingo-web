@@ -41,18 +41,18 @@ func (e *ErrClave) Error() string { return e.Mensaje }
 // ValidarNueva decide si una clave nueva es aceptable.
 func ValidarNueva(raw, correo string) error {
 	if utf8.RuneCountInString(raw) < MinRunas {
-		return &ErrClave{"La clave debe tener al menos 10 caracteres."}
+		return &ErrClave{"La contraseña debe tener al menos 10 caracteres."}
 	}
 	if len(raw) > MaxBytes {
-		return &ErrClave{"La clave es demasiado larga (máximo 72 bytes)."}
+		return &ErrClave{"La contraseña es demasiado larga (máximo 72 bytes)."}
 	}
 	for _, r := range raw {
 		if r < 0x20 || r == 0x7f {
-			return &ErrClave{"La clave no puede contener caracteres de control."}
+			return &ErrClave{"La contraseña no puede contener caracteres de control."}
 		}
 	}
 	if strings.EqualFold(strings.TrimSpace(raw), strings.TrimSpace(correo)) {
-		return &ErrClave{"La clave no puede ser igual al correo."}
+		return &ErrClave{"La contraseña no puede ser igual al correo."}
 	}
 	return nil
 }

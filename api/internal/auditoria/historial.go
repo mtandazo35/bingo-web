@@ -14,18 +14,22 @@ import (
 const sqlContarHistorial = `SELECT count(*) FROM auditoria
 	WHERE objetivo_tipo = $1 AND objetivo_id = $2`
 
-const sqlLeerHistorial = `SELECT id, actor_id, accion, detalle, ip, creado_en
-	FROM auditoria WHERE objetivo_tipo = $1 AND objetivo_id = $2
-	ORDER BY creado_en DESC, id DESC LIMIT $3 OFFSET $4`
+const sqlLeerHistorial = `SELECT a.id, a.actor_id, coalesce(u.nombre || ' ' || u.apellido, ''), a.accion, a.detalle,
+	a.ip, a.creado_en
+	FROM auditoria a LEFT JOIN usuarios u ON u.id = a.actor_id
+	WHERE a.objetivo_tipo = $1 AND a.objetivo_id = $2
+	ORDER BY a.creado_en DESC, a.id DESC LIMIT $3 OFFSET $4`
 
 // Registro es una fila del historial de un objetivo.
 type Registro struct {
-	ID       int64           `json:"id"`
-	ActorID  *int64          `json:"actor_id"`
-	Accion   string          `json:"accion"`
-	Detalle  json.RawMessage `json:"detalle"`
-	IP       string          `json:"ip"`
-	CreadoEn string          `json:"creado_en"`
+	ID      int64  `json:"id"`
+	ActorID *int64 `json:"actor_id"`
+	// ActorNombre es el nombre actual de quien hizo el cambio; vacío si fue el sistema.
+	ActorNombre string          `json:"actor_nombre"`
+	Accion      string          `json:"accion"`
+	Detalle     json.RawMessage `json:"detalle"`
+	IP          string          `json:"ip"`
+	CreadoEn    string          `json:"creado_en"`
 }
 
 // PaginaHistorial es una página del historial con la forma del contrato.
@@ -59,7 +63,7 @@ func Historial(
 		var actor sql.NullInt64
 		var detalle sql.NullString
 		var creado time.Time
-		if err := rows.Scan(&registro.ID, &actor, &registro.Accion,
+		if err := rows.Scan(&registro.ID, &actor, &registro.ActorNombre, &registro.Accion,
 			&detalle, &registro.IP, &creado); err != nil {
 			return nil, err
 		}

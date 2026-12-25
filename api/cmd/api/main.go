@@ -17,6 +17,7 @@ import (
 	"bingo-web.local/api/internal/auth"
 	"bingo-web.local/api/internal/config"
 	"bingo-web.local/api/internal/migrate"
+	"bingo-web.local/api/internal/usuarios"
 	"bingo-web.local/api/migrations"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
@@ -59,9 +60,11 @@ func ejecutar() error {
 	sesiones := auth.NewService(db, cfg).ConLogger(log)
 	sesiones.IniciarPurga(ctx, intervaloPurga)
 	rutasLogin := auth.NewHandler(sesiones, cfg).ConLogger(log)
+	// Usuarios se conecta aquí y no en app.modulos porque cierra sesiones con el mismo servicio del login.
+	rutasUsuarios := usuarios.NewHandler(usuarios.NewService(db, sesiones), cfg, log)
 	servidor := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           app.Nueva(db, cfg, log, sesiones, rutasLogin).Handler,
+		Handler:           app.Nueva(db, cfg, log, sesiones, rutasLogin, rutasUsuarios).Handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,

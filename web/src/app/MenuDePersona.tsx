@@ -1,5 +1,5 @@
 /**
- * La persona de la barra superior: círculo con iniciales, nombre y rol, que abre un menú con sus datos y el botón
+ * La persona de la barra superior: círculo con iniciales, nombre y rol, que abre un menú con sus datos, «Mi perfil» y
  * «Cerrar sesión». Cerrar la sesión llama a `logout` del proveedor; al quedar la sesión en `anonimo`,
  * `RequireAuth` lleva a `/login` (sin guardar la ruta de origen: el cierre es voluntario).
  *
@@ -7,7 +7,8 @@
  * sitio en la barra, y el menú los repite con el correo. El botón mide 44 px.
  */
 import { useRef } from 'react'
-import { ChevronDown, LogOut } from 'lucide-react'
+import { ChevronDown, LogOut, UserRound } from 'lucide-react'
+import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -85,6 +86,9 @@ export function MenuDePersona({ usuario }: { usuario: Me }) {
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild className="min-h-11 px-2">
+          <Link to="/perfil"><UserRound aria-hidden="true" />Mi perfil</Link>
+        </DropdownMenuItem>
         <DropdownMenuItem className="min-h-11 px-2" onSelect={() => void cerrarSesion()}>
           <LogOut aria-hidden="true" />
           Cerrar sesión

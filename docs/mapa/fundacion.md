@@ -46,3 +46,14 @@ Lo que trae la plantilla antes del primer módulo. Índice general y formato: [.
 ### Scripts y despliegue
 - `scripts/test-api.sh` (pruebas Go), `scripts/verificar-constructor.sh <modulo>`, `docker/compose.yml`,
   `docs/despliegue.md`.
+
+### usuarios (en pantalla, «Usuarios» y «Mi perfil»)
+- Qué: alta, edición, rol, desactivar y restaurar, clave fijada por el administrador, historial, roles y perfil propio.
+- API: `api/internal/usuarios/` — `/api/usuarios`, `/api/roles`, `/api/perfil`. Se conecta en `api/cmd/api/main.go` (no
+  en `app.modulos`) porque cierra sesiones con el mismo `auth.Service` del login.
+- Web: `web/src/features/usuarios/` — `UsuariosPage`, `UsuarioPage` (ficha; edición en modal), `UsuarioFormulario`,
+  `AccionesDeUsuario`, `FijarClaveDialog`, `Historial`, `RolesPage`, `PerfilPage` (ruta `/perfil`, en `app/router.tsx`).
+- Tablas: `usuarios`, `sesiones` y `auditoria`; sin migraciones propias.
+- Para cambiar… los textos del historial → `Historial.tsx`; los de los permisos → `RolesPage.tsx`; los límites →
+  `service.go` (constantes) y `validacion.go`.
+- Hecho: módulo completo → `api/internal/usuarios`, `web/src/features/usuarios` · 2026-12-25

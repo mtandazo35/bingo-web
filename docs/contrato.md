@@ -6,7 +6,7 @@ si el contrato contradice `docs/decisiones.md`, mandan las decisiones.
 ## 1. Alcance
 
 - Qué es el sistema: preparación de bingos, de la hoja diseñada al PDF para imprimir.
-- Módulos de la primera fase: login, bingos.
+- Módulos de la primera fase: login, usuarios, bingos.
 - Fuera de alcance: venta y juego en línea por dinero.
 
 ## 2. Convenciones de la API
@@ -136,3 +136,10 @@ Permisos: leer y descargar `eventos:ver`; lo demás `eventos:gestionar`. Los dos
 - Una figura es una máscara de 25 caracteres 0/1 por filas; el centro (posición 12) siempre es libre; mínimo 4 casillas.
 - Límites: 2000 hojas por pedido y por PDF, 10000 por evento.
 - Errores propios (409): `evento_con_hojas`, `evento_archivado`, `evento_activo`, `figura_insuficiente`.
+
+### 9. Usuarios (`/api/usuarios`, `/api/roles`, `/api/perfil`)
+
+Rutas, reglas y códigos de error: `docs/modulos/usuarios.md` secciones 5 y 6, tal cual. Lo ajustable quedó así:
+
+- Teléfono opcional y no único (7 a 10 dígitos); dirección opcional. No existe `telefono_duplicado`.
+- Cada evento del historial trae también `actor_nombre` (vacío si lo hizo el sistema).
