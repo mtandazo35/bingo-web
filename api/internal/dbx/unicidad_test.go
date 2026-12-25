@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"bingo-web.local/api/internal/testsupport"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func TestUnicidad_SerializaYConfirmaAntesDeLiberar(t *testing.T) {

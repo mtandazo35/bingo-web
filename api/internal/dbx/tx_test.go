@@ -9,8 +9,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"bingo-web.local/api/internal/testsupport"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func TestErroresPostgres_Clasificacion(t *testing.T) {

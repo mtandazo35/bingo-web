@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Instala o vuelve a levantar Bingo web con Docker. Se puede repetir: no pisa .env ni los datos.
+#
+#   bash despliegue/instalar.sh                                  detrás de un proxy con HTTPS
+#   WEB_BIND=0.0.0.0 COOKIE_SECURE=false bash despliegue/instalar.sh   prueba por HTTP en red interna
+#
+# Variables (solo la primera vez, quedan en .env): WEB_BIND, WEB_PORT, COOKIE_SECURE, ADMIN_CORREO.
+set -Eeuo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+docker compose version >/dev/null 2>&1 || { echo "Falta Docker con el complemento compose." >&2; exit 1; }
+
+if [[ ! -f .env ]]; then
+    clave="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+    ( umask 077
+      printf 'DB_CLAVE=%s\nWEB_BIND=%s\nWEB_PORT=%s\nCOOKIE_SECURE=%s\n' \
+          "$clave" "${WEB_BIND:-127.0.0.1}" "${WEB_PORT:-8080}" "${COOKIE_SECURE:-true}" > .env )
+    echo "Creado despliegue/.env"
+fi
+
+docker compose up -d --build --wait
+
+admins="$(docker compose exec -T db psql -U bingo -d bingo -tAc 'SELECT count(*) FROM usuarios')"
+if [[ "$admins" == "0" ]]; then
+    docker compose exec -T api api admin-inicial --correo "${ADMIN_CORREO:-admin@bingo.local}"
+fi
+echo "Listo: http://$(docker compose port web 80)"

@@ -1,6 +1,6 @@
 # bingo-web — reglas del repo para Claude
 
-<Una frase: qué es el sistema y para quién.>
+Sistema web para preparar bingos: diseñar la hoja, generar cartones sin repetidos y descargarlos en PDF.
 
 ## Leer antes de trabajar
 
@@ -34,7 +34,7 @@ Los constructores (Codex, Antigravity) siguen `AGENTS.md`.
   registros que toquen su tarea.
 - **Pila fija** (`PILA.md`). Ninguna dependencia nueva ni librería sustituida sin autorización.
 - **Nunca se construye sobre `main`**: rama `orq/<tema>`. El merge a `main` se propone y espera aprobación.
-- **Todo en local.** Nada se despliega ni se toca en un servidor sin orden expresa (`docs/despliegue.md`).
+- **Todo corre en Docker** (`despliegue/`). Nada se despliega ni se toca en un servidor sin orden expresa (`docs/despliegue.md`).
 - **Entregar por apartados** y parar hasta la aprobación.
 - **Modelos según el uso**, nunca el más potente; esfuerzo máximo `medium`. Mirar la cuota antes de lanzar.
 - **Máximo 2 rondas de corrección** por tarea; después se para y se reporta.

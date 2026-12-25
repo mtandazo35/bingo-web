@@ -1,32 +1,26 @@
 # Decisiones de bingo-web
 
 Lo que decidió el dueño del sistema. **Manda** sobre el contrato, las especificaciones y la guía.
-Una decisión no se reabre: si hay motivo para cambiarla, se pregunta.
 
 ## Decisiones vigentes
 
 | N.º | Fecha | Decisión | Motivo | Afecta a |
 |---|---|---|---|---|
-| 1 | <AAAA-MM-DD> | Pila: Go + React (ver `PILA.md`) | <…> | Todo |
-| 2 | <AAAA-MM-DD> | Se construye y se prueba en local; nada a producción sin orden expresa | <…> | Todo |
-| 3 | <AAAA-MM-DD> | <…> | <…> | <…> |
+| 1 | 2026-12-24 | Se rehace el programa antiguo en web, desde cero y mejorado | El original es de escritorio, sin código fuente y depende de Excel | Todo |
+| 2 | 2026-12-24 | Todo corre en Docker | Orden del dueño | `despliegue/` |
 
-## Fuera de alcance
+## Criterios tomados al construir (el dueño puede cambiarlos)
+
+| Fecha | Criterio | Motivo |
+|---|---|---|
+| 2026-12-24 | Dos cartones con los mismos números por columna, aunque en otro orden, cuentan como repetidos | Con tabla llena ganarían a la vez |
+| 2026-12-24 | Con hojas generadas no se cambian tablas, figuras ni número inicial | Ya están impresas; se duplica el bingo |
+| 2026-12-24 | Un bingo se archiva antes de poder eliminarse | Evita perder hojas vendidas por un clic |
+| 2026-12-24 | PDF A4 hecho en el servidor sin librería externa | Sin dependencias nuevas |
+| 2026-12-24 | El Operador gestiona bingos; solo el Administrador gestionará usuarios | Mínimo privilegio |
+
+## Fuera de alcance por ahora
 
 | Fecha | Qué no se hace | Motivo |
 |---|---|---|
-| <AAAA-MM-DD> | <…> | <…> |
-
-## No autorizado
-
-Lo que se propuso y el dueño no aprobó (para no volver a ofrecerlo).
-
-| Fecha | Propuesta | Respuesta |
-|---|---|---|
-| <AAAA-MM-DD> | <…> | <…> |
-
-## Pendiente de respuesta
-
-| Fecha | Pregunta | Recomendación mientras tanto |
-|---|---|---|
-| <AAAA-MM-DD> | <…> | <…> |
+| 2026-12-24 | Venta y juego en línea por dinero | Requiere revisar antes la normativa de juegos de azar |

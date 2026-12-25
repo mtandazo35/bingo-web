@@ -11,6 +11,7 @@ import (
 
 	"bingo-web.local/api/internal/auth"
 	"bingo-web.local/api/internal/config"
+	"bingo-web.local/api/internal/eventos"
 	"bingo-web.local/api/internal/httpx"
 )
 
@@ -42,7 +43,7 @@ func Nueva(db *sql.DB, cfg config.Config, log *slog.Logger, aut auth.Authenticat
 		}
 		httpx.JSON(w, http.StatusOK, map[string]string{"estado": "ok"})
 	})
-	for _, modulo := range modulos() {
+	for _, modulo := range modulos(db, cfg, log) {
 		modulo.Register(mux, mw)
 	}
 	for _, modulo := range extras {
@@ -57,7 +58,9 @@ func Nueva(db *sql.DB, cfg config.Config, log *slog.Logger, aut auth.Authenticat
 	)}
 }
 
-func modulos() []Modulo {
-	// Una línea por módulo, p. ej. usuarios.NewHandler(...).
-	return []Modulo{}
+func modulos(db *sql.DB, cfg config.Config, log *slog.Logger) []Modulo {
+	// Una línea por módulo.
+	return []Modulo{
+		eventos.NewHandler(eventos.NewService(db), cfg, log),
+	}
 }

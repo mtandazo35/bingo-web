@@ -17,14 +17,14 @@ func TestAdministradorTieneTodosLosPermisos(t *testing.T) {
 	}
 }
 
-func TestOperadorNoTienePermisosDeGestion(t *testing.T) {
+func TestOperadorSoloGestionaEventos(t *testing.T) {
 	for _, permiso := range []Permiso{PermUsuariosGestionar, PermAuditoriaVer} {
 		if RolOperador.Tiene(permiso) {
 			t.Errorf("Operador tiene %q", permiso)
 		}
 	}
-	if permisos := RolOperador.Permisos(); permisos == nil || len(permisos) != 0 {
-		t.Fatalf("Permisos() = %#v; se esperaba [] no nil", permisos)
+	if permisos := RolOperador.Permisos(); !reflect.DeepEqual(permisos, []Permiso{PermEventosGestionar, PermEventosVer}) {
+		t.Fatalf("Permisos() = %#v; se esperaban solo los de eventos", permisos)
 	}
 }
 

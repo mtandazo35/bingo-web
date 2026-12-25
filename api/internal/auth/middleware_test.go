@@ -128,12 +128,12 @@ func TestPrincipalMe(t *testing.T) {
 	if m.ID != 7 || m.Rol != 1 || m.RolNombre != "Administrador" || m.Correo != "ana@ejemplo.test" {
 		t.Errorf("Me mal formado: %+v", m)
 	}
-	esperados := []string{"auditoria:ver", "usuarios:gestionar"}
+	esperados := []string{"auditoria:ver", "eventos:gestionar", "eventos:ver", "usuarios:gestionar"}
 	if !reflect.DeepEqual(m.Permisos, esperados) {
 		t.Errorf("permisos inesperados: %v", m.Permisos)
 	}
 	// Para un rol sin permisos el JSON debe ser [] y no null.
-	b, err := json.Marshal(Principal{Rol: authz.RolOperador}.Me())
+	b, err := json.Marshal(Principal{Rol: authz.Rol(999)}.Me())
 	if err != nil || !strings.Contains(string(b), `"permisos":[]`) {
 		t.Errorf("Permisos debe serializarse como []: %s (%v)", b, err)
 	}

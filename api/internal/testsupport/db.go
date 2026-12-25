@@ -19,11 +19,11 @@ import (
 	"testing"
 	"time"
 
+	"bingo-web.local/api/internal/migrate"
+	"bingo-web.local/api/migrations"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib"
-	"bingo-web.local/api/internal/migrate"
-	"bingo-web.local/api/migrations"
 )
 
 // clavePlantilla serializa la creación de la plantilla entre procesos.

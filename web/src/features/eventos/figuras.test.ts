@@ -1,0 +1,41 @@
+import { alternarCasilla, ajustarFiguras, cartonDeEjemplo, CENTRO, FIGURAS, MIN_CASILLAS, nombreDeFigura, TABLA_LLENA } from './figuras'
+import { colorDeTexto, colorSobreBlanco, fechaLarga } from './papel'
+
+it('todas las figuras de la lista son válidas para la API', () => {
+  for (const { nombre, mascara } of FIGURAS) {
+    expect(mascara, nombre).toMatch(/^[01]{25}$/)
+    expect(mascara[CENTRO], nombre).toBe('0')
+    expect(mascara.split('1').length - 1, nombre).toBeGreaterThanOrEqual(MIN_CASILLAS)
+  }
+  expect(new Set(FIGURAS.map((f) => f.mascara)).size).toBe(FIGURAS.length)
+})
+
+it('los números de ejemplo respetan la figura, el rango de la columna y no se repiten', () => {
+  for (let tabla = 0; tabla < 6; tabla++) {
+    const c = cartonDeEjemplo(TABLA_LLENA, tabla)
+    const usados = c.filter((n) => n > 0)
+    expect(new Set(usados).size).toBe(24)
+    c.forEach((n, i) => {
+      if (i === CENTRO) expect(n).toBe(0)
+      else expect(Math.floor((n - 1) / 15)).toBe(i % 5)
+    })
+  }
+})
+
+it('alterna casillas sin tocar el centro y ajusta la cantidad de tablas', () => {
+  expect(alternarCasilla(TABLA_LLENA, CENTRO)).toBe(TABLA_LLENA)
+  const cambiada = alternarCasilla(TABLA_LLENA, 0)
+  expect(cambiada[0]).toBe('0')
+  expect(nombreDeFigura(cambiada)).toBe('Personalizada')
+  expect(ajustarFiguras([cambiada], 2)).toEqual([cambiada, TABLA_LLENA])
+  expect(ajustarFiguras([cambiada, TABLA_LLENA], 1)).toEqual([cambiada])
+})
+
+it('la fecha no se corre de día y el texto contrasta con el color', () => {
+  expect(fechaLarga('2027-01-02')).toBe('sábado, 2 de enero de 2027')
+  expect(fechaLarga('')).toBe('')
+  expect(colorDeTexto('#1e3a5f')).toBe('#ffffff')
+  expect(colorDeTexto('#ffe600')).toBe('#121721')
+  expect(colorSobreBlanco('#ffe600')).toBe('#121721')
+  expect(colorSobreBlanco('#1e3a5f')).toBe('#1e3a5f')
+})

@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"golang.org/x/crypto/bcrypt"
 	"bingo-web.local/api/internal/authz"
 	"bingo-web.local/api/internal/password"
+	"golang.org/x/crypto/bcrypt"
 )
 
 // UsuarioSemilla describe un usuario a insertar. Los campos vacíos reciben valores inventados y únicos.

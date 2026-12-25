@@ -5,9 +5,9 @@ si el contrato contradice `docs/decisiones.md`, mandan las decisiones.
 
 ## 1. Alcance
 
-- Qué es el sistema: <…>
-- Módulos de la primera fase: <…>
-- Fuera de alcance: <…>
+- Qué es el sistema: preparación de bingos, de la hoja diseñada al PDF para imprimir.
+- Módulos de la primera fase: login, bingos.
+- Fuera de alcance: venta y juego en línea por dinero.
 
 ## 2. Convenciones de la API
 
@@ -92,7 +92,7 @@ La especificación completa y fija está en `docs/modulos/usuarios.md`; aquí va
 | Fundación (paquetes compartidos, auditoría) | `0001`–`0099` |
 | Login (incluye la tabla `usuarios`, de la que dependen las sesiones) | `0100`–`0199` |
 | Usuarios | `0200`–`0299` |
-| <modulo> | `0300`–`0399` |
+| Bingos (`eventos`, `hojas`, `cartones`) | `0300`–`0399` |
 
 ## 7. Costuras congeladas
 
@@ -119,9 +119,20 @@ export const <modulo>Routes: RouteObject[]
 
 ## 8 en adelante. Una sección por módulo
 
-### 8. <Módulo>
+### 8. Bingos (`/api/eventos`)
 
-- Rutas: <método y ruta, permiso, respuesta>
-- Reglas de negocio: <…>
-- Códigos de error propios: <…>
-- Tablas: <…>
+Permisos: leer y descargar `eventos:ver`; lo demás `eventos:gestionar`. Los dos roles tienen ambos.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /api/eventos?q&archivados&page&page_size` | Lista |
+| `POST /api/eventos` · `GET/PUT/DELETE /api/eventos/{id}` | Alta, detalle, edición y borrado (solo archivado) |
+| `POST /api/eventos/{id}/duplicar` · `/archivar` · `/restaurar` | Copia sin hojas ni fecha; archivo |
+| `PUT` (`{"imagen": base64}`) · `DELETE` · `GET /api/eventos/{id}/logo` | Logo (se guarda siempre como JPEG) |
+| `POST /api/eventos/{id}/hojas` (`{"cantidad": n}`) | Genera hojas a continuación de la última |
+| `GET /api/eventos/{id}/hojas/{numero}` | Una hoja con su código y sus cartones |
+| `GET /api/eventos/{id}/pdf?desde&hasta` · `/muestra` | PDF de hojas reales · hoja de prueba que no se guarda |
+
+- Una figura es una máscara de 25 caracteres 0/1 por filas; el centro (posición 12) siempre es libre; mínimo 4 casillas.
+- Límites: 2000 hojas por pedido y por PDF, 10000 por evento.
+- Errores propios (409): `evento_con_hojas`, `evento_archivado`, `evento_activo`, `figura_insuficiente`.

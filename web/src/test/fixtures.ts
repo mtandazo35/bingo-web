@@ -5,13 +5,13 @@ import type { Me } from '@/features/auth/contract'
  * ordenados por texto). Cuando un sistema añade roles o permisos, los añade aquí y en `fixtures.test.ts`.
  *
  *  - Administrador: todos los permisos.
- *  - Operador (rol de ejemplo de la plantilla): ninguno de gestión; solo su sesión.
+ *  - Operador: prepara los bingos y sus hojas; no gestiona usuarios.
  *
  * Datos inventados (dominio `.test`).
  */
-export const PERMISOS_ADMINISTRADOR = ['auditoria:ver', 'usuarios:gestionar'] as const
+export const PERMISOS_ADMINISTRADOR = ['auditoria:ver', 'eventos:gestionar', 'eventos:ver', 'usuarios:gestionar'] as const
 
-export const PERMISOS_OPERADOR = [] as const
+export const PERMISOS_OPERADOR = ['eventos:gestionar', 'eventos:ver'] as const
 
 /** Crea un `Me` válido; lo que se pase sustituye a los valores del Administrador de prueba. */
 export function crearMe(parcial: Partial<Me> = {}): Me {

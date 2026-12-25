@@ -1,0 +1,420 @@
+// Package hojapdf dibuja las hojas de cartones en un PDF A4 vertical, sin dependencias externas: textos con las
+// fuentes estándar Helvetica (no se incrustan), cajas de color y el logo en JPEG.
+package hojapdf
+
+import (
+	"bytes"
+	"compress/zlib"
+	"errors"
+	"fmt"
+	"image/jpeg"
+	"strconv"
+	"strings"
+	"time"
+
+	"golang.org/x/text/encoding/charmap"
+)
+
+const (
+	ancho  = 595.28
+	alto   = 841.89
+	margen = 28.0
+)
+
+// Diseno son los textos y colores comunes a todas las hojas.
+type Diseno struct {
+	Titulo, Subtitulo, Organizador, Lugar, Fecha, Hora, Valor, Nota, Centro, Color string
+	Premios                                                                        []string
+	// Logo es un JPEG o nil.
+	Logo []byte
+}
+
+// Hoja son los cartones de una página. Numero 0 es una muestra.
+type Hoja struct {
+	Numero   int
+	Codigo   string
+	Cartones [][]int
+}
+
+// fuente: F1 normal, F2 negrita.
+type fuente int
+
+const (
+	normal  fuente = 1
+	negrita fuente = 2
+)
+
+// Anchos de Helvetica y Helvetica-Bold para los caracteres 32 a 126 (milésimas del tamaño).
+var anchos = map[fuente][95]int{
+	normal: {278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556,
+		556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556,
+		833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500,
+		556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500,
+		334, 260, 334, 584},
+	negrita: {278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556,
+		556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611,
+		833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556,
+		611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500,
+		389, 280, 389, 584},
+}
+
+// sinTilde lleva una letra acentuada a su base, que mide lo mismo.
+var sinTilde = strings.NewReplacer("á", "a", "é", "e", "í", "i", "ó", "o", "ú", "u", "ü", "u", "ñ", "n", "Á", "A", "É", "E",
+	"Í", "I", "Ó", "O", "Ú", "U", "Ü", "U", "Ñ", "N", "¿", "?", "¡", "!", "º", "*", "ª", "*", "°", "*")
+
+func medir(f fuente, tam float64, s string) float64 {
+	total := 0
+	for _, r := range sinTilde.Replace(s) {
+		if r >= 32 && r <= 126 {
+			total += anchos[f][r-32]
+		} else {
+			total += 600
+		}
+	}
+	return float64(total) * tam / 1000
+}
+
+// ajustar reduce el tamaño hasta que el texto quepa (con un mínimo) y, si aun así no cabe, lo corta con «...».
+func ajustar(f fuente, tam, minimo, max float64, s string) (string, float64) {
+	if w := medir(f, tam, s); w > max {
+		tam = tam * max / w
+	}
+	if tam >= minimo {
+		return s, tam
+	}
+	r := []rune(s)
+	for len(r) > 0 && medir(f, minimo, string(r)+"...") > max {
+		r = r[:len(r)-1]
+	}
+	return strings.TrimSpace(string(r)) + "...", minimo
+}
+
+type rgb struct{ r, g, b float64 }
+
+var (
+	negro  = rgb{0.07, 0.09, 0.13}
+	gris   = rgb{0.36, 0.40, 0.46}
+	blanco = rgb{1, 1, 1}
+)
+
+func leerColor(s string) (rgb, error) {
+	n, err := strconv.ParseUint(strings.TrimPrefix(s, "#"), 16, 32)
+	if err != nil || len(s) != 7 {
+		return rgb{}, fmt.Errorf("hojapdf: color inválido %q", s)
+	}
+	return rgb{float64(n>>16) / 255, float64(n>>8&255) / 255, float64(n&255) / 255}, nil
+}
+
+func (c rgb) clara() rgb {
+	const k = 0.88
+	return rgb{c.r + (1-c.r)*k, c.g + (1-c.g)*k, c.b + (1-c.b)*k}
+}
+
+// contraste elige texto blanco u oscuro según la luminosidad del fondo.
+func (c rgb) contraste() rgb {
+	if 0.299*c.r+0.587*c.g+0.114*c.b > 0.62 {
+		return negro
+	}
+	return blanco
+}
+
+// sobreBlanco es el color para escribir en el papel: uno claro no se leería y pasa a negro.
+func (c rgb) sobreBlanco() rgb {
+	if c.contraste() == negro {
+		return negro
+	}
+	return c
+}
+
+// lienzo escribe una página. Las coordenadas van desde arriba a la izquierda.
+type lienzo struct{ bytes.Buffer }
+
+func (l *lienzo) caja(x, y, w, h float64, c rgb) {
+	fmt.Fprintf(l, "%.3f %.3f %.3f rg %.2f %.2f %.2f %.2f re f\n", c.r, c.g, c.b, x, alto-y-h, w, h)
+}
+
+func (l *lienzo) borde(x, y, w, h, grosor float64, c rgb) {
+	fmt.Fprintf(l, "%.3f %.3f %.3f RG %.2f w %.2f %.2f %.2f %.2f re S\n", c.r, c.g, c.b, grosor, x, alto-y-h, w, h)
+}
+
+// texto escribe s con la línea base en y. alinear: 0 izquierda, 0.5 centro, 1 derecha de x.
+func (l *lienzo) texto(f fuente, tam, x, y, alinear float64, c rgb, s string) {
+	if s == "" {
+		return
+	}
+	x -= medir(f, tam, s) * alinear
+	var b []byte
+	for _, r := range s {
+		if v, ok := charmap.Windows1252.EncodeRune(r); ok {
+			b = append(b, v)
+		} else {
+			b = append(b, '?')
+		}
+	}
+	fmt.Fprintf(l, "BT /F%d %.2f Tf %.3f %.3f %.3f rg %.2f %.2f Td <%X> Tj ET\n", f, tam, c.r, c.g, c.b, x, alto-y, b)
+}
+
+// linea escribe un texto ajustado al ancho máximo.
+func (l *lienzo) linea(f fuente, tam, x, y, alinear, max float64, c rgb, s string) {
+	s, tam = ajustar(f, tam, 6, max, s)
+	l.texto(f, tam, x, y, alinear, c, s)
+}
+
+var (
+	diasSemana = [...]string{"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"}
+	meses      = [...]string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+		"octubre", "noviembre", "diciembre"}
+)
+
+// fechaLarga: «sábado, 2 de enero de 2027».
+func fechaLarga(iso string) string {
+	f, err := time.Parse(time.DateOnly, iso)
+	if err != nil {
+		return ""
+	}
+	return fmt.Sprintf("%s, %d de %s de %d", diasSemana[f.Weekday()], f.Day(), meses[f.Month()-1], f.Year())
+}
+
+// dibujar pinta una hoja: cabecera, tablas y pie. Las tablas ocupan todo lo que dejan libre los textos.
+func dibujar(l *lienzo, d Diseno, h Hoja, principal rgb, logoW, logoH float64) {
+	util := ancho - 2*margen
+	centro, maxTexto := ancho/2, util
+	y := margen
+	if logoW > 0 {
+		escala := min(90/logoW, 62/logoH)
+		w, a := logoW*escala, logoH*escala
+		fmt.Fprintf(l, "q %.2f 0 0 %.2f %.2f %.2f cm /Logo Do Q\n", w, a, margen, alto-y-a)
+		// El texto sigue centrado en la página: se reserva el mismo hueco a los dos lados.
+		maxTexto = util - 2*(w+8)
+	}
+	y += 24
+	l.linea(negrita, 26, centro, y, 0.5, maxTexto, principal.sobreBlanco(), d.Titulo)
+	if d.Subtitulo != "" {
+		y += 17
+		l.linea(negrita, 13, centro, y, 0.5, maxTexto, negro, d.Subtitulo)
+	}
+	if d.Organizador != "" {
+		y += 14
+		l.linea(normal, 10, centro, y, 0.5, maxTexto, gris, "Organiza: "+d.Organizador)
+	}
+	if logoW > 0 {
+		y = max(y, margen+62)
+	}
+	y += 10
+
+	// Franja con el número de hoja y el valor.
+	l.caja(margen, y, util, 22, principal)
+	sobre := principal.contraste()
+	numero := fmt.Sprintf("Hoja N.º %05d", h.Numero)
+	if h.Numero == 0 {
+		numero = "MUESTRA - SIN VALOR"
+	}
+	l.texto(negrita, 13, margen+8, y+15.5, 0, sobre, numero)
+	if h.Numero != 0 {
+		l.texto(normal, 9, centro, y+14.5, 0.5, sobre, "Código "+h.Codigo)
+	}
+	if d.Valor != "" {
+		l.linea(negrita, 13, ancho-margen-8, y+15.5, 1, 180, sobre, "Valor: "+d.Valor)
+	}
+	y += 22 + 10
+
+	// Pie, medido de abajo arriba.
+	var datos []string
+	if f := fechaLarga(d.Fecha); f != "" {
+		if d.Hora != "" {
+			f += " - " + d.Hora
+		}
+		datos = append(datos, "Fecha: "+f)
+	} else if d.Hora != "" {
+		datos = append(datos, "Hora: "+d.Hora)
+	}
+	if d.Lugar != "" {
+		datos = append(datos, "Lugar: "+d.Lugar)
+	}
+	if d.Nota != "" {
+		datos = append(datos, "Nota: "+d.Nota)
+	}
+	filasPremios := (len(d.Premios) + 1) / 2
+	altoPie := float64(len(datos)) * 14
+	if filasPremios > 0 {
+		altoPie += 24 + float64(filasPremios)*14
+	}
+	fondo := alto - margen - altoPie
+	if altoPie > 0 {
+		fondo -= 10
+	}
+
+	dibujarTablas(l, d, h, principal, y, fondo)
+
+	y = alto - margen - altoPie
+	if filasPremios > 0 {
+		l.caja(margen, y, util, 18, principal.clara())
+		l.texto(negrita, 11, centro, y+13, 0.5, negro, "PREMIOS")
+		y += 18
+		for i, p := range d.Premios {
+			x := margen + 4
+			if i >= filasPremios {
+				x = centro + 6
+			}
+			l.linea(normal, 10.5, x, y+13+float64(i%filasPremios)*14, 0, util/2-10, negro, strconv.Itoa(i+1)+". "+p)
+		}
+		y += float64(filasPremios)*14 + 6
+	}
+	for _, t := range datos {
+		l.linea(negrita, 10.5, margen+4, y+11, 0, util-8, negro, t)
+		y += 14
+	}
+}
+
+func dibujarTablas(l *lienzo, d Diseno, h Hoja, principal rgb, arriba, abajo float64) {
+	n := len(h.Cartones)
+	if n == 0 {
+		return
+	}
+	columnas := 2
+	if n == 1 {
+		columnas = 1
+	}
+	filas := (n + columnas - 1) / columnas
+	const separacion = 14.0
+	anchoTabla := min((ancho-2*margen-separacion*float64(columnas-1))/float64(columnas), 420)
+	altoTabla := min((abajo-arriba-separacion*float64(filas-1))/float64(filas), anchoTabla*1.2)
+	// Centradas en el hueco disponible.
+	x0 := (ancho - anchoTabla*float64(columnas) - separacion*float64(columnas-1)) / 2
+	y0 := arriba + (abajo-arriba-altoTabla*float64(filas)-separacion*float64(filas-1))/2
+	for i, c := range h.Cartones {
+		dibujarTabla(l, d.Centro, c, principal, x0+float64(i%columnas)*(anchoTabla+separacion),
+			y0+float64(i/columnas)*(altoTabla+separacion), anchoTabla, altoTabla)
+	}
+}
+
+func dibujarTabla(l *lienzo, centro string, c []int, principal rgb, x, y, w, h float64) {
+	cw, ch := w/5, h/6
+	letra := min(ch*0.72, cw*0.6)
+	l.caja(x, y, w, ch, principal)
+	for i, s := range []string{"B", "I", "N", "G", "O"} {
+		l.texto(negrita, letra, x+cw*(float64(i)+0.5), y+ch/2+letra*0.36, 0.5, principal.contraste(), s)
+	}
+	for i, n := range c {
+		cx, cy := x+cw*float64(i%5), y+ch*float64(i/5+1)
+		switch {
+		case i == 12:
+			l.caja(cx, cy, cw, ch, principal.clara())
+			texto := centro
+			if texto == "" {
+				texto = "LIBRE"
+			}
+			lineas := partir(texto, cw-6)
+			tam := 10.0
+			for _, s := range lineas {
+				_, t := ajustar(negrita, 10, 4, cw-6, s)
+				tam = min(tam, t)
+			}
+			for j, s := range lineas {
+				s, _ = ajustar(negrita, tam, 4, cw-6, s)
+				l.texto(negrita, tam, cx+cw/2, cy+ch/2+tam*0.36+(float64(j)-float64(len(lineas)-1)/2)*tam*1.15, 0.5, negro, s)
+			}
+		case n > 0:
+			l.texto(negrita, letra, cx+cw/2, cy+ch/2+letra*0.36, 0.5, negro, strconv.Itoa(n))
+		default:
+			l.caja(cx, cy, cw, ch, rgb{0.93, 0.94, 0.95})
+		}
+	}
+	for i := range Casillas {
+		l.borde(x+cw*float64(i%5), y+ch*float64(i/5+1), cw, ch, 0.8, gris)
+	}
+	l.borde(x, y, w, h, 1.6, principal)
+}
+
+// Casillas por tabla.
+const Casillas = 25
+
+// partir reparte las palabras en líneas que quepan a tamaño 10.
+func partir(s string, max float64) []string {
+	var lineas []string
+	for _, p := range strings.Fields(s) {
+		if n := len(lineas); n > 0 && medir(negrita, 10, lineas[n-1]+" "+p) <= max {
+			lineas[n-1] += " " + p
+		} else {
+			lineas = append(lineas, p)
+		}
+	}
+	return lineas
+}
+
+// Generar devuelve el PDF con una página por hoja.
+func Generar(d Diseno, hojas []Hoja) ([]byte, error) {
+	if len(hojas) == 0 {
+		return nil, errors.New("hojapdf: no hay hojas")
+	}
+	principal, err := leerColor(d.Color)
+	if err != nil {
+		return nil, err
+	}
+	var logoW, logoH float64
+	if d.Logo != nil {
+		cfg, err := jpeg.DecodeConfig(bytes.NewReader(d.Logo))
+		if err != nil {
+			return nil, fmt.Errorf("hojapdf: logo: %w", err)
+		}
+		logoW, logoH = float64(cfg.Width), float64(cfg.Height)
+	}
+
+	var pdf bytes.Buffer
+	var posiciones []int
+	abrir := func() int {
+		posiciones = append(posiciones, pdf.Len())
+		fmt.Fprintf(&pdf, "%d 0 obj\n", len(posiciones))
+		return len(posiciones)
+	}
+	flujo := func(dic string, datos []byte) {
+		fmt.Fprintf(&pdf, "<<%s /Length %d>>\nstream\n", dic, len(datos))
+		pdf.Write(datos)
+		pdf.WriteString("\nendstream\nendobj\n")
+	}
+	pdf.WriteString("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+	// Objetos fijos: 1 catálogo, 2 páginas, 3 y 4 fuentes, 5 logo (vacío si no hay); después, contenido y página.
+	abrir()
+	pdf.WriteString("<</Type /Catalog /Pages 2 0 R>>\nendobj\n")
+	abrir()
+	pdf.WriteString("<</Type /Pages /Kids [")
+	for i := range hojas {
+		fmt.Fprintf(&pdf, "%d 0 R ", 7+2*i)
+	}
+	fmt.Fprintf(&pdf, "] /Count %d>>\nendobj\n", len(hojas))
+	for _, nombre := range []string{"Helvetica", "Helvetica-Bold"} {
+		abrir()
+		fmt.Fprintf(&pdf, "<</Type /Font /Subtype /Type1 /BaseFont /%s /Encoding /WinAnsiEncoding>>\nendobj\n", nombre)
+	}
+	abrir()
+	recursoLogo := ""
+	if d.Logo != nil {
+		flujo(fmt.Sprintf("/Type /XObject /Subtype /Image /Width %.0f /Height %.0f /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode",
+			logoW, logoH), d.Logo)
+		recursoLogo = " /XObject <</Logo 5 0 R>>"
+	} else {
+		pdf.WriteString("null\nendobj\n")
+	}
+	for _, h := range hojas {
+		var l lienzo
+		dibujar(&l, d, h, principal, logoW, logoH)
+		var comprimido bytes.Buffer
+		z := zlib.NewWriter(&comprimido)
+		_, _ = z.Write(l.Bytes())
+		if err := z.Close(); err != nil {
+			return nil, err
+		}
+		contenido := abrir()
+		flujo("/Filter /FlateDecode", comprimido.Bytes())
+		abrir()
+		fmt.Fprintf(&pdf, "<</Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Contents %d 0 R /Resources <</Font <</F1 3 0 R /F2 4 0 R>>%s>>>>\nendobj\n",
+			ancho, alto, contenido, recursoLogo)
+	}
+	inicio := pdf.Len()
+	fmt.Fprintf(&pdf, "xref\n0 %d\n0000000000 65535 f \n", len(posiciones)+1)
+	for _, p := range posiciones {
+		fmt.Fprintf(&pdf, "%010d 00000 n \n", p)
+	}
+	fmt.Fprintf(&pdf, "trailer\n<</Size %d /Root 1 0 R>>\nstartxref\n%d\n%%%%EOF\n", len(posiciones)+1, inicio)
+	return pdf.Bytes(), nil
+}

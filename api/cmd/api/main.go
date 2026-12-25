@@ -13,12 +13,12 @@ import (
 	"syscall"
 	"time"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
 	"bingo-web.local/api/internal/app"
 	"bingo-web.local/api/internal/auth"
 	"bingo-web.local/api/internal/config"
 	"bingo-web.local/api/internal/migrate"
 	"bingo-web.local/api/migrations"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 // plazoDeCierre es cuánto se espera a que terminen las peticiones en curso al apagar.

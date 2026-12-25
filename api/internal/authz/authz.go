@@ -10,7 +10,7 @@ type Rol int
 const (
 	// RolAdministrador tiene acceso total y existe siempre.
 	RolAdministrador Rol = 1
-	// RolOperador es el rol de ejemplo de la plantilla, sin permisos de gestión.
+	// RolOperador prepara los eventos y sus hojas; no gestiona usuarios.
 	RolOperador Rol = 2
 )
 
@@ -20,6 +20,10 @@ type Permiso string
 const (
 	// PermUsuariosGestionar permite gestionar usuarios y ver roles.
 	PermUsuariosGestionar Permiso = "usuarios:gestionar"
+	// PermEventosVer permite ver los eventos y descargar sus hojas.
+	PermEventosVer Permiso = "eventos:ver"
+	// PermEventosGestionar permite crear y editar eventos y generar hojas.
+	PermEventosGestionar Permiso = "eventos:gestionar"
 	// PermAuditoriaVer permite ver el historial de cambios y de accesos.
 	PermAuditoriaVer Permiso = "auditoria:ver"
 )
@@ -31,7 +35,7 @@ type info struct {
 
 var catalogo = map[Rol]info{
 	RolAdministrador: {nombre: "Administrador"},
-	RolOperador:      {nombre: "Operador"},
+	RolOperador:      {nombre: "Operador", permisos: []Permiso{PermEventosGestionar}},
 }
 
 func init() {
@@ -84,7 +88,7 @@ func Roles() []Rol {
 
 // Todos devuelve una copia ordenada de todos los permisos conocidos.
 func Todos() []Permiso {
-	return []Permiso{PermAuditoriaVer, PermUsuariosGestionar}
+	return []Permiso{PermAuditoriaVer, PermEventosGestionar, PermEventosVer, PermUsuariosGestionar}
 }
 
 // Conocido indica si el permiso está en el catálogo.

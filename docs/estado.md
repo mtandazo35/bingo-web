@@ -1,46 +1,24 @@
 # Estado de bingo-web
 
-Diario del repo. Lo más reciente arriba. Se actualiza al terminar cada bloque, antes del commit.
-
 ## Estado actual (leer esto primero)
 
-- **Última actualización:** <AAAA-MM-DD HH:MM, hora de Ecuador>
-- **Rama y commit:** `main` en `<hash>`
-- **Corriendo en:** <local, puertos> · <servidor de pruebas, si existe>
-- **Hecho:** <módulos terminados y aprobados>
-- **En curso:** <bloque y en qué punto está>
-- **Siguiente:** <próximo bloque>
-- **Pendiente del dueño:** <preguntas o autorizaciones>
+- **Última actualización:** 2026-12-24
+- **Hecho:** fundación y login (de la plantilla) + módulo Bingos: diseño de la hoja con vista previa, figuras por tabla,
+  logo, generación de hojas sin cartones repetidos, PDF, consulta de una hoja por número, duplicar y archivar.
+- **Sin probar:** `despliegue/` (Compose, instalador y respaldo). La VM de desarrollo no tiene Docker.
+- **Desplegado:** en ningún servidor.
+- **Siguiente:** 1) probar `despliegue/` en un servidor con Docker; 2) usuarios (alta, roles, cambio de clave), auditoría
+  en pantalla y actualización; 3) día del bingo: tablero para cantar números y validación de ganadores con QR.
 
-## Cómo reanudar si se pierde el contexto
+## Desarrollo en la VM `maat` (sin Docker ni root)
 
-1. Leer este archivo, `docs/decisiones.md` y la nota `project_bingo-web.md` de la memoria.
-2. `git worktree list` y, por cada rama de trabajo: `git log --oneline HEAD..<rama>` y `git status --short`.
-3. Para fundir una rama entregada: `git merge --no-ff <rama>`, `bash scripts/test-api.sh`, y en `web/`
-   `npm ci && npm run lint && npm run typecheck && npm run test && npm run build`.
-4. Si toca lo visible: reconstruir contenedores y recorrido en navegador.
-
-## Módulos
-
-| Módulo | Estado | Commit | Fecha | Notas |
-|---|---|---|---|---|
-| Fundación | <pendiente · en curso · hecho> | <…> | <…> | <…> |
-| Login | <…> | <…> | <…> | <…> |
-| Usuarios | <…> | <…> | <…> | <…> |
-
-## Registro de tareas de constructores
-
-Sirve para calibrar modelo y esfuerzo de las siguientes.
-
-| Fecha | Plan y tarea | Constructor | Modelo y esfuerzo | Rondas | Causa de las rondas | Commit |
-|---|---|---|---|---|---|---|
-| <…> | <tema> T<n> | <…> | <…> | <…> | <…> | <…> |
+`~/.local/share/bingo-dev/`: Go, Node y PostgreSQL 18 propios. `pg.sh start|stop` (base en 127.0.0.1:55432),
+`test.sh ./...` (pruebas Go), `run.sh` (API en :8081 e interfaz compilada en :4173, solo locales).
 
 ## Diario
 
-### <AAAA-MM-DD> — <título del bloque>
+### 2026-12-24 — Módulo Bingos
 
-- Hecho: <…>
-- Verificado con: <comandos y resultado>
-- Trampas nuevas: <…>
-- Pendiente: <…>
+- Verificado: 14 paquetes Go y la suite web en verde; recorrido real con 300 hojas (1200 cartones) y capturas en
+  escritorio, tablet y teléfono; PDF revisados con 1, 4 y 6 tablas.
+- Trampa: un color claro hacía ilegible el título sobre el papel blanco; ahora pasa a negro.

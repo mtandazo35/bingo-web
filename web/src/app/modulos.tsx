@@ -23,10 +23,11 @@
  *
  * Este archivo solo exporta constantes y funciones (regla `react-refresh/only-export-components`).
  */
-import type { LucideIcon } from 'lucide-react'
+import { Grid3x3, type LucideIcon } from 'lucide-react'
 import { Outlet, type RouteObject } from 'react-router'
 import { RequirePermission } from '@/components/RequirePermission'
 import { tienePermiso, type Me } from '@/features/auth/contract'
+import { eventosRoutes } from '@/features/eventos'
 
 /**
  * Secciones del menú lateral. Un módulo se cuelga de una; el menú solo pinta las secciones que tienen
@@ -79,7 +80,9 @@ export interface Modulo {
  * pintan dentro de él; el submenú ocupa el lugar de su primer módulo. Arranca vacía: cada módulo
  * nuevo añade aquí su entrada (ver el ejemplo de la cabecera de este archivo).
  */
-export const MODULOS: readonly Modulo[] = []
+export const MODULOS: readonly Modulo[] = [
+  { ruta: '/eventos', etiqueta: 'Bingos', icono: Grid3x3, permiso: 'eventos:ver', seccion: 'principal', rutas: eventosRoutes },
+]
 
 /** Una entrada del menú lateral. */
 export interface ElementoNav {
