@@ -124,9 +124,9 @@ export function UsuariosPage() {
                         <Link to={`/usuarios/${u.id}`} title={nombre} className="block truncate font-medium text-primary underline-offset-4 hover:underline">{nombre}</Link>
                       </TableCell>
                       <TableCell className="max-w-64 truncate py-1.5" title={u.correo}>{u.correo}</TableCell>
-                      <TableCell className="py-1.5">{u.rol_nombre || '—'}</TableCell>
-                      <TableCell className="py-1.5"><InsigniaEstado activo={u.activo} /></TableCell>
-                      <TableCell className="py-1.5">{formatearFecha(u.creado_en)}</TableCell>
+                      <TableCell className="py-1.5 whitespace-nowrap">{u.rol_nombre || '—'}</TableCell>
+                      <TableCell className="py-1.5 whitespace-nowrap"><InsigniaEstado activo={u.activo} /></TableCell>
+                      <TableCell className="py-1.5 whitespace-nowrap">{formatearFecha(u.creado_en)}</TableCell>
                       <TableCell className={cn('w-px py-1', SOLO_ANCHA)}>
                         <div className="flex justify-start"><AccionesDeUsuario usuario={u} compactas /></div>
                       </TableCell>
