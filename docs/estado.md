@@ -2,7 +2,7 @@
 
 ## Estado actual (leer esto primero)
 
-- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.0.5
+- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.1.0
 - **Hecho:** fundación y login (de la plantilla) + módulo Bingos: diseño de la hoja con vista previa, encabezado e
   imágenes a medida, figuras por tabla, números iguales o distintos, comprobador de repetidas, generación de hojas sin cartones repetidos, PDF, consulta de una hoja por número, duplicar y archivar.
   Usuarios: gestión, roles a medida, historial de cada cuenta y «Mi perfil» con cambio de contraseña.
@@ -10,9 +10,9 @@
   Día del bingo: cuatro formas de ganar, números, cuánto falta para un ganador, comprobación por número o QR, ganadores,
   pantalla para el público y terminar el bingo.
   Actualización desde la web: pedido, pasos en vivo, vuelta atrás e historial.
-- **Sin probar con Docker real:** la vuelta atrás. La actualización desde la web ya se hizo varias veces en el servidor de pruebas.
+- **Probado con Docker real en GitHub:** instalación nueva, actualización y vuelta atrás (`scripts/probar-docker.sh`).
 - **Desplegado:** en un servidor de pruebas (Debian 13), instalado con `install.sh`.
-- **Siguiente:** probar una vuelta atrás y una instalación nueva en el puerto 80, en un servidor sin datos.
+- **Siguiente:** actualizar el servidor de pruebas a la v1.1.0 desde la web.
 
 ## Desarrollo en la VM `maat` (sin Docker ni root)
 
@@ -20,6 +20,13 @@
 `test.sh ./...` (pruebas Go), `run.sh` (API en :8081 e interfaz compilada en :4173, solo locales).
 
 ## Diario
+
+### 2026-12-26 — Imágenes ya construidas (v1.1.0)
+
+- GitHub prueba, construye y publica las imágenes de cada versión; el servidor las descarga y solo conserva `despliegue/`.
+- Desde la v1.0.5 o anterior, la primera actualización todavía se construye en el servidor; las carpetas se van en la siguiente.
+- Verificado en GitHub con Docker 29: instalación nueva, paso desde la v1.0.5, actualización y vuelta atrás con una migración rota.
+  `install.sh` y `actualizar.sh` simulados en Ubuntu 22.04 y 24.04 y Debian 12 y 13.
 
 ### 2026-12-26 — Puerto 80 en instalaciones nuevas (v1.0.5)
 
