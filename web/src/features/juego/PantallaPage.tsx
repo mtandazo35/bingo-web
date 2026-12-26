@@ -7,7 +7,7 @@ import { leerIdDeRuta } from '@/lib/formato'
 import { useTituloDeDocumento } from '@/lib/useTituloDeDocumento'
 import { cn } from '@/lib/utils'
 import { useJuego, type EstadoDeJuego } from './api'
-import { cantada, letraDe, LETRAS, nombreDeHoja, nombreDeJuego } from './bolas'
+import { cantada, letraDe, LETRAS, nombreDeJuego, nombreDeTabla } from './bolas'
 
 export function PantallaPage() {
   return <RequirePermission permiso="eventos:ver"><Pantalla /></RequirePermission>
@@ -58,7 +58,7 @@ function Contenido({ juego: { evento, partida } }: { juego: EstadoDeJuego }) {
       </header>
       {partida !== null && partida.ganadores.length > 0 && (
         <p role="status" className="bg-amber-400 px-[2vw] py-[1.5vh] text-center text-[clamp(1.4rem,3.4vw,5rem)] leading-tight font-black text-slate-950">
-          ¡BINGO! {partida.ganadores.slice(0, 4).map((g) => nombreDeHoja(g.hoja)).join(' · ')}{partida.ganadores.length > 4 && ` y ${partida.ganadores.length - 4} más`}
+          ¡BINGO! {partida.ganadores.slice(0, 4).map((g) => nombreDeTabla(g.hoja, g.tabla)).join(' · ')}{partida.ganadores.length > 4 && ` y ${partida.ganadores.length - 4} más`}
         </p>
       )}
       {abierta ? (

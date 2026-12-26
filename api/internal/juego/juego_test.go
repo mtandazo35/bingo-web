@@ -194,7 +194,13 @@ func TestPartidaCompleta(t *testing.T) {
 	if p = b.ok("/anular", m{"partida": p.ID, "cantadas": 9}); len(p.Bolas) != 8 || slices.Contains(p.Bolas, ultima) || len(p.Ganadores) != 0 {
 		t.Fatalf("tras anular: %+v", p)
 	}
-	b.ok("/premiar", m{"partida": p.ID, "codigo": hoja.Codigo, "tabla": 1})
+	// Desde el tablero se anota por el número de hoja, con la misma comprobación.
+	b.falla(b.pedir("POST", "/premiar", "2", m{"partida": p.ID, "hoja": 5, "tabla": 2}), 409, "carton_incompleto")
+	b.falla(b.pedir("POST", "/premiar", "2", m{"partida": p.ID, "hoja": 999, "tabla": 1}), 404, "no_encontrado")
+	b.falla(b.pedir("POST", "/premiar", "2", m{"partida": p.ID, "tabla": 1}), 404, "no_encontrado")
+	if p = b.ok("/premiar", m{"partida": p.ID, "hoja": 5, "tabla": 1}); len(p.Ganadores) != 1 || p.Ganadores[0] != (Ganador{Hoja: 5, Tabla: 1, Bola: 8}) {
+		t.Fatalf("por número de hoja: %+v", p.Ganadores)
+	}
 	if p = b.ok("/cerrar", m{"partida": p.ID}); p.Abierta || p.CerradaEn == nil {
 		t.Fatalf("cerrada: %+v", p)
 	}

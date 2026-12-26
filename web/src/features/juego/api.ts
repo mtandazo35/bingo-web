@@ -63,7 +63,7 @@ export type Accion =
   | { accion: 'anular'; partida: number; cantadas: number }
   | { accion: 'cerrar' | 'reabrir'; partida: number }
   | { accion: 'premiar'; partida: number; codigo: string; tabla: number }
-  | { accion: 'quitar-premio'; partida: number; hoja: number; tabla: number }
+  | { accion: 'premiar' | 'quitar-premio'; partida: number; hoja: number; tabla: number }
 
 const base = (id: number) => `/api/eventos/${id}/juego`
 

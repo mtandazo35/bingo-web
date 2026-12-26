@@ -16,7 +16,7 @@ import { leerIdDeRuta } from '@/lib/formato'
 import { useTituloDeDocumento } from '@/lib/useTituloDeDocumento'
 import { cn } from '@/lib/utils'
 import { useAccionDeJuego, useCompletos, useJuego, type EstadoDeJuego, type Partida } from './api'
-import { cantada, letraDe, MAX_BOLA, nombreDeHoja, nombreDeJuego } from './bolas'
+import { cantada, letraDe, MAX_BOLA, nombreDeJuego, nombreDeTabla } from './bolas'
 import { ComprobarHoja } from './ComprobarHoja'
 import { NuevaPartida } from './NuevaPartida'
 import { Panel } from './Panel'
@@ -70,7 +70,12 @@ function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: bo
           {abierta && (
             <section className="space-y-5 rounded-xl border bg-card p-4 sm:p-5">
               <Cantar
-                partida={partida} gestiona={gestiona} ocupado={accion.isPending} falta={dirige && <LoQueFalta eventoId={evento.id} partida={partida} />}
+                partida={partida} gestiona={gestiona} ocupado={accion.isPending} falta={dirige && (
+                  <LoQueFalta
+                    eventoId={evento.id} partida={partida} gestiona={gestiona} ocupado={accion.isPending}
+                    alAnotar={(que, hoja, tabla) => accion.mutate({ accion: que, partida: partida.id, hoja, tabla })}
+                  />
+                )}
                 alSacar={() => accion.mutate({ accion: 'cantar', partida: partida.id, numero: 0, cantadas: partida.bolas.length })}
                 alAnular={() => accion.mutate({ accion: 'anular', partida: partida.id, cantadas: partida.bolas.length })}
                 alCerrar={() => setCerrando(true)}
@@ -96,7 +101,7 @@ function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: bo
                   <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2">
                     <span className="font-medium">Jugada {p.numero} · {nombreDeJuego(p.tablas, evento.figuras)}</span>
                     <span className="text-muted-foreground">
-                      {p.bolas.length} {p.bolas.length === 1 ? 'bola' : 'bolas'} · {p.ganadores.length === 0 ? 'sin ganador' : `Ganó: ${p.ganadores.map((g) => nombreDeHoja(g.hoja)).join(', ')}`}
+                      {p.bolas.length} {p.bolas.length === 1 ? 'bola' : 'bolas'} · {p.ganadores.length === 0 ? 'sin ganador' : `Ganó: ${p.ganadores.map((g) => nombreDeTabla(g.hoja, g.tabla)).join(', ')}`}
                     </span>
                   </li>
                 ))}
@@ -134,17 +139,57 @@ function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: bo
   )
 }
 
-/** Cuántos números faltan, como poco, para que alguien gane. Solo para quien dirige. */
-function LoQueFalta({ eventoId, partida }: { eventoId: number; partida: Partida }) {
+type AlAnotar = (accion: 'premiar' | 'quitar-premio', hoja: number, tabla: number) => void
+
+/** Cuántas tablas ganadoras caben aquí; todas salen en «Cómo va la jugada». */
+const MAX_GANADORAS = 5
+
+/**
+ * Cuántos números faltan, como poco, para que alguien gane y, cuando ya hay ganador, qué tabla es. Solo lo ve quien
+ * dirige: el público se entera cuando él lo envía a su pantalla, que es lo mismo que anotar al ganador.
+ */
+function LoQueFalta({ eventoId, partida, gestiona, ocupado, alAnotar }: {
+  eventoId: number; partida: Partida; gestiona: boolean; ocupado: boolean; alAnotar: AlAnotar
+}) {
   const { data } = useCompletos(eventoId, partida)
   if (data === undefined || data.cercanos === 0) return null
-  const n = data.cercanos.toLocaleString('es')
+  if (data.faltan > 0) {
+    return (
+      <p className="w-fit rounded-lg bg-accent px-3 py-1.5 font-medium text-accent-foreground">
+        {data.faltan === 1 ? 'Falta' : 'Faltan'} <strong className="text-xl tabular-nums">{data.faltan}</strong> {data.faltan === 1 ? 'número' : 'números'} para tener un
+        ganador <span className="text-sm font-normal">({data.cercanos.toLocaleString('es')} {data.cercanos === 1 ? 'tabla' : 'tablas'} a esa distancia)</span>
+      </p>
+    )
+  }
+  // Ganan las que se completaron primero; las de después solo cuentan en «Cómo va la jugada».
+  const ganadoras = data.hojas.filter((h) => h.bola === data.hojas[0].bola)
   return (
-    <p className={cn('w-fit rounded-lg px-3 py-1.5 font-medium', data.faltan === 0 ? 'bg-ok-suave text-ok' : 'bg-accent text-accent-foreground')}>
-      {data.faltan === 0
-        ? `¡Ya hay ${data.cercanos === 1 ? 'una tabla completa' : `${n} tablas completas`}!`
-        : <>{data.faltan === 1 ? 'Falta' : 'Faltan'} <strong className="text-xl tabular-nums">{data.faltan}</strong> {data.faltan === 1 ? 'número' : 'números'} para tener un ganador <span className="text-sm font-normal">({n} {data.cercanos === 1 ? 'tabla' : 'tablas'} a esa distancia)</span></>}
-    </p>
+    <section aria-label="Tablas ganadoras" className="space-y-2 rounded-lg bg-ok-suave px-3 py-2">
+      <p role="status" className="font-medium text-ok">
+        {ganadoras.length === 1 ? '¡Hay ganador!' : `¡Hay ${ganadoras.length} ganadores a la vez!`} Con la bola n.º {ganadoras[0].bola}
+      </p>
+      <ul className="space-y-2">
+        {ganadoras.slice(0, MAX_GANADORAS).map(({ hoja, tabla }) => {
+          const enPantalla = partida.ganadores.some((g) => g.hoja === hoja && g.tabla === tabla)
+          return (
+            <li key={`${hoja}-${tabla}`} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <strong className="text-xl tabular-nums">{nombreDeTabla(hoja, tabla)}</strong>
+              {enPantalla && <Badge variant="oro">En la pantalla del público</Badge>}
+              {gestiona && (
+                <Button
+                  size="sm" variant={enPantalla ? 'outline' : 'default'} disabled={ocupado}
+                  aria-label={`${enPantalla ? 'Quitar de la pantalla' : 'Mostrar al público'}: ${nombreDeTabla(hoja, tabla)}`}
+                  onClick={() => alAnotar(enPantalla ? 'quitar-premio' : 'premiar', hoja, tabla)}
+                >
+                  {enPantalla ? <><X aria-hidden="true" />Quitar</> : <><MonitorPlay aria-hidden="true" />Mostrar al público</>}
+                </Button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {ganadoras.length > MAX_GANADORAS && <p className="text-sm">y {ganadoras.length - MAX_GANADORAS} más en «Cómo va la jugada».</p>}
+    </section>
   )
 }
 
@@ -183,9 +228,9 @@ function Ganadores({ partida, gestiona, ocupado, alQuitar }: { partida: Partida;
         {partida.ganadores.map((g) => (
           <li key={`${g.hoja}-${g.tabla}`} className="flex items-center gap-2">
             <Trophy aria-hidden="true" className="size-4 text-oro" />
-            <span className="flex-1"><strong>{nombreDeHoja(g.hoja)}</strong> · tabla {g.tabla} · bola n.º {g.bola}</span>
+            <span className="flex-1"><strong>{nombreDeTabla(g.hoja, g.tabla)}</strong> · bola n.º {g.bola}</span>
             {gestiona && (
-              <Button variant="ghost" size="icon-sm" disabled={ocupado} aria-label={`Quitar a la hoja ${g.hoja}`} title="Quitar" onClick={() => alQuitar(g.hoja, g.tabla)}>
+              <Button variant="ghost" size="icon-sm" disabled={ocupado} aria-label={`Quitar: ${nombreDeTabla(g.hoja, g.tabla)}`} title="Quitar" onClick={() => alQuitar(g.hoja, g.tabla)}>
                 <X aria-hidden="true" />
               </Button>
             )}
@@ -207,7 +252,7 @@ function Avance({ eventoId, partida }: { eventoId: number; partida: Partida }) {
       </dl>
       {data.total > 0 && (
         <ul className="max-h-40 overflow-y-auto text-sm">
-          {data.hojas.map((h) => <li key={`${h.hoja}-${h.tabla}`}>{nombreDeHoja(h.hoja)} · tabla {h.tabla} · bola n.º {h.bola}</li>)}
+          {data.hojas.map((h) => <li key={`${h.hoja}-${h.tabla}`}>{nombreDeTabla(h.hoja, h.tabla)} · bola n.º {h.bola}</li>)}
           {data.total > data.hojas.length && <li className="text-muted-foreground">y {(data.total - data.hojas.length).toLocaleString('es')} más</li>}
         </ul>
       )}

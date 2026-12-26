@@ -62,9 +62,18 @@ it('saca un número al azar o marca el del bombo diciendo cuántos iban', async 
   ]))
 })
 
-it('dice a quien dirige cuántos números faltan para tener un ganador', async () => {
-  abrir(estado(partida))
-  expect(await screen.findByText('¡Ya hay una tabla completa!')).toBeInTheDocument()
+it('dice qué tabla ganó y solo la enseña al público si quien dirige lo decide', async () => {
+  const anotados = alPulsar('premiar', () => HttpResponse.json(estado({ ...partida, ganadores: [{ hoja: 4, tabla: 1, bola: 2 }] })))
+  const quitados = alPulsar('quitar-premio', () => HttpResponse.json(estado(partida)))
+  const { user } = abrir(estado(partida))
+  const aviso = await screen.findByRole('region', { name: 'Tablas ganadoras' })
+  expect(aviso).toHaveTextContent('¡Hay ganador! Con la bola n.º 2')
+  expect(within(aviso).getByText('Tabla 00004-1')).toBeInTheDocument()
+  expect(anotados).toEqual([])
+  await user.click(within(aviso).getByRole('button', { name: 'Mostrar al público: Tabla 00004-1' }))
+  await user.click(await screen.findByRole('button', { name: 'Quitar de la pantalla: Tabla 00004-1' }))
+  await waitFor(() => expect(quitados).toEqual([{ partida: 9, hoja: 4, tabla: 1 }]))
+  expect(anotados).toEqual([{ partida: 9, hoja: 4, tabla: 1 }])
 })
 
 it('cuenta lo que falta mientras nadie completa', async () => {
@@ -92,7 +101,7 @@ it('comprueba un cartón desde el QR y solo deja anotar la tabla completa', asyn
   const incompleta = await screen.findByRole('article', { name: 'Tabla 2' })
   expect(within(incompleta).getByText('Falta: O 61')).toBeInTheDocument()
   expect(within(incompleta).queryByRole('button')).not.toBeInTheDocument()
-  await user.click(within(screen.getByRole('article', { name: 'Tabla 1' })).getByRole('button', { name: 'Anotar como ganador' }))
+  await user.click(within(screen.getByRole('article', { name: 'Tabla 1' })).getByRole('button', { name: 'Anotar y mostrar al público' }))
   expect(await screen.findByRole('heading', { name: 'Ganadores' })).toBeInTheDocument()
   expect(cuerpos).toEqual([{ partida: 9, codigo: 'ABCD2345', tabla: 1 }])
 })
@@ -147,7 +156,7 @@ it('quien solo puede ver sigue el juego sin poder tocarlo', async () => {
 
 it('la pantalla del público no cuenta cuántos cartones están completos', async () => {
   abrir(estado({ ...partida, ganadores: [{ hoja: 4, tabla: 1, bola: 2 }] }), '/pantalla/5')
-  expect(await screen.findByText('¡BINGO! Hoja 00004')).toBeInTheDocument()
+  expect(await screen.findByText('¡BINGO! Tabla 00004-1')).toBeInTheDocument()
   expect(screen.getByRole('status', { name: 'Último número' })).toHaveTextContent('I22')
   expect(screen.queryByText(/A un número|Cartones completos/)).not.toBeInTheDocument()
 })

@@ -355,10 +355,11 @@ func (s *Service) Comprobar(ctx context.Context, id int64, codigo string, numero
 	return comprobar(ctx, s.db, id, e.Partida, codigo, numero)
 }
 
-// Premiar anota un cartón ganador. Lo vuelve a comprobar aquí: nunca se fía de lo que diga la pantalla.
-func (s *Service) Premiar(ctx context.Context, a Actor, id, partida int64, codigo string, tabla int) (Estado, error) {
+// Premiar anota un cartón ganador, por el código de su hoja o, si va vacío, por su número; desde ese momento lo ve el
+// público. Lo vuelve a comprobar aquí: nunca se fía de lo que diga la pantalla.
+func (s *Service) Premiar(ctx context.Context, a Actor, id, partida int64, codigo string, hoja, tabla int) (Estado, error) {
 	return s.enPartida(ctx, id, partida, func(tx *sql.Tx, p Partida) error {
-		c, err := comprobar(ctx, tx, id, &p, codigo, 0)
+		c, err := comprobar(ctx, tx, id, &p, codigo, hoja)
 		if err != nil {
 			return err
 		}

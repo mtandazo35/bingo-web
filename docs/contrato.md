@@ -178,7 +178,7 @@ Leer: `eventos:ver`. Todo `POST`: `eventos:jugar`; responde con el estado comple
 | `POST …/juego/abrir` (`tablas`, `desde` y `hasta`: hojas que entran; 0 y 0 = todas) · `/cerrar` · `/reabrir` | Partida |
 | `POST …/juego/cantar` (`partida`, `numero`, `cantadas`) | `numero` 0 lo saca al azar |
 | `POST …/juego/anular` (`partida`, `cantadas`) | Quita el último |
-| `POST …/juego/premiar` (`codigo`, `tabla`) · `/quitar-premio` (`hoja`, `tabla`) | Ganadores |
+| `POST …/juego/premiar` (`codigo` o `hoja`, `tabla`; desde entonces lo ve el público) · `/quitar-premio` (`hoja`, `tabla`) | Ganadores |
 
 - `partida` y `cantadas` son lo que veía quien pide: si ya no coincide, 409 `partida_cambio` y no se hace nada.
 - Una partida abierta por bingo como mucho. Mientras dure no se generan hojas ni se archiva (409 `partida_abierta`).

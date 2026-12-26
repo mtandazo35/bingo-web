@@ -121,7 +121,7 @@ export function ComprobarHoja({ juego, gestiona }: Props) {
                   disabled={premiar.isPending}
                   onClick={() => premiar.mutate({ accion: 'premiar', partida: partida.id, codigo: consulta.data.codigo, tabla: t.tabla })}
                 >
-                  <Trophy aria-hidden="true" />Anotar como ganador
+                  <Trophy aria-hidden="true" />Anotar y mostrar al público
                 </Button>
               )}
             </article>

@@ -37,6 +37,7 @@ Lo que decidió el dueño del sistema. **Manda** sobre el contrato, las especifi
 | 2026-12-25 | Las líneas de las tablas son siempre negras, no del color del bingo | Pedido del dueño; con un color blanco desaparecía el borde |
 | 2026-12-25 | El centro se elige en «Casilla del centro» (texto o número) y vale con cualquier figura | Pedido del dueño: escondido en la lista de figuras no se encontraba. Se guarda en la propia máscara, sin columna nueva |
 | 2026-12-26 | `install.sh` instala la última versión publicada y, si ya hay instalación, no cambia de versión | Actualizar siempre pasa por `actualizar.sh`, que respalda y sabe volver atrás |
+| 2026-12-26 | Al completarse una tabla, quien dirige ve cuál es y decide si sale en la pantalla del público | Pedido del dueño. Mostrarla es anotarla como ganadora; quitarla la borra de las dos partes |
 | 2026-12-26 | Cada tabla se numera «hoja-tabla» (00012-2) | Pedido del dueño. Sale del número de hoja: no se guarda nada y sirve también para lo ya generado |
 | 2026-12-26 | El QR de las hojas es opcional en cada bingo; por defecto se imprime | Pedido del dueño. Se puede cambiar con hojas ya generadas: es solo aspecto |
 | 2026-12-26 | Una instalación nueva trae bingos de plantilla | Pedido del dueño. Son bingos normales, no un tipo aparte; solo se añaden los que falten y al actualizar no se cargan solos |

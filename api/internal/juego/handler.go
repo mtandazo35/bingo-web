@@ -86,11 +86,15 @@ func (h *Handler) Register(mux *http.ServeMux, mw auth.Middlewares) {
 		return h.svc.Reabrir(r.Context(), a, id, in.Partida)
 	})
 	cambiar("/premiar", func(r *http.Request, a Actor, id int64, in cuerpo) (Estado, error) {
-		codigo, err := leerCodigo(in.Codigo)
-		if err != nil {
-			return Estado{}, err
+		// Sin código se anota por el número de hoja: es la que el tablero ya dio por completa.
+		codigo := ""
+		if in.Codigo != "" || in.Hoja == 0 {
+			var err error
+			if codigo, err = leerCodigo(in.Codigo); err != nil {
+				return Estado{}, err
+			}
 		}
-		return h.svc.Premiar(r.Context(), a, id, in.Partida, codigo, in.Tabla)
+		return h.svc.Premiar(r.Context(), a, id, in.Partida, codigo, in.Hoja, in.Tabla)
 	})
 	cambiar("/quitar-premio", func(r *http.Request, a Actor, id int64, in cuerpo) (Estado, error) {
 		return h.svc.QuitarPremio(r.Context(), a, id, in.Partida, in.Hoja, in.Tabla)
