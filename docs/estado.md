@@ -2,7 +2,7 @@
 
 ## Estado actual (leer esto primero)
 
-- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.0.3
+- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.0.4
 - **Hecho:** fundación y login (de la plantilla) + módulo Bingos: diseño de la hoja con vista previa, encabezado e
   imágenes a medida, figuras por tabla, números iguales o distintos, comprobador de repetidas, generación de hojas sin cartones repetidos, PDF, consulta de una hoja por número, duplicar y archivar.
   Usuarios: gestión, roles a medida, historial de cada cuenta y «Mi perfil» con cambio de contraseña.
@@ -12,7 +12,7 @@
   Actualización desde la web: pedido, pasos en vivo, vuelta atrás e historial.
 - **Sin probar con Docker real:** actualización desde la web y vuelta atrás.
 - **Desplegado:** en un servidor de pruebas (Debian 13), instalado con `install.sh`.
-- **Siguiente:** actualizar el servidor de pruebas a la v1.0.3 desde la web, comprobar la dirección en «Accesos» y probar una vuelta atrás.
+- **Siguiente:** actualizar el servidor de pruebas a la v1.0.4 desde la web, comprobar la dirección en «Accesos» y probar una vuelta atrás.
 
 ## Desarrollo en la VM `maat` (sin Docker ni root)
 
@@ -20,6 +20,12 @@
 `test.sh ./...` (pruebas Go), `run.sh` (API en :8081 e interfaz compilada en :4173, solo locales).
 
 ## Diario
+
+### 2026-12-26 — Bingo loco corregido y aviso de ganador (v1.0.4)
+
+- Corrección: el bingo loco lo gana quien tenga los 5 primeros números que salen; si nadie, se sigue con quina o llena.
+- El aviso dice «¡BINGO GANADOR! Tabla 2», con el número en entero.
+- Verificado: paquetes Go y suite web en verde; en el navegador, un bingo loco ganado a la quinta bola y otro que siguió con quina.
 
 ### 2026-12-26 — Rótulo de cada tabla opcional (v1.0.3)
 
