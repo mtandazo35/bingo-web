@@ -49,7 +49,7 @@ const CAMPOS: Readonly<Record<string, string>> = {
   valor: 'Valor', nota: 'Nota', centro: 'Texto del centro', premios: 'Premios', color: 'Color', tablas_por_hoja: 'Tablas por hoja',
   figuras: 'Figuras', numero_inicial: 'Número inicial', hojas: 'Hojas', desde: 'Desde la hoja', hasta: 'Hasta la hoja',
   numeros_iguales: 'Mismos números en todas las tablas', encabezado: 'Estilo del encabezado', imagenes: 'Imágenes',
-  origen: 'Copia del bingo n.º', partida: 'Jugada', modalidad: 'Cómo se gana', tabla: 'Tabla', tablas: 'Tablas', bola: 'Número', bolas: 'Números cantados',
+  origen: 'Copia del bingo n.º', partida: 'Jugada', modalidad: 'Cómo se gana', sigue: 'Si nadie gana el bingo loco', tabla: 'Tabla', tablas: 'Tablas', bola: 'Número', bolas: 'Números cantados',
   cantadas: 'Cuántos se cantaron', ganadoras: 'Hojas ganadoras', hoja: 'Hoja', version_desde: 'Desde la versión', version_hasta: 'A la versión', resultado: 'Resultado',
 }
 

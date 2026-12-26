@@ -9,12 +9,12 @@ const (
 			FROM hojas WHERE evento_id = e.id) h WHERE e.id = $1`
 	sqlBloquear = `SELECT id FROM eventos WHERE id = $1 FOR UPDATE`
 
-	sqlPartidas = `SELECT p.id, p.numero, p.modalidad, to_jsonb(p.tablas), p.hoja_desde, p.hoja_hasta, to_jsonb(p.bolas), p.abierta, p.creada_en, p.cerrada_en,
+	sqlPartidas = `SELECT p.id, p.numero, p.modalidad, p.sigue, to_jsonb(p.tablas), p.hoja_desde, p.hoja_hasta, to_jsonb(p.bolas), p.abierta, p.creada_en, p.cerrada_en,
 		coalesce((SELECT jsonb_agg(jsonb_build_object('hoja', g.hoja_numero, 'tabla', g.tabla, 'bola', g.bola)
 			ORDER BY g.registrado_en, g.hoja_numero, g.tabla) FROM ganadores g WHERE g.partida_id = p.id), '[]')
 		FROM partidas p WHERE p.evento_id = $1 ORDER BY p.numero DESC LIMIT $2`
-	sqlAbrir = `INSERT INTO partidas (evento_id, numero, tablas, hoja_desde, hoja_hasta, modalidad)
-		SELECT $1, coalesce(max(numero), 0) + 1, $2::smallint[], $3, $4, $5 FROM partidas WHERE evento_id = $1`
+	sqlAbrir = `INSERT INTO partidas (evento_id, numero, tablas, hoja_desde, hoja_hasta, modalidad, sigue)
+		SELECT $1, coalesce(max(numero), 0) + 1, $2::smallint[], $3, $4, $5, $6 FROM partidas WHERE evento_id = $1`
 	sqlPonerBola  = `UPDATE partidas SET bolas = array_append(bolas, $2::smallint) WHERE id = $1`
 	sqlQuitarBola = `UPDATE partidas SET bolas = trim_array(bolas, 1) WHERE id = $1`
 	sqlCerrar     = `UPDATE partidas SET abierta = false, cerrada_en = now() WHERE id = $1`

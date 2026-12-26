@@ -49,7 +49,7 @@ func leerEstado(ctx context.Context, q dbx.Consultador, id int64) (Estado, error
 	for filas.Next() {
 		var p Partida
 		var tablas, bolas, ganadores []byte
-		if err := filas.Scan(&p.ID, &p.Numero, &p.Modalidad, &tablas, &p.HojaDesde, &p.HojaHasta, &bolas, &p.Abierta, &p.CreadaEn, &p.CerradaEn, &ganadores); err != nil {
+		if err := filas.Scan(&p.ID, &p.Numero, &p.Modalidad, &p.Sigue, &tablas, &p.HojaDesde, &p.HojaHasta, &bolas, &p.Abierta, &p.CreadaEn, &p.CerradaEn, &ganadores); err != nil {
 			return e, err
 		}
 		if err := errors.Join(json.Unmarshal(tablas, &p.Tablas), json.Unmarshal(bolas, &p.Bolas), json.Unmarshal(ganadores, &p.Ganadores)); err != nil {
@@ -108,22 +108,29 @@ func (s *Service) enPartida(ctx context.Context, id, partida int64, fn func(*sql
 	})
 }
 
-// Abrir empieza una partida con la modalidad y las tablas elegidas y las hojas de desde a hasta (0 y 0 = todas).
-func (s *Service) Abrir(ctx context.Context, a Actor, id int64, modalidad string, tablas []int, desde, hasta int) (Estado, error) {
+// Abrir empieza una partida con la modalidad y las tablas elegidas y las hojas de desde a hasta (0 y 0 = todas). El
+// bingo loco dice además con qué se sigue si nadie tiene los cinco primeros números.
+func (s *Service) Abrir(ctx context.Context, a Actor, id int64, modalidad, sigue string, tablas []int, desde, hasta int) (Estado, error) {
 	tablas = slices.Clone(tablas)
 	slices.Sort(tablas)
 	if modalidad == "" {
 		modalidad = Llena
+	}
+	if modalidad != Loco {
+		sigue = ""
 	}
 	tablas = slices.Compact(tablas)
 	return s.cambiar(ctx, id, func(tx *sql.Tx, e Estado) error {
 		if len(tablas) == 0 || tablas[0] < 1 || tablas[len(tablas)-1] > e.Evento.TablasPorHoja {
 			return ErrInvalido
 		}
-		if !slices.Contains([]string{Llena, Quina, Cruz, Loco}, modalidad) {
+		if !slices.Contains([]string{Llena, Quina, Cruz, Loco}, modalidad) || modalidad == Loco && sigue != Quina && sigue != Llena {
 			return ErrInvalido
 		}
-		if slices.ContainsFunc(tablas, func(t int) bool { return !seJuega(modalidad, e.Evento.Figuras[t-1]) }) {
+		if slices.ContainsFunc(tablas, func(t int) bool {
+			figura := e.Evento.Figuras[t-1]
+			return !seJuega(modalidad, figura) || modalidad == Loco && !seJuega(sigue, figura)
+		}) {
 			return ErrModalidad
 		}
 		if e.Evento.Hojas == 0 {
@@ -141,15 +148,18 @@ func (s *Service) Abrir(ctx context.Context, a Actor, id int64, modalidad string
 		if e.Partida != nil && e.Partida.Abierta {
 			return ErrAbierta
 		}
-		if _, err := tx.ExecContext(ctx, sqlAbrir, id, tablas, desde, hasta, modalidad); err != nil {
+		if _, err := tx.ExecContext(ctx, sqlAbrir, id, tablas, desde, hasta, modalidad, sigue); err != nil {
 			return err
 		}
 		numero := 1
 		if e.Partida != nil {
 			numero = e.Partida.Numero + 1
 		}
-		return auditar(ctx, tx, a, "partida_iniciada", id,
-			map[string]any{"partida": numero, "modalidad": modalidad, "tablas": tablas, "desde": desde, "hasta": hasta})
+		detalle := map[string]any{"partida": numero, "modalidad": modalidad, "tablas": tablas, "desde": desde, "hasta": hasta}
+		if sigue != "" {
+			detalle["sigue"] = sigue
+		}
+		return auditar(ctx, tx, a, "partida_iniciada", id, detalle)
 	})
 }
 
@@ -309,7 +319,7 @@ func (s *Service) Completos(ctx context.Context, id int64) (Completos, error) {
 		if err := filas.Scan(&g.Hoja, &g.Tabla, &numeros); err != nil {
 			return c, err
 		}
-		v := o.revisar(e.Partida.Modalidad, numeros)
+		v := o.revisar(e.Partida.Modalidad, e.Partida.Sigue, numeros)
 		if c.Cercanos == 0 || v.Quedan < c.Faltan {
 			c.Faltan, c.Cercanos = v.Quedan, 0
 		}
@@ -337,9 +347,9 @@ func (s *Service) Completos(ctx context.Context, id int64) (Completos, error) {
 
 func comprobar(ctx context.Context, q dbx.Consultador, id int64, p *Partida, codigo string, numero int) (Comprobacion, error) {
 	c := Comprobacion{Tablas: []Tabla{}}
-	o, modalidad := ordenDe(p), Llena
+	o, modalidad, sigue := ordenDe(p), Llena, ""
 	if p != nil {
-		modalidad = p.Modalidad
+		modalidad, sigue = p.Modalidad, p.Sigue
 	}
 	filas, err := q.QueryContext(ctx, sqlHoja, id, codigo, numero)
 	if err != nil {
@@ -359,7 +369,7 @@ func comprobar(ctx context.Context, q dbx.Consultador, id int64, p *Partida, cod
 		for _, n := range numeros {
 			t.Numeros = append(t.Numeros, int(n))
 		}
-		v := o.revisar(modalidad, numeros)
+		v := o.revisar(modalidad, sigue, numeros)
 		t.Faltan, t.Quedan, t.Bola = v.Faltan, v.Quedan, v.Bola
 		t.Ganador = p != nil && slices.ContainsFunc(p.Ganadores, func(g Ganador) bool { return g.Hoja == c.Hoja && g.Tabla == t.Tabla })
 		c.Tablas = append(c.Tablas, t)

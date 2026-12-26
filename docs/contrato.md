@@ -177,7 +177,7 @@ Leer: `eventos:ver`. Todo `POST`: `eventos:jugar`; responde con el estado comple
 | `POST …/juego/terminar` · `/continuar` (`partida`) | Dan el bingo por acabado (cierra la jugada en curso) o lo deshacen |
 | `GET …/juego/completos` | Cuántas tablas completaron la figura y cuántas están a un número; `faltan`: números que le quedan a la más cercana, y `cercanos`, cuántas están igual. Exige `eventos:jugar` |
 | `GET …/juego/hoja/{número o código}` | Qué le falta a cada tabla de esa hoja y su código; 404 si no es de este bingo |
-| `POST …/juego/abrir` (`modalidad`: `llena`, `quina`, `cruz` o `loco`, vacía = `llena`; `tablas`, `desde` y `hasta`: hojas que entran; 0 y 0 = todas) · `/cerrar` · `/reabrir` | Partida |
+| `POST …/juego/abrir` (`modalidad`: `llena`, `quina`, `cruz` o `loco`, vacía = `llena`; `sigue`: `quina` o `llena`, solo y siempre con `loco`; `tablas`, `desde` y `hasta`: hojas que entran; 0 y 0 = todas) · `/cerrar` · `/reabrir` | Partida |
 | `POST …/juego/cantar` (`partida`, `numero`, `cantadas`) | `numero` 0 lo saca al azar |
 | `POST …/juego/anular` (`partida`, `cantadas`) | Quita el último |
 | `POST …/juego/premiar` (`codigo` o `hoja`, `tabla`; desde entonces lo ve el público) · `/quitar-premio` (`hoja`, `tabla`) | Ganadores |

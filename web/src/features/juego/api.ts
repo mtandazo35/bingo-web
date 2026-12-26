@@ -10,11 +10,14 @@ export interface Ganador {
 
 /** Con qué se gana una jugada (modalidades.ts). */
 export type Modalidad = 'llena' | 'quina' | 'cruz' | 'loco'
+export type Sigue = 'quina' | 'llena'
 
 export interface Partida {
   id: number
   numero: number
   modalidad: Modalidad
+  /** Con qué se continúa el bingo loco si nadie tuvo los 5 primeros números; vacía en las demás. */
+  sigue: Sigue | ''
   /** Las que se juegan a la vez, en orden. */
   tablas: number[]
   hoja_desde: number
@@ -65,7 +68,7 @@ export interface Comprobacion {
 }
 
 export type Accion =
-  | { accion: 'abrir'; modalidad: Modalidad; tablas: number[]; desde: number; hasta: number }
+  | { accion: 'abrir'; modalidad: Modalidad; sigue: Sigue | ''; tablas: number[]; desde: number; hasta: number }
   | { accion: 'cantar'; partida: number; numero: number; cantadas: number }
   | { accion: 'anular'; partida: number; cantadas: number }
   | { accion: 'cerrar' | 'reabrir' | 'terminar' | 'continuar'; partida: number }

@@ -16,6 +16,7 @@
 - El texto del centro se ajusta al tamaño de la casilla en tres sitios: `encajarCentro` (PDF) y `tamanoDelCentro` (vista previa y editor).
 - Hecho: módulo completo → `api/internal/eventos`, `api/internal/hojapdf`, `web/src/features/eventos` · 2026-12-24
 - Hecho: encabezado e imágenes a medida, números iguales, centro con número y comprobador de repetidas · 2026-12-25
+- Hecho: bingo loco = los 5 primeros números; si nadie, sigue con quina o llena (`partidas.sigue`) → `revisarLoco` en `juego/modalidad.go`, `enCurso` y `leSirve` en `modalidades.ts` · 2026-12-26
 - Hecho: formas de ganar → `juego/modalidad.go`, `modalidades.ts`; terminar el bingo → `Terminar` en `juego/service.go`, `NuevaPartida.tsx` · 2026-12-26
 - Hecho: «Faltan N números para tener un ganador» para quien dirige → `Completos` en `juego/service.go`, `JuegoPage.tsx` · 2026-12-26
 - Hecho: cada tabla impresa lleva «Tabla 2» y su número «00012-2», que lee el comprobador → `hojapdf.go`, `VistaHoja.tsx`, `bolas.ts` · 2026-12-26

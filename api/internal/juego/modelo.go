@@ -49,6 +49,8 @@ type Partida struct {
 	Numero int   `json:"numero"`
 	// Modalidad es con qué se gana (modalidad.go).
 	Modalidad string `json:"modalidad"`
+	// Sigue es con qué se continúa el bingo loco si nadie tuvo los cinco primeros números; vacía en las demás.
+	Sigue string `json:"sigue"`
 	// Tablas son las que se juegan a la vez, en orden. Solo entran las hojas de HojaDesde a HojaHasta.
 	Tablas    []int      `json:"tablas"`
 	HojaDesde int        `json:"hoja_desde"`

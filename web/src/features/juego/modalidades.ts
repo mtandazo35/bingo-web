@@ -1,13 +1,13 @@
 /** Las formas de ganar una jugada. La comprobación la hace el servidor (`juego/modalidad.go`); aquí, los textos y qué se puede elegir. */
 import { CENTRO } from '@/features/eventos/figuras'
-import type { Modalidad } from './api'
+import type { Modalidad, Partida, Sigue } from './api'
 
 /** `dibujo` es el de una tabla con número en el centro. */
 export const MODALIDADES: readonly { clave: Modalidad; nombre: string; explicacion: string; dibujo: string }[] = [
   { clave: 'llena', nombre: 'Tabla llena', explicacion: 'Gana quien completa todos los números de su tabla.', dibujo: '1111111111111111111111111' },
   { clave: 'quina', nombre: 'Quina', explicacion: 'Gana la primera línea de 5: horizontal, vertical o diagonal.', dibujo: '0000000000111110000000000' },
   { clave: 'cruz', nombre: 'Cruz', explicacion: 'Gana quien completa la fila y la columna del centro.', dibujo: '0010000100111110010000100' },
-  { clave: 'loco', nombre: 'Bingo loco', explicacion: 'Gana la primera tabla con 5 números cantados, estén donde estén.', dibujo: '1000000010001000000101000' },
+  { clave: 'loco', nombre: 'Bingo loco', explicacion: 'Gana quien tenga los 5 primeros números que salgan, estén donde estén.', dibujo: '1000000010001000000101000' },
 ]
 
 export const modalidadDe = (clave: Modalidad) => MODALIDADES.find((m) => m.clave === clave) ?? MODALIDADES[0]
@@ -27,6 +27,22 @@ export function comoSeGana(clave: Modalidad, figuras: readonly string[]): { dibu
   if (!figuras.some((f) => f[CENTRO] !== '1')) return { dibujo, explicacion }
   return { dibujo: CON_LIBRE[clave].dibujo, explicacion: explicacion + CON_LIBRE[clave].aviso }
 }
+
+const PRIMEROS = 5
+export const SIGUE: readonly Sigue[] = ['quina', 'llena']
+
+/** Con qué se gana ahora: el bingo loco solo vale para los 5 primeros números; al salir el sexto se juega lo que sigue. */
+export function enCurso({ modalidad, sigue, bolas }: Pick<Partida, 'modalidad' | 'sigue' | 'bolas'>): Modalidad {
+  return modalidad === 'loco' && bolas.length > PRIMEROS ? sigue || 'quina' : modalidad
+}
+
+/** Con qué puede ganar aún una tabla: en el bingo loco, si le faltó uno de los primeros, ya solo con lo que sigue. */
+export function leSirve({ modalidad, sigue, bolas }: Pick<Partida, 'modalidad' | 'sigue' | 'bolas'>, numeros: readonly number[]): Modalidad {
+  return modalidad === 'loco' && bolas.slice(0, PRIMEROS).some((n) => !numeros.includes(n)) ? sigue || 'quina' : modalidad
+}
+
+/** Ya salieron los 5 primeros números del bingo loco. */
+export const pasoElLoco = ({ modalidad, bolas }: Pick<Partida, 'modalidad' | 'bolas'>) => modalidad === 'loco' && bolas.length >= PRIMEROS
 
 const CINCO = [0, 1, 2, 3, 4]
 const QUINAS = [...CINCO.map((i) => CINCO.map((j) => i * 5 + j)), ...CINCO.map((i) => CINCO.map((j) => j * 5 + i)), [0, 6, 12, 18, 24], [4, 8, 12, 16, 20]]

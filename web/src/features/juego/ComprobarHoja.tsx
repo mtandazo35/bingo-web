@@ -14,6 +14,7 @@ import { ApiError } from '@/lib/api'
 import { textoDeError } from '@/lib/errores'
 import { cn } from '@/lib/utils'
 import { useAccionDeJuego, useComprobacion, type EstadoDeJuego, type TablaComprobada } from './api'
+import { leSirve } from './modalidades'
 import { cantada, leerHoja, LETRAS, nombreDeCuadro, nombreDeHoja } from './bolas'
 
 /** Lleno, lo que ya salió; en rojo, lo que espera. */
@@ -112,9 +113,9 @@ export function ComprobarHoja({ juego, gestiona }: Props) {
               </div>
               <p className="text-sm text-muted-foreground">
                 {t.bola === 0
-                  ? partida.modalidad === 'loco'
-                    ? `Le sirve cualquiera de sus números que no han salido (${t.quedan} más).`
-                    : `${partida.modalidad === 'quina' ? 'Para su línea más cercana falta' : 'Falta'}: ${t.faltan.map(cantada).join(', ')}`
+                  ? leSirve(partida, t.numeros) === 'loco'
+                    ? `Tiene todos los que han salido: si ${t.quedan === 1 ? 'el próximo también es suyo' : `los próximos ${t.quedan} también son suyos`}, gana el bingo loco.`
+                    : `${partida.modalidad === 'loco' ? 'No tiene los 5 primeros. ' : ''}${leSirve(partida, t.numeros) === 'quina' ? 'Para su línea más cercana falta' : 'Falta'}: ${t.faltan.map(cantada).join(', ')}`
                   : t.bola === partida.bolas.length
                     ? 'Se completó con la última bola.'
                     : `Se completó con la bola n.º ${t.bola} (${cantada(partida.bolas[t.bola - 1])}); van ${partida.bolas.length}.`}

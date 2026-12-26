@@ -6,13 +6,14 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { nombreDeFigura } from '@/features/eventos/figuras'
 import { cn } from '@/lib/utils'
-import type { EstadoDeJuego, Modalidad } from './api'
+import type { EstadoDeJuego, Modalidad, Sigue } from './api'
 import { nombreDeCuadro } from './bolas'
-import { comoSeGana, LIBRE, MODALIDADES, seJuega } from './modalidades'
+import { comoSeGana, LIBRE, MODALIDADES, modalidadDe, seJuega, SIGUE } from './modalidades'
 import { Panel } from './Panel'
 
 export interface DatosDeJugada {
   modalidad: Modalidad
+  sigue: Sigue | ''
   tablas: number[]
   desde: number
   hasta: number
@@ -39,6 +40,7 @@ export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir, alT
   const { evento, partida } = juego
   const [elegidas, setElegidas] = useState<number[] | null>(null)
   const [forma, setForma] = useState<Modalidad>(partida?.modalidad ?? 'llena')
+  const [luego, setLuego] = useState<Sigue>(partida?.sigue || 'quina')
   const [desde, setDesde] = useState<string | null>(null)
   const [hasta, setHasta] = useState<string | null>(null)
   if (!gestiona || evento.hojas === 0) {
@@ -65,10 +67,12 @@ export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir, alT
   const hastaV = hasta ?? String(evento.ultima_hoja)
 
   const sirve = (m: Modalidad) => tablas.every((t) => seJuega(m, evento.figuras[t - 1]))
+  // Una letra X sin quina solo puede seguir con la tabla llena.
+  const sigue = sirve(luego) ? luego : 'llena'
 
   function enviar(e: FormEvent) {
     e.preventDefault()
-    alAbrir({ modalidad: forma, tablas, desde: Number(desdeV), hasta: Number(hastaV) })
+    alAbrir({ modalidad: forma, sigue: forma === 'loco' ? sigue : '', tablas, desde: Number(desdeV), hasta: Number(hastaV) })
   }
   return (
     <Panel titulo="Iniciar jugada">
@@ -133,6 +137,19 @@ export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir, alT
             })}
           </div>
         </fieldset>
+        {forma === 'loco' && (
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">Si nadie tiene los 5 primeros números, se sigue con</legend>
+            <div className="flex flex-wrap gap-x-6 gap-y-2">
+              {SIGUE.map((s) => (
+                <label key={s} className={cn('flex items-center gap-2 text-sm', sirve(s) ? 'cursor-pointer' : 'opacity-60')}>
+                  <input type="radio" name="sigue" className="size-4 shrink-0 accent-primary" disabled={!sirve(s)} checked={sigue === s} onChange={() => setLuego(s)} />
+                  {modalidadDe(s).nombre}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
         <fieldset>
           <legend className="mb-2 text-sm font-medium">Hojas que entran</legend>
           <div className="flex flex-wrap items-end gap-3">

@@ -10,7 +10,7 @@ const (
 	Quina = "quina"
 	// Cruz pide la fila y la columna del centro; si el centro es libre, sus otros ocho números.
 	Cruz = "cruz"
-	// Loco lo gana la primera tabla a la que le salgan cinco números, estén donde estén.
+	// Loco lo gana quien tenga los cinco primeros números que salgan, estén donde estén; si nadie, se sigue con Quina o Llena.
 	Loco = "loco"
 
 	numerosDelLoco = 5
@@ -53,16 +53,17 @@ func seJuega(modalidad, figura string) bool {
 
 // revision es cómo va un cartón. Quedan 0 = ganó, con la bola número Bola.
 type revision struct {
-	// Faltan son los números que espera; en Quina, los de su línea más cercana, y en Loco, todos los que no han salido.
+	// Faltan son los números que espera; en Quina, los de su línea más cercana, y mientras pueda ganar el Loco, todos los
+	// que no han salido.
 	Faltan []int
 	Quedan int
 	Bola   int
 }
 
-// revisar dice cómo va un cartón en la modalidad.
-func (o *orden) revisar(modalidad string, numeros []byte) revision {
+// revisar dice cómo va un cartón en la modalidad; sigue es con qué continúa el Loco.
+func (o *orden) revisar(modalidad, sigue string, numeros []byte) revision {
 	if modalidad == Loco {
-		return o.revisarLoco(numeros)
+		return o.revisarLoco(sigue, numeros)
 	}
 	if modalidad == Llena {
 		todas := make([]int, len(numeros))
@@ -106,22 +107,34 @@ func (o *orden) revisarLinea(casillas []int, numeros []byte) revision {
 	return r
 }
 
-func (o *orden) revisarLoco(numeros []byte) revision {
+// revisarLoco: gana quien lleve los cinco primeros números que salieron. Al cartón que ya no puede, o si nadie los tuvo,
+// le vale la modalidad con la que se sigue; nunca se completa antes de la quinta bola.
+func (o *orden) revisarLoco(sigue string, numeros []byte) revision {
 	r := revision{Faltan: []int{}}
-	var salieron []int
+	salieron, lleva := 0, 0
+	for _, i := range o {
+		if i > 0 && i <= numerosDelLoco {
+			salieron++
+		}
+	}
 	for _, n := range numeros {
 		switch {
 		case n == 0:
 		case o[n] == 0:
 			r.Faltan = append(r.Faltan, int(n))
-		default:
-			salieron = append(salieron, o[n])
+		case o[n] <= numerosDelLoco:
+			lleva++
 		}
 	}
-	if len(salieron) < numerosDelLoco {
-		r.Quedan = numerosDelLoco - len(salieron)
+	switch {
+	case lleva == numerosDelLoco:
+		return revision{Faltan: []int{}, Bola: numerosDelLoco}
+	case lleva == salieron && salieron < numerosDelLoco:
+		r.Quedan = numerosDelLoco - lleva
 		return r
+	case sigue == "":
+		// Jugadas de antes de esta regla.
+		sigue = Quina
 	}
-	slices.Sort(salieron)
-	return revision{Faltan: []int{}, Bola: salieron[numerosDelLoco-1]}
+	return o.revisar(sigue, "", numeros)
 }

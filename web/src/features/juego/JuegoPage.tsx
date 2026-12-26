@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils'
 import { useAccionDeJuego, useCompletos, useJuego, type EstadoDeJuego, type Partida } from './api'
 import { cantada, letraDe, MAX_BOLA, nombreDeJuego, nombreDeTabla } from './bolas'
 import { ComprobarHoja } from './ComprobarHoja'
+import { modalidadDe, pasoElLoco } from './modalidades'
 import { NuevaPartida } from './NuevaPartida'
 import { Panel } from './Panel'
 import { TableroDeNumeros } from './TableroDeNumeros'
@@ -177,6 +178,7 @@ function LoQueFalta({ evento, partida, gestiona, ocupado, alAnotar }: {
   if (data.faltan > 0) {
     return (
       <p className="w-fit rounded-lg bg-accent px-3 py-1.5 font-medium text-accent-foreground">
+        {pasoElLoco(partida) && <span className="block">Nadie tuvo los 5 primeros: se sigue con {modalidadDe(partida.sigue || 'quina').nombre.toLowerCase()}.</span>}
         {data.faltan === 1 ? 'Falta' : 'Faltan'} <strong className="text-xl tabular-nums">{data.faltan}</strong> {data.faltan === 1 ? 'número' : 'números'} para tener un
         ganador <span className="text-sm font-normal">({data.cercanos.toLocaleString('es')} {data.cercanos === 1 ? 'tabla' : 'tablas'} a esa distancia)</span>
       </p>

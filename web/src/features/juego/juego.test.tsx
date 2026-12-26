@@ -8,11 +8,11 @@ import { JuegoPage, JugarPage, PantallaPage } from '.'
 import type { EstadoDeJuego, Partida } from './api'
 import { leerHoja, nombreDeJuego } from './bolas'
 import { conCentro } from '@/features/eventos/figuras'
-import { comoSeGana, LIBRE, MODALIDADES, seJuega } from './modalidades'
+import { comoSeGana, leSirve, LIBRE, MODALIDADES, seJuega } from './modalidades'
 
 const llena = '1111111111110111111111111'
 const partida: Partida = {
-  id: 9, numero: 1, modalidad: 'llena', tablas: [1], hoja_desde: 1, hoja_hasta: 10, bolas: [7, 22], abierta: true, creada_en: '2027-01-02T19:00:00Z', cerrada_en: null, ganadores: [],
+  id: 9, numero: 1, modalidad: 'llena', sigue: '', tablas: [1], hoja_desde: 1, hoja_hasta: 10, bolas: [7, 22], abierta: true, creada_en: '2027-01-02T19:00:00Z', cerrada_en: null, ganadores: [],
 }
 const estado = (p: Partida | null, evento: Partial<EstadoDeJuego['evento']> = {}): EstadoDeJuego => ({
   evento: { id: 5, titulo: 'Bingo de prueba', subtitulo: '', color: '#1e3a5f', tablas_por_hoja: 2, figuras: [llena, llena], archivado: false, terminado: false, sin_rotulo: false, hojas: 10, primera_hoja: 1, ultima_hoja: 10, ...evento },
@@ -46,8 +46,8 @@ it('lee el número, el código o el enlace del QR', () => {
   expect(leerHoja('https://bingo.example/eventos/5/juego?hoja=ABCD2345')).toBe('ABCD2345')
   // El 0, el 1, la I, la L y la O no se usan en los códigos.
   for (const malo of ['', '12345678', 'ABCD234', 'ABCD2340', 'ABCD234I', 'ABCD23456']) expect(leerHoja(malo)).toBeNull()
-  expect(nombreDeJuego({ tablas: [1, 2], modalidad: 'llena' }, { figuras: [llena, llena], sin_rotulo: false })).toBe('Todas las tablas')
-  expect(nombreDeJuego({ tablas: [1, 2, 4], modalidad: 'llena' }, { figuras: [llena, llena, llena, llena], sin_rotulo: false })).toBe('Tablas 1, 2 y 4')
+  expect(nombreDeJuego({ tablas: [1, 2], modalidad: 'llena', sigue: '' }, { figuras: [llena, llena], sin_rotulo: false })).toBe('Todas las tablas')
+  expect(nombreDeJuego({ tablas: [1, 2, 4], modalidad: 'llena', sigue: '' }, { figuras: [llena, llena, llena, llena], sin_rotulo: false })).toBe('Tablas 1, 2 y 4')
 })
 
 it('saca un número al azar o marca el del bombo diciendo cuántos iban', async () => {
@@ -124,7 +124,7 @@ it('propone la tabla que sigue a la última jugada', async () => {
   const cuerpos = alPulsar('abrir', () => HttpResponse.json(estado({ ...partida, id: 10, numero: 2, tablas: [2], bolas: [] })))
   const { user } = abrir(estado({ ...partida, abierta: false }))
   await user.click(await screen.findByRole('button', { name: 'Empezar' }))
-  await waitFor(() => expect(cuerpos).toEqual([{ modalidad: 'llena', tablas: [2], desde: 1, hasta: 10 }]))
+  await waitFor(() => expect(cuerpos).toEqual([{ modalidad: 'llena', sigue: '', tablas: [2], desde: 1, hasta: 10 }]))
 })
 
 it('inicia una jugada desde su apartado eligiendo bingo, tablas y hojas', async () => {
@@ -140,7 +140,7 @@ it('inicia una jugada desde su apartado eligiendo bingo, tablas y hojas', async 
   await user.clear(screen.getByLabelText('Hasta la hoja'))
   await user.type(screen.getByLabelText('Hasta la hoja'), '4')
   await user.click(screen.getByRole('button', { name: 'Empezar' }))
-  await waitFor(() => expect(cuerpos).toEqual([{ modalidad: 'quina', tablas: [1, 2], desde: 1, hasta: 4 }]))
+  await waitFor(() => expect(cuerpos).toEqual([{ modalidad: 'quina', sigue: '', tablas: [1, 2], desde: 1, hasta: 4 }]))
   // Ya empezada, lleva al tablero.
   expect(await screen.findByRole('button', { name: 'Sacar número' })).toBeInTheDocument()
 })
@@ -185,6 +185,28 @@ it('si la hoja es una sola tabla, se nombra por su número y sus partes son cuad
 it('con una sola tabla por hoja, la ganadora es su número en entero', async () => {
   abrir(estado({ ...partida, ganadores: [{ hoja: 2, tabla: 1, bola: 2 }] }, { figuras: [llena], tablas_por_hoja: 1 }), '/pantalla/5')
   expect(await screen.findByText('¡BINGO GANADOR! Tabla 2')).toBeInTheDocument()
+})
+
+it('el bingo loco pide con qué seguir y lo dice cuando nadie tuvo los 5 primeros', async () => {
+  const cuerpos = alPulsar('abrir', () => HttpResponse.json(estado(partida)))
+  const { user, unmount } = abrir(estado(null))
+  expect(screen.queryByText(/se sigue con/)).not.toBeInTheDocument()
+  await user.click(await screen.findByRole('radio', { name: /Bingo loco/ }))
+  const grupo = screen.getByRole('group', { name: /se sigue con/ })
+  expect(within(grupo).getByRole('radio', { name: 'Quina' })).toBeChecked()
+  await user.click(within(grupo).getByRole('radio', { name: 'Tabla llena' }))
+  await user.click(screen.getByRole('button', { name: 'Empezar' }))
+  await waitFor(() => expect(cuerpos).toMatchObject([{ modalidad: 'loco', sigue: 'llena' }]))
+  unmount()
+  const loco: Partida = { ...partida, modalidad: 'loco', sigue: 'quina', bolas: [1, 2, 3, 4, 5] }
+  const publica = abrir(estado(loco), '/pantalla/5')
+  expect(await screen.findByText(/los 5 primeros números.*Si nadie los tiene, se sigue con quina/)).toBeInTheDocument()
+  publica.unmount()
+  const despues = abrir(estado({ ...loco, bolas: [1, 2, 3, 4, 5, 6] }), '/pantalla/5')
+  expect(await screen.findByText(/^Ahora se juega quina\. Gana la primera línea/)).toBeInTheDocument()
+  despues.unmount()
+  expect(leSirve(loco, [1, 2, 3, 4, 5, 9])).toBe('loco')
+  expect(leSirve(loco, [1, 2, 3, 4, 9])).toBe('quina')
 })
 
 it('el tablero vuelve a «Iniciar jugada», también si se entró por el bingo', async () => {

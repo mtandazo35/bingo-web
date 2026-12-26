@@ -17,9 +17,9 @@ type Evento = EstadoDeJuego['evento']
  */
 export const nombreDeCuadro = (evento: Pick<Evento, 'sin_rotulo'>, tabla: number) => `${evento.sin_rotulo ? 'Cuadro' : 'Tabla'} ${tabla}`
 
-/** «Tabla 2 · Letra X», «Tablas 1, 2 y 4» o «Todas las tablas»; con otra modalidad, «Quina · Tabla 2». */
-export function nombreDeJuego({ tablas, modalidad }: Pick<Partida, 'tablas' | 'modalidad'>, evento: Pick<Evento, 'figuras' | 'sin_rotulo'>): string {
-  if (modalidad !== 'llena') return `${modalidadDe(modalidad).nombre} · ${nombreDeCuadros(tablas, evento)}`
+/** «Tabla 2 · Letra X», «Tablas 1, 2 y 4» o «Todas las tablas»; con otra modalidad, «Quina · Tabla 2» o «Bingo loco, luego quina · Tabla 2». */
+export function nombreDeJuego({ tablas, modalidad, sigue }: Pick<Partida, 'tablas' | 'modalidad' | 'sigue'>, evento: Pick<Evento, 'figuras' | 'sin_rotulo'>): string {
+  if (modalidad !== 'llena') return `${modalidadDe(modalidad).nombre}${sigue && `, luego ${modalidadDe(sigue).nombre.toLowerCase()}`} · ${nombreDeCuadros(tablas, evento)}`
   const nombre = nombreDeCuadros(tablas, evento)
   return tablas.length === 1 ? `${nombre} · ${nombreDeFigura(evento.figuras[tablas[0] - 1] ?? '')}` : nombre
 }

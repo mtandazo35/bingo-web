@@ -71,7 +71,7 @@ func (h *Handler) Register(mux *http.ServeMux, mw auth.Middlewares) {
 		return h.svc.Comprobar(r.Context(), id, codigo, 0)
 	})
 	cambiar("/abrir", func(r *http.Request, a Actor, id int64, in cuerpo) (Estado, error) {
-		return h.svc.Abrir(r.Context(), a, id, in.Modalidad, in.Tablas, in.Desde, in.Hasta)
+		return h.svc.Abrir(r.Context(), a, id, in.Modalidad, in.Sigue, in.Tablas, in.Desde, in.Hasta)
 	})
 	cambiar("/cantar", func(r *http.Request, _ Actor, id int64, in cuerpo) (Estado, error) {
 		return h.svc.Cantar(r.Context(), id, in.Partida, in.Numero, in.Cantadas)
@@ -113,6 +113,7 @@ type cuerpo struct {
 	Tabla     int    `json:"tabla"`
 	Tablas    []int  `json:"tablas"`
 	Modalidad string `json:"modalidad"`
+	Sigue     string `json:"sigue"`
 	Desde     int    `json:"desde"`
 	Hasta     int    `json:"hasta"`
 	Numero    int    `json:"numero"`

@@ -7,7 +7,7 @@ import { leerIdDeRuta } from '@/lib/formato'
 import { useTituloDeDocumento } from '@/lib/useTituloDeDocumento'
 import { cn } from '@/lib/utils'
 import { useJuego, type EstadoDeJuego } from './api'
-import { comoSeGana, LIBRE } from './modalidades'
+import { comoSeGana, enCurso, LIBRE, modalidadDe } from './modalidades'
 import { cantada, letraDe, LETRAS, nombreDeJuego, nombreDeTabla } from './bolas'
 
 export function PantallaPage() {
@@ -50,7 +50,14 @@ function Contenido({ juego: { evento, partida } }: { juego: EstadoDeJuego }) {
   const ultima = bolas.at(-1)
   const salidos = new Set(bolas)
   // Si todas las tablas en juego llevan la misma figura, basta con enseñarla una vez.
-  const forma = abierta && partida.modalidad !== 'llena' ? comoSeGana(partida.modalidad, partida.tablas.map((t) => evento.figuras[t - 1])) : null
+  const ahora = abierta ? enCurso(partida) : 'llena'
+  const forma = ahora !== 'llena' && partida !== null ? comoSeGana(ahora, partida.tablas.map((t) => evento.figuras[t - 1])) : null
+  const luego = abierta && partida.sigue !== '' ? modalidadDe(partida.sigue).nombre.toLowerCase() : ''
+  const explicacion = [
+    luego !== '' && ahora !== 'loco' && `Ahora se juega ${luego}.`,
+    forma?.explicacion,
+    luego !== '' && ahora === 'loco' && `Si nadie los tiene, se sigue con ${luego}.`,
+  ].filter(Boolean).join(' ')
   const figuras = !abierta ? [] : forma !== null ? [forma.dibujo] : [...new Set(partida.tablas.map((t) => evento.figuras[t - 1]))]
   return (
     <>
@@ -82,7 +89,7 @@ function Contenido({ juego: { evento, partida } }: { juego: EstadoDeJuego }) {
               ))}
               <p><strong className="tabular-nums">{bolas.length}</strong> de 75</p>
             </div>
-            {forma !== null && <p className="text-center text-[clamp(1rem,1.5vw,2rem)] text-slate-300">{forma.explicacion}</p>}
+            {explicacion !== '' && <p className="text-center text-[clamp(1rem,1.5vw,2rem)] text-slate-300">{explicacion}</p>}
           </section>
           <section aria-label="Tablero de números" className="grid gap-[0.6vw]">
             {LETRAS.map((letra, i) => (
