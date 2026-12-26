@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+env:
+  IMAGENES: ghcr.io/${{ github.repository }}
+  VERSION: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'prueba' }}
+
 jobs:
   probar:
     runs-on: ubuntu-24.04
@@ -49,37 +53,56 @@ jobs:
             apt-get update -qq && apt-get install -y -qq git python3 openssh-client >/dev/null 2>&1; git --version
             bash /repo/scripts/probar-instalador.sh && bash /repo/scripts/probar-actualizador.sh'
 
-  publicar:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [probar, simulado]
+  # A la vez que las pruebas, para no esperar; aquí no se sube nada.
+  construir:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    concurrency: publicar
-    permissions:
-      contents: read
-      packages: write
-    env:
-      IMAGENES: ghcr.io/${{ github.repository }}
-      VERSION: ${{ github.ref_name }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
       - name: Solo versiones de la rama principal
+        if: startsWith(github.ref, 'refs/tags/')
         run: |
           [[ "$VERSION" =~ ^v[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$ ]]
           git merge-base --is-ancestor HEAD origin/main
-      - name: Construir y publicar
+      - run: |
+          bash scripts/construir-imagenes.sh "$IMAGENES" "$VERSION" "$(git rev-parse HEAD)" "$(git log -1 --format=%cI)"
+          docker save -o imagenes.tar "$IMAGENES-api:$VERSION" "$IMAGENES-web:$VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: imagenes, path: imagenes.tar, if-no-files-found: error, retention-days: 1, compression-level: 1 }
+
+  # Sube justo lo que salió de «construir», y solo si todas las pruebas pasaron. En una rama se ensaya sin subir.
+  publicar:
+    needs: [probar, simulado, construir]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency: publicar-${{ github.ref }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: imagenes }
+      - name: Son las de este commit
+        run: |
+          docker load -i imagenes.tar
+          for parte in api web; do
+            [[ "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGENES-$parte:$VERSION")" == "$GITHUB_SHA" ]]
+          done
+          [[ "$(docker run --rm "$IMAGENES-api:$VERSION" version)" == "$VERSION" ]]
+      - name: Publicar
+        if: startsWith(github.ref, 'refs/tags/')
         env:
           CLAVE: ${{ secrets.GITHUB_TOKEN }}
         run: |
           docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$CLAVE"
-          bash scripts/construir-imagenes.sh "$IMAGENES" "$VERSION" "$(git rev-parse HEAD)" "$(git log -1 --format=%cI)"
           for parte in api web; do
             # Una imagen publicada no se cambia: al repetir, solo se sube la que falte.
             if docker manifest inspect "$IMAGENES-$parte:$VERSION" >/dev/null 2>&1; then echo "$parte: ya estaba"
             else docker push "$IMAGENES-$parte:$VERSION"; fi
           done
       - name: Los servidores la descargan sin cuenta
+        if: startsWith(github.ref, 'refs/tags/')
         run: |
           export DOCKER_CONFIG="$(mktemp -d)"
           for parte in api web; do

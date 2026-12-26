@@ -197,7 +197,8 @@ git push origin v1.0.0
 ```
 
 Antes de etiquetar, el commit debe tener en verde el flujo «Imágenes»: los servidores hasta la v1.0.5 construyen la etiqueta sin esperar.
-La etiqueta pone en marcha `.github/workflows/imagenes.yml`: prueba con Docker de verdad y, si sale bien, publica
+La etiqueta pone en marcha `.github/workflows/imagenes.yml`: construye las imágenes mientras prueba con Docker de verdad
+(también el paso desde la última versión publicada) y, si todo sale bien, sube esas mismas imágenes:
 `ghcr.io/mtandazo35/bingo-web-api` y `-web` con esa versión. Hasta entonces los servidores siguen ofreciendo la anterior. Si la prueba
 falla, no se publica nada: se corrige y se saca otra versión.
 
