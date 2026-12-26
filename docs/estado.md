@@ -2,7 +2,7 @@
 
 ## Estado actual (leer esto primero)
 
-- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.0.2
+- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.0.3
 - **Hecho:** fundación y login (de la plantilla) + módulo Bingos: diseño de la hoja con vista previa, encabezado e
   imágenes a medida, figuras por tabla, números iguales o distintos, comprobador de repetidas, generación de hojas sin cartones repetidos, PDF, consulta de una hoja por número, duplicar y archivar.
   Usuarios: gestión, roles a medida, historial de cada cuenta y «Mi perfil» con cambio de contraseña.
@@ -12,7 +12,7 @@
   Actualización desde la web: pedido, pasos en vivo, vuelta atrás e historial.
 - **Sin probar con Docker real:** actualización desde la web y vuelta atrás.
 - **Desplegado:** en un servidor de pruebas (Debian 13), instalado con `install.sh`.
-- **Siguiente:** actualizar el servidor de pruebas a la v1.0.2 desde la web, comprobar la dirección en «Accesos» y probar una vuelta atrás.
+- **Siguiente:** actualizar el servidor de pruebas a la v1.0.3 desde la web, comprobar la dirección en «Accesos» y probar una vuelta atrás.
 
 ## Desarrollo en la VM `maat` (sin Docker ni root)
 
@@ -20,6 +20,11 @@
 `test.sh ./...` (pruebas Go), `run.sh` (API en :8081 e interfaz compilada en :4173, solo locales).
 
 ## Diario
+
+### 2026-12-26 — Rótulo de cada tabla opcional (v1.0.3)
+
+- Sin rótulo, la hoja entera es una sola tabla: «Tabla N.º» una vez arriba, y en el juego sus partes son cuadros.
+- Verificado: paquetes Go y suite web en verde; PDF con y sin rótulo, vista previa, tablero, pantalla del público y teléfono.
 
 ### 2026-12-26 — Proxy de confianza acotado (v1.0.2)
 
