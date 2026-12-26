@@ -2,7 +2,7 @@
 
 ## Estado actual (leer esto primero)
 
-- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.1.3
+- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.1.4
 - **Hecho:** fundación y login (de la plantilla) + módulo Bingos: diseño de la hoja con vista previa, encabezado e
   imágenes a medida, figuras por tabla, números iguales o distintos, comprobador de repetidas, generación de hojas sin cartones repetidos, PDF, consulta de una hoja por número, duplicar y archivar.
   Usuarios: gestión, roles a medida, historial de cada cuenta y «Mi perfil» con cambio de contraseña.
@@ -12,7 +12,7 @@
   Actualización desde la web: pedido, pasos en vivo, vuelta atrás e historial.
 - **Probado con Docker real en GitHub:** instalación nueva, actualización y vuelta atrás (`scripts/probar-docker.sh`).
 - **Desplegado:** en un servidor de pruebas (Debian 13), instalado con `install.sh`.
-- **Siguiente:** comprobar en el servidor de pruebas que el aviso rojo sale solo con la v1.1.3.
+- **Siguiente:** comprobar en el servidor de pruebas que, ya con la v1.1.4 instalada, la siguiente versión se anuncia sola.
 
 ## Desarrollo en la VM `maat` (sin Docker ni root)
 
@@ -21,10 +21,11 @@
 
 ## Diario
 
-### 2026-12-26 — La versión nueva se busca sola más a menudo (sin versión)
+### 2026-12-26 — La versión nueva se busca sola más a menudo (v1.1.4)
 
 - Antes esperaba 10 minutos entre búsquedas y a que la persona tocara algo. Ahora busca al entrar en «Actualización» y cada 2 minutos
   con el sistema a la vista; tras 10 minutos sin uso, para.
+- Verificado: suite web en verde y recorrido en navegador con una versión simulada (3 s al entrar; sola desde Inicio).
 
 ### 2026-12-26 — Tablas más grandes en «Iniciar jugada» (v1.1.3)
 
