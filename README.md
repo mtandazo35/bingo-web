@@ -22,15 +22,6 @@ curl -fsSL https://raw.githubusercontent.com/mtandazo35/bingo-web/main/install.s
 Instala Docker si falta, descarga la última versión en `/root/bingo-web` y levanta el sistema. Repetirlo no cambia de versión ni
 toca los datos.
 
-**Mientras el repositorio sea privado**, GitHub pide un token para descargar el instalador (de acceso detallado, solo para este
-repositorio, con `Contents: Read-only`):
-
-```bash
-read -rsp 'Token: ' T; curl -fsSL -H "Authorization: Bearer $T" https://raw.githubusercontent.com/mtandazo35/bingo-web/main/install.sh | sudo env PUBLIC_URL=https://bingo.ejemplo.com bash; unset T
-```
-
-El token no se guarda. El instalador crea una llave de solo lectura para el servidor, enseña dónde pegarla en GitHub y espera.
-
 ## Instalar desde una copia del código
 
 Con Docker ya instalado: `bash despliegue/instalar.sh`, con las mismas variables.
