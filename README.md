@@ -27,8 +27,8 @@ toca los datos.
 Con Docker ya instalado: `bash despliegue/instalar.sh`, con las mismas variables.
 
 La primera vez crea `despliegue/.env` con una clave de base al azar y muestra **una sola vez** la clave del
-administrador. Una instalación nueva trae seis bingos de plantilla, para editar o duplicar; en una sin bingos se
-cargan con `docker compose exec api api plantillas` (desde `despliegue/`). Repetir el comando reconstruye y levanta sin tocar los datos.
+administrador. Una instalación nueva trae seis bingos de plantilla, para editar o duplicar; en una que ya estaba
+en marcha se cargan con `docker compose exec api api plantillas` (desde `despliegue/`). Repetir el comando reconstruye y levanta sin tocar los datos.
 
 Actualizar: desde la pantalla «Actualización» o con `bash despliegue/actualizar.sh vX.Y.Z`. El servidor debe ser un clon de este
 repositorio con acceso de lectura (`docs/modulos/actualizacion.md`).

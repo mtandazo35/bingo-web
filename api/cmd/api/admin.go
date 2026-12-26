@@ -61,7 +61,7 @@ func adminInicialConBase(ctx context.Context, db *sql.DB, args []string, salida,
 	return 0
 }
 
-// ejecutarPlantillas carga los bingos de ejemplo en una instalación sin bingos.
+// ejecutarPlantillas carga los bingos de ejemplo que falten.
 func ejecutarPlantillas(salida, errores io.Writer) int {
 	cfg, err := config.Load()
 	if err != nil {
@@ -82,7 +82,7 @@ func ejecutarPlantillas(salida, errores io.Writer) int {
 		return 1
 	}
 	if n == 0 {
-		fmt.Fprintln(salida, "Ya hay bingos: no se añadió ninguna plantilla.")
+		fmt.Fprintln(salida, "Las plantillas de bingo ya estaban cargadas.")
 		return 0
 	}
 	fmt.Fprintf(salida, "Plantillas de bingo cargadas: %d\n", n)

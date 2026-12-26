@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-const sqlHayEventos = `SELECT EXISTS (SELECT 1 FROM eventos)`
+const sqlExisteTitulo = `SELECT EXISTS (SELECT 1 FROM eventos WHERE titulo = $1)`
 
 // Figuras de las plantillas (las mismas de la lista de la web, figuras.ts).
 const (
@@ -37,16 +37,21 @@ func plantillas() []Entrada {
 	}
 }
 
-// CrearPlantillas carga los bingos de ejemplo y dice cuántos creó. Si ya hay algún bingo no toca nada.
+// CrearPlantillas carga los bingos de ejemplo que falten, por título, y dice cuántos creó. No toca los que ya hay.
 func (s *Service) CrearPlantillas(ctx context.Context) (int, error) {
-	var hay bool
-	if err := s.db.QueryRowContext(ctx, sqlHayEventos).Scan(&hay); err != nil || hay {
-		return 0, err
-	}
-	for i, p := range plantillas() {
-		if _, err := s.Crear(ctx, Actor{}, p); err != nil {
-			return i, err
+	creadas := 0
+	for _, p := range plantillas() {
+		var existe bool
+		if err := s.db.QueryRowContext(ctx, sqlExisteTitulo, p.Titulo).Scan(&existe); err != nil {
+			return creadas, err
 		}
+		if existe {
+			continue
+		}
+		if _, err := s.Crear(ctx, Actor{}, p); err != nil {
+			return creadas, err
+		}
+		creadas++
 	}
-	return len(plantillas()), nil
+	return creadas, nil
 }

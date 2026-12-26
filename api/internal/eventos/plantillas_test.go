@@ -26,13 +26,17 @@ func TestCrearPlantillas(t *testing.T) {
 			t.Errorf("%s no genera hojas: %v", e.Titulo, err)
 		}
 	}
-	// Con cualquier bingo ya creado no se añade nada: repetir el instalador no ensucia una base en uso.
-	for _, e := range lista.Items[1:] {
-		if err := s.Eliminar(ctx, Actor{}, e.ID); err != nil {
-			t.Fatal(err)
-		}
-	}
+	// Repetir solo repone lo que falta y no toca lo que ya hay.
 	if n, err := s.CrearPlantillas(ctx); err != nil || n != 0 {
 		t.Fatalf("repetir creó %d: %v", n, err)
+	}
+	if err := s.Eliminar(ctx, Actor{}, lista.Items[2].ID); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := s.CrearPlantillas(ctx); err != nil || n != 1 {
+		t.Fatalf("reponer creó %d: %v", n, err)
+	}
+	if e, err := s.Leer(ctx, lista.Items[0].ID); err != nil || e.Hojas != 3 {
+		t.Fatalf("cambió un bingo que ya estaba: %+v, %v", e, err)
 	}
 }
