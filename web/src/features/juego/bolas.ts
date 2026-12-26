@@ -30,13 +30,17 @@ function nombreDeCuadros(tablas: readonly number[], evento: Pick<Evento, 'figura
   return `${evento.sin_rotulo ? 'Cuadros' : 'Tablas'} ${tablas.slice(0, -1).join(', ')} y ${tablas.at(-1)}`
 }
 
-/** El número grande que lleva el papel arriba. */
-export const nombreDeHoja = (evento: Pick<Evento, 'sin_rotulo'>, n: number) => `${evento.sin_rotulo ? 'Tabla' : 'Hoja'} ${String(n).padStart(5, '0')}`
+/** El número grande que lleva el papel arriba, en pantalla sin los ceros de delante. */
+export const nombreDeHoja = (evento: Pick<Evento, 'sin_rotulo'>, n: number) => `${evento.sin_rotulo ? 'Tabla' : 'Hoja'} ${n}`
 
-/** «Tabla 00012-3», como sale impreso encima de ella; sin rótulos, «Tabla 00012» y, si se juegan varios, su cuadro. */
-export function nombreDeTabla(evento: Pick<Evento, 'sin_rotulo'>, { tablas }: Pick<Partida, 'tablas'>, { hoja, tabla }: { hoja: number; tabla: number }): string {
-  if (!evento.sin_rotulo) return `Tabla ${String(hoja).padStart(5, '0')}-${tabla}`
-  return tablas.length === 1 ? nombreDeHoja(evento, hoja) : `${nombreDeHoja(evento, hoja)}, cuadro ${tabla}`
+/**
+ * La tabla ganadora, sin los ceros de delante: «Tabla 12» si la hoja lleva una sola o es toda ella una tabla; si no,
+ * «Tabla 12-3», como sale encima. Sin rótulos y con varios cuadros en juego, dice también cuál.
+ */
+export function nombreDeTabla(evento: Pick<Evento, 'sin_rotulo' | 'figuras'>, { tablas }: Pick<Partida, 'tablas'>, { hoja, tabla }: { hoja: number; tabla: number }): string {
+  if (evento.figuras.length === 1) return `Tabla ${hoja}`
+  if (!evento.sin_rotulo) return `Tabla ${hoja}-${tabla}`
+  return tablas.length === 1 ? `Tabla ${hoja}` : `Tabla ${hoja}, cuadro ${tabla}`
 }
 
 /** El número de la hoja («79» o «00079»), el de una de sus tablas («00079-2»), su código o el enlace del QR que escribe un lector. `null` si no es nada de eso. */

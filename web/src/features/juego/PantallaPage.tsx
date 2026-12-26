@@ -60,7 +60,7 @@ function Contenido({ juego: { evento, partida } }: { juego: EstadoDeJuego }) {
       </header>
       {partida !== null && partida.ganadores.length > 0 && (
         <p role="status" className="bg-amber-400 px-[2vw] py-[1.5vh] text-center text-[clamp(1.4rem,3.4vw,5rem)] leading-tight font-black text-slate-950">
-          ¡BINGO! {partida.ganadores.slice(0, 4).map((g) => nombreDeTabla(evento, partida, g)).join(' · ')}{partida.ganadores.length > 4 && ` y ${partida.ganadores.length - 4} más`}
+          ¡BINGO GANADOR! {partida.ganadores.slice(0, 4).map((g) => nombreDeTabla(evento, partida, g)).join(' · ')}{partida.ganadores.length > 4 && ` y ${partida.ganadores.length - 4} más`}
         </p>
       )}
       {abierta ? (

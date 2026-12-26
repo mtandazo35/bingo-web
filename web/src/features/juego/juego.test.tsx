@@ -70,10 +70,10 @@ it('dice qué tabla ganó y solo la enseña al público si quien dirige lo decid
   const { user } = abrir(estado(partida))
   const aviso = await screen.findByRole('region', { name: 'Tablas ganadoras' })
   expect(aviso).toHaveTextContent('¡Hay ganador! Con la bola n.º 2')
-  expect(within(aviso).getByText('Tabla 00004-1')).toBeInTheDocument()
+  expect(within(aviso).getByText('Tabla 4-1')).toBeInTheDocument()
   expect(anotados).toEqual([])
-  await user.click(within(aviso).getByRole('button', { name: 'Mostrar al público: Tabla 00004-1' }))
-  await user.click(await screen.findByRole('button', { name: 'Quitar de la pantalla: Tabla 00004-1' }))
+  await user.click(within(aviso).getByRole('button', { name: 'Mostrar al público: Tabla 4-1' }))
+  await user.click(await screen.findByRole('button', { name: 'Quitar de la pantalla: Tabla 4-1' }))
   await waitFor(() => expect(quitados).toEqual([{ partida: 9, hoja: 4, tabla: 1 }]))
   expect(anotados).toEqual([{ partida: 9, hoja: 4, tabla: 1 }])
 })
@@ -174,12 +174,17 @@ it('el dibujo y el aviso siguen lo que lleva el centro de las tablas elegidas', 
 it('si la hoja es una sola tabla, se nombra por su número y sus partes son cuadros', async () => {
   const ganada = { ...partida, ganadores: [{ hoja: 4, tabla: 1, bola: 2 }] }
   const { unmount } = abrir(estado(ganada, { sin_rotulo: true }), '/pantalla/5')
-  expect(await screen.findByText('¡BINGO! Tabla 00004')).toBeInTheDocument()
+  expect(await screen.findByText('¡BINGO GANADOR! Tabla 4')).toBeInTheDocument()
   expect(screen.getByText(/Jugada 1 · Cuadro 1 · Tabla llena/)).toBeInTheDocument()
   unmount()
   abrir(estado({ ...ganada, tablas: [1, 2] }, { sin_rotulo: true }))
-  expect(await screen.findByRole('button', { name: 'Quitar de la pantalla: Tabla 00004, cuadro 1' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Quitar de la pantalla: Tabla 4, cuadro 1' })).toBeInTheDocument()
   expect(screen.getByText('Todos los cuadros')).toBeInTheDocument()
+})
+
+it('con una sola tabla por hoja, la ganadora es su número en entero', async () => {
+  abrir(estado({ ...partida, ganadores: [{ hoja: 2, tabla: 1, bola: 2 }] }, { figuras: [llena], tablas_por_hoja: 1 }), '/pantalla/5')
+  expect(await screen.findByText('¡BINGO GANADOR! Tabla 2')).toBeInTheDocument()
 })
 
 it('el tablero vuelve a «Iniciar jugada», también si se entró por el bingo', async () => {
@@ -213,7 +218,7 @@ it('quien solo puede ver sigue el juego sin poder tocarlo', async () => {
 
 it('la pantalla del público no cuenta cuántos cartones están completos', async () => {
   abrir(estado({ ...partida, ganadores: [{ hoja: 4, tabla: 1, bola: 2 }] }), '/pantalla/5')
-  expect(await screen.findByText('¡BINGO! Tabla 00004-1')).toBeInTheDocument()
+  expect(await screen.findByText('¡BINGO GANADOR! Tabla 4-1')).toBeInTheDocument()
   expect(screen.getByRole('status', { name: 'Último número' })).toHaveTextContent('I22')
   expect(screen.queryByText(/A un número|Cartones completos/)).not.toBeInTheDocument()
 })
