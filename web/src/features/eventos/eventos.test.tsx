@@ -154,6 +154,9 @@ it('guarda números iguales, centro con número, estilo e imágenes con su lugar
   expect(screen.getByLabelText('Todas las tablas')).toHaveDisplayValue('Llena todo, sin LIBRE')
   await user.selectOptions(screen.getByLabelText('Alineación'), 'Derecha')
   await user.selectOptions(screen.getByLabelText('Título: tamaño'), 'Grande')
+  expect(screen.getByTitle(/código QR/)).toBeInTheDocument()
+  await user.click(screen.getByRole('checkbox', { name: /Imprimir el código QR/ }))
+  expect(screen.queryByTitle(/código QR/)).not.toBeInTheDocument()
   await user.upload(screen.getByLabelText('Archivos de imagen'), [new File(['a'], 'a.png', { type: 'image/png' }), new File(['b'], 'b.jpg', { type: 'image/jpeg' })])
   const nueva = await screen.findByRole('listitem', { name: 'Imagen 2' })
   await user.selectOptions(within(nueva).getByLabelText('Lugar'), 'Sobre las tablas')
@@ -164,7 +167,7 @@ it('guarda números iguales, centro con número, estilo e imágenes con su lugar
   await waitFor(() => expect(cuerpo).toMatchObject({
     numeros_iguales: true,
     figuras: ['1'.repeat(25), '1'.repeat(25)],
-    encabezado: { ...ENCABEZADO_NORMAL, alineacion: 'derecha', titulo_tamano: 'grande' },
+    encabezado: { ...ENCABEZADO_NORMAL, alineacion: 'derecha', titulo_tamano: 'grande', sin_qr: true },
   }))
   expect(cuerpo.imagenes).toEqual([
     { imagen: 'BBBB', lugar: 'izquierda', tabla: 0, tamano: 'normal' },

@@ -88,9 +88,11 @@ function Cabecera({ datos, eventoId }: { datos: DatosEvento; eventoId: number | 
         </div>
         <div className="flex min-w-0 items-start justify-self-end" style={{ gap: pt(8) }}>
           <Lado fotos={en('derecha')} eventoId={eventoId} lado="derecha" alCargar={alCargar} />
-          <span title="Aquí se imprime el código QR de cada hoja" className="flex shrink-0 items-center justify-center bg-white text-slate-900" style={{ width: pt(62), height: pt(62) }}>
-            <QrCode aria-hidden="true" className="size-full" strokeWidth={1.4} />
-          </span>
+          {!e.sin_qr && (
+            <span title="Aquí se imprime el código QR de cada hoja" className="flex shrink-0 items-center justify-center bg-white text-slate-900" style={{ width: pt(62), height: pt(62) }}>
+              <QrCode aria-hidden="true" className="size-full" strokeWidth={1.4} />
+            </span>
+          )}
         </div>
       </div>
     </div>

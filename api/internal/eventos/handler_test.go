@@ -362,6 +362,37 @@ func TestPDF(t *testing.T) {
 	}
 }
 
+// El QR se quita y se pone también con hojas generadas, y un bingo guardado antes de existir la opción lo conserva.
+func TestQROpcional(t *testing.T) {
+	b := nuevoBanco(t)
+	in := valida()
+	e := b.evento(b.pedir("POST", "/api/eventos", "2", in), 201)
+	ruta := fmt.Sprintf("/api/eventos/%d", e.ID)
+	b.evento(b.pedir("POST", ruta+"/hojas", "2", map[string]int{"cantidad": 1}), 201)
+	tamano := func() int {
+		w := b.pedir("GET", ruta+"/pdf?desde=1&hasta=1", "2", nil)
+		if w.Code != 200 {
+			t.Fatalf("pdf = %d", w.Code)
+		}
+		return w.Body.Len()
+	}
+	con := tamano()
+	if _, err := b.db.Exec(`UPDATE eventos SET encabezado = encabezado - 'sin_qr'`); err != nil {
+		t.Fatal(err)
+	}
+	if de := tamano(); de != con {
+		t.Fatalf("un bingo de antes cambió: %d y %d bytes", con, de)
+	}
+	in.Encabezado = encabezadoNormal()
+	in.Encabezado.SinQR = true
+	if e = b.evento(b.pedir("PUT", ruta, "2", in), 200); !e.Encabezado.SinQR {
+		t.Fatal("no guardó la opción")
+	}
+	if sin := tamano(); sin >= con {
+		t.Fatalf("sin QR ocupa %d bytes y con QR %d", sin, con)
+	}
+}
+
 func (b *banco) revision(id int64) Revision {
 	b.t.Helper()
 	w := b.pedir("GET", fmt.Sprintf("/api/eventos/%d/revision", id), "2", nil)

@@ -449,7 +449,7 @@ func Generar(d Diseno, hojas []Hoja) ([]byte, error) {
 	for _, h := range hojas {
 		var l lienzo
 		var codigo [][]bool
-		if h.QR != "" {
+		if h.QR != "" && !d.Encabezado.SinQR {
 			if codigo, err = qr.Codificar(h.QR); err != nil {
 				return nil, err
 			}

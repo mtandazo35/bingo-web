@@ -3,7 +3,7 @@ import type { Encabezado, Tamano } from './tipos'
 
 export const ENCABEZADO_NORMAL: Encabezado = {
   textos: true, alineacion: 'centro', fondo: '', etiqueta: 'Organiza:', titulo_tamano: 'normal', titulo_color: '',
-  subtitulo_tamano: 'normal', subtitulo_color: '', organizador_tamano: 'normal', organizador_color: '',
+  subtitulo_tamano: 'normal', subtitulo_color: '', organizador_tamano: 'normal', organizador_color: '', sin_qr: false,
 }
 
 /** Las mismas medidas que `hojapdf/cabecera.go`, en puntos (las de tabla, en casillas). */

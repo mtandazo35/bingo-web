@@ -184,4 +184,4 @@ Leer: `eventos:ver`. Todo `POST`: `eventos:jugar`; responde con el estado comple
 - Una partida abierta por bingo como mucho. Mientras dure no se generan hojas ni se archiva (409 `partida_abierta`).
 - Otros 409: `numero_repetido`, `carton_incompleto`, `con_ganadores`, `partida_cerrada`, `sin_hojas`, `sin_numeros`,
   `evento_archivado`.
-- El QR de la hoja lleva `{PUBLIC_URL}/eventos/{id}/juego?hoja={codigo}`; sin `PUBLIC_URL`, solo el código.
+- El QR de la hoja lleva `{PUBLIC_URL}/eventos/{id}/juego?hoja={codigo}`; sin `PUBLIC_URL`, solo el código. Con `encabezado.sin_qr` no se imprime.

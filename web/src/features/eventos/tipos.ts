@@ -28,6 +28,8 @@ export interface Encabezado {
   subtitulo_color: string
   organizador_tamano: Tamano
   organizador_color: string
+  /** `true` no imprime el código QR de cada hoja. */
+  sin_qr: boolean
 }
 
 /** Lo que se puede editar de un evento (JSON de `POST/PUT /api/eventos`). */

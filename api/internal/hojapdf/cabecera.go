@@ -13,6 +13,8 @@ type Encabezado struct {
 	SubtituloColor    string
 	OrganizadorTamano string
 	OrganizadorColor  string
+	// SinQR no dibuja el código QR; su sitio queda para los textos.
+	SinQR bool
 }
 
 var (
