@@ -240,6 +240,37 @@ func TestSacarTodasAlAzar(t *testing.T) {
 	}
 }
 
+// Lo que falta para tener un ganador, bola a bola, contra la cuenta hecha hoja por hoja.
+func TestCuantoFaltaParaGanar(t *testing.T) {
+	b := nuevoBanco(t, 12)
+	p := b.ok("/abrir", m{"tablas": []int{1, 2}, "desde": 3, "hasta": 9})
+	for i := range MaxBola + 1 {
+		faltan, cercanos := MaxBola, 0
+		for n := 3; n <= 9; n++ {
+			for _, carton := range b.hoja(n).Cartones {
+				quedan := 0
+				for _, x := range carton {
+					if x > 0 && !slices.Contains(p.Bolas, x) {
+						quedan++
+					}
+				}
+				if quedan < faltan {
+					faltan, cercanos = quedan, 0
+				}
+				if quedan == faltan {
+					cercanos++
+				}
+			}
+		}
+		if c := leerComo[Completos](b, b.pedir("GET", "/completos", "2", nil)); c.Faltan != faltan || c.Cercanos != cercanos {
+			t.Fatalf("con %d bolas dice %d (%d tablas) y son %d (%d)", i, c.Faltan, c.Cercanos, faltan, cercanos)
+		}
+		if i < MaxBola {
+			p = b.ok("/cantar", m{"partida": p.ID, "numero": 0, "cantadas": i})
+		}
+	}
+}
+
 // Doble clic o dos operadores a la vez: solo sale una bola.
 func TestCantarALaVez(t *testing.T) {
 	b := nuevoBanco(t, 1)

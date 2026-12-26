@@ -173,7 +173,7 @@ Leer: `eventos:ver`. Todo `POST`: `eventos:jugar`; responde con el estado comple
 | Ruta | Qué hace |
 |---|---|
 | `GET …/juego` | Evento, última partida (abierta o cerrada) y anteriores |
-| `GET …/juego/completos` | Cuántas tablas completaron la figura y cuántas están a un número. Exige `eventos:jugar` |
+| `GET …/juego/completos` | Cuántas tablas completaron la figura y cuántas están a un número; `faltan`: números que le quedan a la más cercana, y `cercanos`, cuántas están igual. Exige `eventos:jugar` |
 | `GET …/juego/hoja/{número o código}` | Qué le falta a cada tabla de esa hoja y su código; 404 si no es de este bingo |
 | `POST …/juego/abrir` (`tablas`, `desde` y `hasta`: hojas que entran; 0 y 0 = todas) · `/cerrar` · `/reabrir` | Partida |
 | `POST …/juego/cantar` (`partida`, `numero`, `cantadas`) | `numero` 0 lo saca al azar |

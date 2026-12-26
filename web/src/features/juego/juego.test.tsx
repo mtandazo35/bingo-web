@@ -23,7 +23,7 @@ function App() {
 function abrir(e: EstadoDeJuego, ruta = '/eventos/5/juego', usuario = meOperador) {
   server.use(
     http.get('/api/eventos/5/juego', () => HttpResponse.json(e)),
-    http.get('/api/eventos/5/juego/completos', () => HttpResponse.json({ total: 1, a_uno: 3, hojas: [{ hoja: 4, tabla: 1, bola: 2 }] })),
+    http.get('/api/eventos/5/juego/completos', () => HttpResponse.json({ total: 1, a_uno: 3, faltan: 0, cercanos: 1, hojas: [{ hoja: 4, tabla: 1, bola: 2 }] })),
   )
   return renderConAplicacion(<App />, { ruta, usuario })
 }
@@ -60,6 +60,18 @@ it('saca un número al azar o marca el del bombo diciendo cuántos iban', async 
     { partida: 9, numero: 0, cantadas: 2 },
     { partida: 9, numero: 3, cantadas: 3 },
   ]))
+})
+
+it('dice a quien dirige cuántos números faltan para tener un ganador', async () => {
+  abrir(estado(partida))
+  expect(await screen.findByText('¡Ya hay una tabla completa!')).toBeInTheDocument()
+})
+
+it('cuenta lo que falta mientras nadie completa', async () => {
+  abrir(estado(partida))
+  server.use(http.get('/api/eventos/5/juego/completos', () => HttpResponse.json({ total: 0, a_uno: 0, faltan: 3, cercanos: 2, hojas: [] })))
+  const aviso = await screen.findByText(/para tener un ganador/)
+  expect(aviso).toHaveTextContent('Faltan 3 números para tener un ganador (2 tablas a esa distancia)')
 })
 
 it('enseña el motivo cuando el servidor rechaza el número', async () => {

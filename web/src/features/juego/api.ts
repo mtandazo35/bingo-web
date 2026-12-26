@@ -33,6 +33,10 @@ export interface EstadoDeJuego {
 export interface Completos {
   total: number
   a_uno: number
+  /** Los números que le quedan al cartón más cercano a ganar. */
+  faltan: number
+  /** Cuántos cartones están a esa distancia. */
+  cercanos: number
   hojas: Ganador[]
 }
 

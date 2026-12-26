@@ -1,5 +1,5 @@
 /** El tablero de quien dirige el bingo: abrir jugadas, cantar números, comprobar cartones y anotar ganadores. */
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Dices, MonitorPlay, Square, Trophy, Undo2, X } from 'lucide-react'
 import { useParams, useSearchParams } from 'react-router'
 import { ConfirmarAccionDialog } from '@/components/ConfirmarAccionDialog'
@@ -70,7 +70,7 @@ function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: bo
           {abierta && (
             <section className="space-y-5 rounded-xl border bg-card p-4 sm:p-5">
               <Cantar
-                partida={partida} gestiona={gestiona} ocupado={accion.isPending}
+                partida={partida} gestiona={gestiona} ocupado={accion.isPending} falta={dirige && <LoQueFalta eventoId={evento.id} partida={partida} />}
                 alSacar={() => accion.mutate({ accion: 'cantar', partida: partida.id, numero: 0, cantadas: partida.bolas.length })}
                 alAnular={() => accion.mutate({ accion: 'anular', partida: partida.id, cantadas: partida.bolas.length })}
                 alCerrar={() => setCerrando(true)}
@@ -134,8 +134,22 @@ function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: bo
   )
 }
 
-function Cantar({ partida, gestiona, ocupado, alSacar, alAnular, alCerrar }: {
-  partida: Partida; gestiona: boolean; ocupado: boolean; alSacar: () => void; alAnular: () => void; alCerrar: () => void
+/** Cuántos números faltan, como poco, para que alguien gane. Solo para quien dirige. */
+function LoQueFalta({ eventoId, partida }: { eventoId: number; partida: Partida }) {
+  const { data } = useCompletos(eventoId, partida)
+  if (data === undefined || data.cercanos === 0) return null
+  const n = data.cercanos.toLocaleString('es')
+  return (
+    <p className={cn('w-fit rounded-lg px-3 py-1.5 font-medium', data.faltan === 0 ? 'bg-ok-suave text-ok' : 'bg-accent text-accent-foreground')}>
+      {data.faltan === 0
+        ? `¡Ya hay ${data.cercanos === 1 ? 'una tabla completa' : `${n} tablas completas`}!`
+        : <>{data.faltan === 1 ? 'Falta' : 'Faltan'} <strong className="text-xl tabular-nums">{data.faltan}</strong> {data.faltan === 1 ? 'número' : 'números'} para tener un ganador <span className="text-sm font-normal">({n} {data.cercanos === 1 ? 'tabla' : 'tablas'} a esa distancia)</span></>}
+    </p>
+  )
+}
+
+function Cantar({ partida, gestiona, ocupado, falta, alSacar, alAnular, alCerrar }: {
+  partida: Partida; gestiona: boolean; ocupado: boolean; falta: ReactNode; alSacar: () => void; alAnular: () => void; alCerrar: () => void
 }) {
   const ultima = partida.bolas.at(-1)
   return (
@@ -148,6 +162,7 @@ function Cantar({ partida, gestiona, ocupado, alSacar, alAnular, alCerrar }: {
           <strong className="text-foreground">{partida.bolas.length}</strong> de {MAX_BOLA} cantados
           {partida.bolas.length > 1 && <> · Antes: {partida.bolas.slice(-5, -1).reverse().map(cantada).join(', ')}</>}
         </p>
+        {falta}
         {gestiona && (
           <div className="flex flex-wrap gap-2">
             <Button size="lg" disabled={ocupado || partida.bolas.length === MAX_BOLA} onClick={alSacar}><Dices aria-hidden="true" />Sacar número</Button>

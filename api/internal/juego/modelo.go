@@ -63,9 +63,12 @@ type Estado struct {
 
 // Completos resume los cartones que ya completaron su figura entre las hojas que entran en la partida.
 type Completos struct {
-	Total int       `json:"total"`
-	AUno  int       `json:"a_uno"`
-	Hojas []Ganador `json:"hojas"`
+	Total int `json:"total"`
+	AUno  int `json:"a_uno"`
+	// Faltan son los números que le quedan al cartón más cercano a ganar, y Cercanos, cuántos están igual que él.
+	Faltan   int       `json:"faltan"`
+	Cercanos int       `json:"cercanos"`
+	Hojas    []Ganador `json:"hojas"`
 }
 
 // Tabla es un cartón de la hoja comprobada.

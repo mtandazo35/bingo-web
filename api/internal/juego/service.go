@@ -286,6 +286,12 @@ func (s *Service) Completos(ctx context.Context, id int64) (Completos, error) {
 			return c, err
 		}
 		faltan, bola := o.revisar(numeros)
+		if c.Cercanos == 0 || len(faltan) < c.Faltan {
+			c.Faltan, c.Cercanos = len(faltan), 0
+		}
+		if len(faltan) == c.Faltan {
+			c.Cercanos++
+		}
 		switch len(faltan) {
 		case 0:
 			g.Bola = bola
