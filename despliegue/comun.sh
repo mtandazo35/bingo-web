@@ -1,6 +1,8 @@
 # Funciones que comparten instalar.sh y actualizar.sh. Se lee con «source», desde la carpeta despliegue/.
 
 FORMA_DE_VERSION='^v[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$'
+# Donde GitHub deja las imágenes de cada versión (.github/workflows/imagenes.yml): <esto>-api y <esto>-web.
+IMAGENES="${BINGO_IMAGENES:-ghcr.io/mtandazo35/bingo-web}"
 
 leer_env() { sed -n "s/^$1=//p" .env | tail -n 1; }
 
@@ -24,6 +26,36 @@ fijar_version() {
     fijar_env BINGO_COMMIT "$(git rev-parse HEAD 2>/dev/null || echo desconocido)"
     fijar_env BINGO_FECHA "$(git log -1 --format=%cI 2>/dev/null || true)"
 }
+
+# ¿Están ya las dos imágenes de la versión $1? Tardan unos minutos en salir después de la etiqueta.
+imagenes_publicadas() {
+    local parte
+    for parte in api web; do
+        timeout 60 docker manifest inspect "$IMAGENES-$parte:$1" </dev/null >/dev/null 2>&1 || return 1
+    done
+}
+commit_de_imagen() { docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$1" 2>/dev/null || true; }
+
+# Descarga las imágenes de la versión $1 y las deja con el nombre que usa compose.yml. Solo valen si se construyeron del
+# commit $2, el de la etiqueta. Si ya estaban, no descarga nada.
+traer_imagenes() {
+    local parte publicada propia
+    for parte in api web; do
+        publicada="$IMAGENES-$parte:$1"; propia="bingo-web-$parte:$1"
+        [[ "$(commit_de_imagen "$propia")" != "$2" ]] || continue
+        timeout 1200 docker pull -q "$publicada" </dev/null || return 1
+        if [[ "$(commit_de_imagen "$publicada")" != "$2" ]]; then
+            echo "$publicada no se construyó del commit de esta versión: no se usa." >&2
+            docker image rm "$publicada" >/dev/null || true
+            return 1
+        fi
+        docker tag "$publicada" "$propia" && docker image rm "$publicada" >/dev/null || return 1
+    done
+}
+
+# El código ya va dentro de las imágenes: en el servidor solo se deja a la vista despliegue/.
+# Desde la raíz, que en una subcarpeta git no lo admite.
+solo_despliegue() { git -C .. sparse-checkout set --no-cone /despliegue/; }
 
 # Puerto de una instalación nueva: el 80 si se entra directo; el 8080 si solo escucha aquí, porque el 80 es del proxy.
 puerto_inicial() { if [[ "$1" == 127.0.0.1 ]]; then echo 8080; else echo 80; fi; }

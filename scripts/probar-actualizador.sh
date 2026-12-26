@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 # Prueba despliegue/actualizar.sh con un repositorio git de verdad y un Docker simulado, sin tocar nada del equipo.
-# Lo simulado no demuestra que Docker haga su parte: eso se prueba en un servidor (docs/modulos/actualizacion.md §9).
+# Lo simulado no demuestra que Docker haga su parte: eso lo prueba scripts/probar-docker.sh.
 set -Eeuo pipefail
 raiz="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+# Sin decir cuál, corre las siete secciones a la vez, cada una en su carpeta.
+if [[ $# == 0 ]]; then
+    procesos=(); malas=0
+    for n in 1 2 3 4 5 6 7; do bash "${BASH_SOURCE[0]}" "$n" > "$T/$n" 2>&1 & procesos+=($!); done
+    for n in 1 2 3 4 5 6 7; do wait "${procesos[n-1]}" || malas=$((malas + 1)); cat "$T/$n"; done
+    echo; if (( malas )); then echo "$malas secciones con fallos"; exit 1; fi; echo "Todo bien"; exit
+fi
 fallos=0
 bien() { echo "  ✓ $1"; }
 mal() { echo "  ✗ $1"; fallos=$((fallos + 1)); }
@@ -17,12 +24,19 @@ git config --global init.defaultBranch main; git config --global advice.detached
 mkdir -p "$T/bin"
 cat > "$T/bin/docker" <<'D'
 #!/usr/bin/env bash
-F="$FALSO"; echo "$*" >> "$F/ordenes"
+F="$FALSO"; todo="$*"; echo "$*" >> "$F/ordenes"
 version() { sed -n 's/^BINGO_VERSION=//p' .env; }
 case "$*" in
     "compose version") ;;
     "info "*) echo / ;;
-    "compose build api web") [[ "$BINGO_VERSION" != "$(cat "$F/no-construye")" ]] || exit 1; touch "$F/imagen-$BINGO_VERSION" ;;
+    # Las imágenes publicadas llevan el commit de su etiqueta, salvo que la prueba diga otra cosa en «ajena».
+    "manifest inspect "*) v="${*: -1}"; v="${v##*:}"; [[ "$v" != "$(cat "$F/aun-no")" ]] ;;
+    "pull -q "*) v="${*: -1}"; v="${v##*:}"; [[ "$v" != "$(cat "$F/no-descarga")" ]] || exit 1
+        if [[ "$v" == "$(cat "$F/ajena")" ]]; then echo otro; else git rev-parse "$v^{commit}"; fi > "$F/bajada-$v" ;;
+    "tag "*) v="$3"; [[ "$2" == ejemplo.test/bingo-*":${v##*:}" ]] || exit 1; cp "$F/bajada-${v##*:}" "$F/imagen-${v##*:}" ;;
+    "image inspect -f {{index "*" ejemplo.test/"*) cat "$F/bajada-${todo##*:}" ;;
+    "image inspect -f {{index "*) cat "$F/imagen-${todo##*:}" 2>/dev/null ;;
+    "image rm ejemplo.test/"*) ;;
     "compose stop web api") rm -f "$F/corre" "$F/abierta"; [[ ! -s "$F/no-para" ]] || exit 1 ;;
     "compose up "*" db") ;;
     "compose run --rm --no-deps -T web nginx -t") ;;
@@ -56,9 +70,10 @@ case "$*" in
 esac
 D
 chmod +x "$T/bin/docker"
+export BINGO_IMAGENES=ejemplo.test/bingo
 export PATH="$T/bin:$PATH" BINGO_ESPERA=0 BINGO_MINIMO_MB=1 BINGO_BLOQUEO=1
 
-publicar() { ( cd "$T/fuente"; echo "$1" > VERSION; git add -A; git commit -qm "$1"; git tag -a "$1" -m "Notas de $1" -m "Con \"comillas\", \\barra y tilde á"; git push -q origin main --tags ); }
+publicar() { ( cd "$T/fuente"; echo "$1" > despliegue/VERSION; echo "$1" > codigo.go; git add -A; git commit -qm "$1"; git tag -a "$1" -m "Notas de $1" -m "Con \"comillas\", \\barra y tilde á"; git push -q origin main --tags ); }
 
 preparar() { # deja instalada v1.0.0 y publicada v1.1.0
     rm -rf "$T/remoto.git" "$T/fuente" "$T/sitio" "$T/falso" "$T/buzon" "$T/reg" "$T/res"
@@ -71,37 +86,49 @@ preparar() { # deja instalada v1.0.0 y publicada v1.1.0
     publicar v1.1.0
     printf 'DB_CLAVE=secreto-de-prueba\nBINGO_VERSION=v1.0.0\nBINGO_COMMIT=%s\n' "$(git -C "$T/sitio" rev-parse HEAD)" > "$T/sitio/despliegue/.env"
     export FALSO="$T/falso" BINGO_ACTUALIZACION="$T/buzon" BINGO_REGISTROS="$T/reg" BINGO_RESPALDOS="$T/res"
-    for i in no-construye no-arranca no-responde migra-mal volcado-malo restaura-mal no-para luz ordenes; do : > "$FALSO/$i"; done
+    for i in aun-no no-descarga ajena no-arranca no-responde migra-mal volcado-malo restaura-mal no-para luz ordenes; do : > "$FALSO/$i"; done
     echo 0 > "$FALSO/volcados"; echo v1.0.0 > "$FALSO/corre"; echo v1.0.0 > "$FALSO/abierta"; touch "$FALSO/imagen-v1.0.0"; echo "m1|datos" > "$FALSO/base"
 }
 correr() { bash "$T/sitio/despliegue/actualizar.sh" "$@" > "$T/salida" 2>&1 && codigo=0 || codigo=$?; }
 estado() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d[sys.argv[2]])' "$T/buzon/estado/${2:-estado}.json" "$1"; }
 sigue_la_anterior() {
     es "corre la anterior, abierta" "$(cat "$FALSO/corre" "$FALSO/abierta" | tr '\n' ' ')" "v1.0.0 v1.0.0 "
-    es "código anterior" "$(cat "$T/sitio/VERSION")" v1.0.0
+    es "código anterior" "$(cat "$T/sitio/despliegue/VERSION")" v1.0.0
     es ".env anterior" "$(sed -n 's/^BINGO_VERSION=//p' "$T/sitio/despliegue/.env")" v1.0.0
 }
 
+seccion_1() {
 echo "Correcta, pedida desde la pantalla"
 preparar; echo '{"codigo":"p-1","version":"v1.1.0"}' > "$T/buzon/pedido/actualizar.json"; correr --pedidos
 es salida "$codigo" 0; es resultado "$(estado resultado)" correcta; es código "$(estado codigo)" p-1
-es "corre la nueva" "$(cat "$FALSO/corre")" v1.1.0; es "código nuevo" "$(cat "$T/sitio/VERSION")" v1.1.0
+es "corre la nueva" "$(cat "$FALSO/corre")" v1.1.0; es "código nuevo" "$(cat "$T/sitio/despliegue/VERSION")" v1.1.0
 es "clave intacta" "$(grep -c '^DB_CLAVE=secreto-de-prueba$' "$T/sitio/despliegue/.env")" 1
 es ".env solo lo lee su dueño" "$(stat -c %a "$T/sitio/despliegue/.env")" 600
 es "pedido retirado" "$(ls "$T/buzon/pedido")" ""
 es "pasos hechos" "$(estado pasos | grep -o "'hecho'" | wc -l)" 8
 es "el estado lo puede leer la API" "$(stat -c %a "$T/buzon/estado/estado.json")" 644
 es "respaldo reservado" "$(stat -c %a "$T"/res/*.tar.gz)" 600
+es "solo queda despliegue" "$(ls "$T/sitio")" despliegue
+es "sin nada a medias en git" "$(git -C "$T/sitio" status --short)" ""
+es "sin construir" "$(grep -c build "$FALSO/ordenes" | tr -d '\n'; grep -c -- --no-build "$FALSO/ordenes")" 22
 es "sin secretos en el estado" "$(cat "$T"/buzon/estado/*.json "$T"/reg/* | grep -c secreto || true)" 0
 es "los datos siguen" "$(cat "$FALSO/base")" "m1|datos+1"
+}
 
+seccion_2() {
 echo "Comprobar versiones"
 preparar; publicar v1.10.0; publicar v1.9.0; correr --comprobar
 es "la mayor, no la última" "$(estado version disponible)" v1.10.0
 es "notas con comillas" "$(estado notas disponible | tail -n 1)" 'Con "comillas", \barra y tilde á'
+preparar; publicar v1.2.0; echo v1.2.0 > "$FALSO/aun-no"; correr --comprobar
+es "sin imágenes todavía: ofrece la de antes" "$(estado version disponible)" v1.1.0
+es "y lo dice" "$(estado error disponible)" "La versión v1.2.0 todavía no se puede descargar. Prueba en unos minutos."
+correr v1.2.0; es "y no la instala" "$(estado mensaje)" "Esa versión todavía no se puede descargar. Prueba en unos minutos. No se cambió nada."; sigue_la_anterior
 rm -rf "$T/remoto.git"; correr --comprobar
 es "sin repositorio lo dice" "$(estado error disponible)" "No se pudo consultar el repositorio."
+}
 
+seccion_3() {
 echo "Rechazos: no cambia nada"
 for v in 'v9.9.9' 'v1.0.0' '../../etc' 'v1.1.0;id' '$(id)' 'main' ''; do
     preparar; correr "$v"; es "«$v» rechazada" "$(estado resultado)" abortada
@@ -110,12 +137,14 @@ done
 preparar; correr v1.1.0; correr v1.0.0; es "anterior rechazada" "$(estado mensaje)" "Esa versión es anterior a la instalada. No se cambió nada."
 preparar; ( cd "$T/fuente"; git checkout -qb aparte; git commit -q --allow-empty -m x; git tag v2.0.0; git push -q origin v2.0.0 )
 correr v2.0.0; es "fuera de main" "$(estado mensaje)" "Esa versión no está publicada en la rama principal. No se cambió nada."
-preparar; echo x >> "$T/sitio/VERSION"; correr v1.1.0; es "cambios a mano" "$(estado resultado)" abortada; es "y se respetan" "$(tail -n1 "$T/sitio/VERSION")" x
+preparar; echo x >> "$T/sitio/despliegue/VERSION"; correr v1.1.0; es "cambios a mano" "$(estado resultado)" abortada; es "y se respetan" "$(tail -n1 "$T/sitio/despliegue/VERSION")" x
 preparar; BINGO_MINIMO_MB=999999999 correr v1.1.0; es "sin espacio" "$(estado paso_fallido)" espacio; sigue_la_anterior
 
 preparar; publicar v0.9.0; correr v0.9.0; es "número menor puesto más adelante" "$(estado mensaje)" "Esa versión es anterior a la instalada. No se cambió nada."
 preparar; correr --comprobar; ( cd "$T/fuente"; git push -q origin :refs/tags/v1.1.0 ); correr v1.1.0; es "etiqueta retirada" "$(estado mensaje)" "Esa versión no existe. No se cambió nada."
+}
 
+seccion_4() {
 echo "Pedidos manipulados"
 for p in '{"codigo":"../x","version":"v1.1.0"}' 'basura' ''; do
     preparar; printf '%s' "$p" > "$T/buzon/pedido/actualizar.json"; correr --pedidos
@@ -123,12 +152,16 @@ for p in '{"codigo":"../x","version":"v1.1.0"}' 'basura' ''; do
 done
 preparar; ln -s /etc/passwd "$T/buzon/pedido/actualizar.json"; correr --pedidos; es "enlace descartado" "$(ls "$T/buzon/pedido" "$T/buzon/estado" | grep -c json || true)" 0
 preparar; echo '{"codigo":"p-1","version":"v1.1.0\";id"}' > "$T/buzon/pedido/actualizar.json"; correr --pedidos; es "versión manipulada" "$(estado resultado)" abortada; sigue_la_anterior
+}
 
+seccion_5() {
 echo "Fallos a mitad"
 preparar; echo 1 > "$FALSO/volcado-malo"; correr v1.1.0; es "respaldo malo: aborta" "$(estado resultado) $(estado paso_fallido)" "abortada respaldo"; sigue_la_anterior
 es "sin detener nada" "$(grep -c stop "$FALSO/ordenes" || true)" 0
-preparar; echo v1.1.0 > "$FALSO/no-construye"; correr v1.1.0; es "no construye: aborta" "$(estado resultado) $(estado paso_fallido)" "abortada construir"; sigue_la_anterior
-es "sin detener nada" "$(grep -c stop "$FALSO/ordenes" || true)" 0
+for f in no-descarga ajena; do
+    preparar; echo v1.1.0 > "$FALSO/$f"; correr v1.1.0; es "$f: aborta" "$(estado resultado) $(estado paso_fallido)" "abortada construir"; sigue_la_anterior
+    es "sin detener nada" "$(grep -c stop "$FALSO/ordenes" || true)" 0
+done
 preparar; echo 2 > "$FALSO/volcado-malo"; correr v1.1.0; es "falla el volcado del corte: vuelve" "$(estado resultado) $(estado paso_fallido)" "revertida recrear"; sigue_la_anterior
 for f in no-arranca no-responde; do
     preparar; echo v1.1.0 > "$FALSO/$f"; correr v1.1.0; es "$f: vuelve" "$(estado resultado)" revertida; sigue_la_anterior
@@ -141,7 +174,9 @@ preparar; echo v1.1.0 > "$FALSO/no-arranca"; correr v1.1.0; es "no se abrió con
 preparar; echo v1.1.0 > "$FALSO/migra-mal"; correr v1.1.0; es "migración rota: vuelve" "$(estado resultado)" revertida; sigue_la_anterior
 es "base como en el corte" "$(cat "$FALSO/base")" "m1|datos+1"
 preparar; echo v1.1.0 > "$FALSO/no-arranca"; rm "$FALSO/imagen-v1.0.0"; correr v1.1.0; es "si tampoco vuelve, lo dice" "$(estado resultado)" fallida
+}
 
+seccion_6() {
 echo "Interrupciones"
 # «luz» mata al script con -9 justo al arrancar la versión nueva.
 preparar; echo v1.1.0 > "$FALSO/luz"; correr v1.1.0; es "queda a medias" "$(estado en_curso)" True
@@ -151,11 +186,15 @@ correr --comprobar; es "o vuelve, con su base" "$(estado resultado) $(cat "$FALS
 preparar; mkdir -p "$T/buzon/estado"; echo '{"codigo":"p-9","origen":"panel","desde":"v1.0.0","hasta":"v1.1.0","inicio":"2026-01-01T00:00:00Z","fin":null,"en_curso":true}' > "$T/buzon/estado/estado.json"
 correr --comprobar; es "antes de cambiar nada" "$(estado codigo) $(estado resultado)" "p-9 abortada"; sigue_la_anterior
 preparar; exec 8>"$T/buzon/bloqueo"; flock 8; correr v1.1.0; es "dos a la vez no" "$codigo" 1; exec 8>&-; sigue_la_anterior
+}
 
+seccion_7() {
 echo "Rotación"
 preparar; for i in 1 2 3 4 5 6; do publicar "v1.$((i + 1)).0"; echo 5 > "$FALSO/volcados"; correr "v1.$((i + 1)).0"; es "v1.$((i + 1)).0" "$(estado resultado)" correcta; sleep 1; done
 es "cinco respaldos" "$(ls "$T/res" | grep -c 'tar.gz')" 5; es "y sus volcados" "$(ls "$T/res" | grep -c 'dump')" 10
 es "cinco registros" "$(ls "$T/reg" | wc -l)" 5
 es "quedan la actual y la anterior" "$(ls "$FALSO" | grep imagen | tr '\n' ' ')" "imagen-v1.6.0 imagen-v1.7.0 "
+}
 
-echo; if (( fallos )); then echo "$fallos fallos"; exit 1; fi; echo "Todo bien"
+"seccion_$1"
+exit $(( fallos > 0 ))

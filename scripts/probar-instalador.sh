@@ -15,7 +15,8 @@ mkdir "$T/bin"
 printf '#!/bin/sh\necho "${UID_FALSO:-0}"\n' > "$T/bin/id"
 # Se tragan la entrada, como los de verdad: si el script no los aísla, se comen el resto de sí mismo.
 printf '#!/bin/sh\ncat >/dev/null\n' > "$T/bin/apt-get"
-printf '#!/bin/sh\n[ -z "$SIN_COMPOSE" ]\n' > "$T/bin/docker"
+printf '#!/bin/sh\n[ "$1" != manifest ] || { [ -z "$SIN_IMAGENES" ]; exit; }\n[ -z "$SIN_COMPOSE" ]\n' > "$T/bin/docker"
+printf '#!/bin/sh\necho "${MAQUINA:-x86_64}"\n' > "$T/bin/uname"
 chmod +x "$T/bin/"*
 export PATH="$T/bin:$PATH"
 
@@ -24,13 +25,13 @@ preparar() {
     git init -q --bare "$T/remoto.git"; git clone -q "$T/remoto.git" "$T/fuente" 2>/dev/null
     mkdir "$T/fuente/despliegue"
     cat > "$T/fuente/despliegue/instalar.sh" <<'D'
-cd "$(dirname "$0")"; cat >/dev/null; cat ../VERSION >> ../levantado
+cd "$(dirname "$0")"; cat >/dev/null; cat VERSION >> ../levantado
 [ -f .env ] || echo "WEB_BIND=${WEB_BIND:-127.0.0.1}" > .env
 D
     printf '.env\nlevantado\n' > "$T/fuente/.gitignore"
     publicar uno
 }
-publicar() { ( cd "$T/fuente"; echo "$1" > VERSION; git add -A; git commit -qm "$1"; [[ "$1" != v* ]] || git tag -a "$1" -m "$1"; git push -q origin main --tags ); }
+publicar() { ( cd "$T/fuente"; echo "$1" > despliegue/VERSION; echo "$1" > codigo.go; git add -A; git commit -qm "$1"; [[ "$1" != v* ]] || git tag -a "$1" -m "$1"; git push -q origin main --tags ); }
 # Como en la vida real: el script entra por la entrada estándar y sin terminal.
 correr() {
     BINGO_URL_PUBLICA="${PUBLICA:-$T/remoto.git}" BINGO_URL_PRIVADA="${PRIVADA:-$T/nada.git}" BINGO_DIR="$T/sitio" BINGO_HOME="$T/casa" \
@@ -43,10 +44,14 @@ es salida "$codigo" 0; es "sin versiones, main" "$(cat "$T/sitio/levantado")" un
 es "sin llave" "$(ls -A "$T/casa")" ""
 preparar; publicar v1.9.0; publicar v1.10.0; publicar v1.2.0-beta; publicar suelto; correr
 es "la última versión publicada" "$(cat "$T/sitio/levantado")" v1.10.0
+es "solo la carpeta despliegue" "$(ls "$T/sitio" | tr '\n' ' ')" "despliegue levantado "
 publicar v2.0.0; echo CLAVE=x >> "$T/sitio/despliegue/.env"; correr
 es "repetir: salida" "$codigo" 0; es "no cambia de versión" "$(tail -n1 "$T/sitio/levantado")" v1.10.0
 es "respeta .env" "$(grep -c CLAVE=x "$T/sitio/despliegue/.env")" 1
 preparar; WEB_BIND=0.0.0.0 correr; es "pasa las variables" "$(cat "$T/sitio/despliegue/.env")" WEB_BIND=0.0.0.0
+
+preparar; publicar v1.0.0; SIN_IMAGENES=1 correr
+es "sin imágenes publicadas, trae el código" "$(ls "$T/sitio" | tr '\n' ' ')" "codigo.go despliegue levantado "
 
 echo "Repositorio privado"
 preparar; PUBLICA="$T/nada.git" correr
@@ -58,6 +63,7 @@ es "con permiso, instala" "$codigo $(cat "$T/sitio/levantado")" "0 uno"; es "mis
 es "una sola entrada en la configuración" "$(grep -c '^Host ' "$T/casa/.ssh/config")" 1
 
 echo "Rechazos"
+preparar; MAQUINA=aarch64 correr; es "otro procesador" "$codigo" 1; dice "lo dice" "x86_64"
 preparar; UID_FALSO=1000 correr; es "sin root" "$codigo" 1; dice "lo dice" "como root"
 preparar; mkdir "$T/sitio"; echo mio > "$T/sitio/nota"; correr; es "carpeta ajena" "$codigo $(cat "$T/sitio/nota")" "1 mio"
 preparar; SIN_COMPOSE=1 correr; es "Docker sin compose: no lo toca" "$codigo" 1; dice "lo dice" "sin el complemento compose"

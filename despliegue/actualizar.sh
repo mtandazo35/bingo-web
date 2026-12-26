@@ -161,9 +161,14 @@ traer_etiquetas() {
 }
 
 comprobar_versiones() {
-    local error="" version commit="" fecha="" notas=""
+    local error="" version="" commit="" fecha="" notas="" instalada candidata
+    instalada="$(leer_env BINGO_VERSION)"
     traer_etiquetas || error="No se pudo consultar el repositorio."
-    version="$(git tag --merged refs/remotes/origin/main --list 'v*' 2>/dev/null | grep -E "$FORMA_DE_VERSION" | sort -V | tail -n 1)" || version=""
+    # La más alta que ya se puede descargar: entre la etiqueta y sus imágenes pasan unos minutos.
+    while read -r candidata; do
+        if [[ "$candidata" == "$instalada" ]] || imagenes_publicadas "$candidata"; then version="$candidata"; break; fi
+        error="${error:-La versión $candidata todavía no se puede descargar. Prueba en unos minutos.}"
+    done < <(git tag --merged refs/remotes/origin/main --list 'v*' 2>/dev/null | grep -E "$FORMA_DE_VERSION" | sort -rV | sed 5q)
     if [[ -n "$version" ]]; then
         commit="$(git rev-parse "refs/tags/$version^{commit}")"
         fecha="$(git log -1 --format=%cI "$commit")"
@@ -199,6 +204,7 @@ actualizar() { # version codigo origen
         [[ "$DESDE" != "$HASTA" && "$(printf '%s\n' "$DESDE" "$HASTA" | sort -V | tail -n 1)" == "$HASTA" ]] ||
             fallar "Esa versión es anterior a la instalada."
     fi
+    imagenes_publicadas "$HASTA" || fallar "Esa versión todavía no se puede descargar. Prueba en unos minutos."
 
     paso espacio
     for carpeta in "$DIR_RESPALDOS" "$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || echo /)"; do
@@ -219,10 +225,11 @@ actualizar() { # version codigo origen
     paso traer
     fase codigo
     git checkout -q --detach "$commit" 2>>"$REGISTRO" || fallar "No se pudo traer la versión."
+    solo_despliegue >>"$REGISTRO" 2>&1 || anotar "Aviso: no se pudo quitar de la carpeta el código que ya no hace falta."
 
     paso construir
-    BINGO_VERSION="$HASTA" BINGO_COMMIT="$commit" BINGO_FECHA="$(git log -1 --format=%cI)" \
-        timeout 2700 docker compose build api web </dev/null >>"$REGISTRO" 2>&1 || fallar "No se pudo construir la versión nueva."
+    # El paso conserva su nombre: lo conocen la API y las pantallas de versiones anteriores.
+    traer_imagenes "$HASTA" "$commit" >>"$REGISTRO" 2>&1 || fallar "No se pudo descargar la versión nueva."
 
     paso recrear
     fase parada

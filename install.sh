@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Instala Bingo web en un servidor Debian o Ubuntu recién puesto: Docker si falta, el código en /root/bingo-web y el
-# sistema en marcha.
+# Instala Bingo web en un servidor Debian o Ubuntu recién puesto: Docker si falta, la carpeta /root/bingo-web y el
+# sistema en marcha, con las imágenes ya construidas.
 #
 #   curl -fsSL https://raw.githubusercontent.com/mtandazo35/bingo-web/main/install.sh | sudo bash
 #
@@ -12,6 +12,7 @@ REPO="${BINGO_REPO:-mtandazo35/bingo-web}"
 DIR="${BINGO_DIR:-/root/bingo-web}"
 URL_PUBLICA="${BINGO_URL_PUBLICA:-https://github.com/$REPO.git}"
 URL_PRIVADA="${BINGO_URL_PRIVADA:-git@github-bingo-web:$REPO.git}"
+IMAGENES="${BINGO_IMAGENES:-ghcr.io/mtandazo35/bingo-web}"
 export GIT_TERMINAL_PROMPT=0
 
 falla() { echo "ERROR: $*" >&2; exit 1; }
@@ -67,6 +68,10 @@ preparar_llave() {
     done
     falla "guarda la llave en GitHub y repite este mismo comando."
 }
+tiene_imagenes() {
+    timeout 60 docker manifest inspect "$IMAGENES-api:$1" </dev/null >/dev/null 2>&1 &&
+        timeout 60 docker manifest inspect "$IMAGENES-web:$1" </dev/null >/dev/null 2>&1
+}
 tiene_acceso() { GIT_SSH_COMMAND="ssh -o BatchMode=yes" git ls-remote "$1" HEAD </dev/null >/dev/null 2>&1; }
 
 traer_codigo() {
@@ -75,12 +80,15 @@ traer_codigo() {
         [[ ! -e "$DIR" || -z "$(ls -A "$DIR")" ]] || falla "$DIR existe y no es una copia de este sistema: no la toco."
         url="$URL_PUBLICA"
         tiene_acceso "$url" || { preparar_llave; url="$URL_PRIVADA"; }
-        paso "Descargando el código en $DIR"
-        git clone -q "$url" "$DIR" </dev/null
+        paso "Descargando el sistema en $DIR"
+        git clone -q --no-checkout "$url" "$DIR" </dev/null
     fi
     # La última versión publicada en main; si aún no hay ninguna, main.
     version="$(git -C "$DIR" tag --list 'v*' --merged origin/main --sort=-v:refname | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && !n++')"
-    if [[ -n "$version" ]]; then git -C "$DIR" checkout -q --detach "$version"; fi
+    # Con las imágenes ya construidas basta la carpeta despliegue/; sin ellas hace falta el código para construirlas aquí.
+    if [[ -n "$version" ]] && tiene_imagenes "$version"; then git -C "$DIR" sparse-checkout set --no-cone /despliegue/
+    else git -C "$DIR" sparse-checkout disable; fi
+    git -C "$DIR" checkout -q --detach "${version:-origin/main}"
     echo "Versión: ${version:-main (todavía no hay ninguna publicada)}"
 }
 
@@ -88,6 +96,7 @@ principal() {
     [[ "$(id -u)" == 0 ]] || falla "ejecútalo como root o con sudo."
     export HOME=/root
     [[ -z "${BINGO_HOME:-}" ]] || HOME="$BINGO_HOME"
+    [[ "$(uname -m)" == x86_64 ]] || falla "las imágenes son para servidores x86_64 (amd64)."
     paso "Comprobando el servidor"
     instalar_paquetes
     if [[ -f "$DIR/despliegue/.env" ]]; then
@@ -95,7 +104,7 @@ principal() {
     else
         traer_codigo
     fi
-    paso "Construyendo y levantando (la primera vez tarda unos minutos)"
+    paso "Levantando el sistema (la primera vez tarda unos minutos)"
     bash "$DIR/despliegue/instalar.sh" </dev/null
 }
 

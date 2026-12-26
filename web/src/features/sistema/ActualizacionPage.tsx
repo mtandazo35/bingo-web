@@ -27,7 +27,7 @@ const PASOS: Readonly<Record<string, string>> = {
   espacio: 'Comprobar el espacio en disco',
   respaldo: 'Hacer el respaldo y verificarlo',
   traer: 'Traer la versión nueva',
-  construir: 'Prepararla (puede tardar varios minutos)',
+  construir: 'Descargarla (puede tardar unos minutos)',
   recrear: 'Cambiar a la versión nueva (corte breve)',
   salud: 'Comprobar que funciona',
   limpiar: 'Limpiar lo antiguo',

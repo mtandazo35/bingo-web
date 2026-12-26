@@ -24,10 +24,20 @@ if [[ ! -f .env ]]; then
     echo "Creado despliegue/.env"
 fi
 
-fijar_version "$(version_del_codigo)"
+version="$(version_del_codigo)"
+fijar_version "$version"
 # Antes de levantar: si las carpetas no existieran, Docker las crearía de root y la API no podría escribir.
 bash instalar-actualizador.sh || echo "Aviso: el sistema funciona, pero no se podrá actualizar desde la pantalla." >&2
-docker compose up -d --build --wait
+# Una versión publicada se descarga ya construida. Una copia de desarrollo, o cambiada a mano, se construye aquí.
+if [[ "$version" != desarrollo ]] && git diff --quiet HEAD -- && traer_imagenes "$version" "$(git rev-parse HEAD)"; then
+    docker compose up -d --no-build --wait
+elif [[ -f ../api/Dockerfile && -f ../web/Dockerfile ]]; then
+    echo "Construyendo las imágenes en este equipo: tarda unos minutos."
+    docker compose up -d --build --wait
+else
+    echo "No se pudieron descargar las imágenes de la versión $version. Revisa la conexión y repite." >&2
+    exit 1
+fi
 
 admins="$(docker compose exec -T db psql -U bingo -d bingo -tAc 'SELECT count(*) FROM usuarios')"
 usuario=""; clave=""

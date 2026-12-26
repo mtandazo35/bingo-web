@@ -1,0 +1,59 @@
+# Construye las imágenes, prueba con Docker de verdad y, si es una versión (vX.Y.Z), las publica para los servidores.
+name: Imágenes
+on:
+  push:
+    branches: ['**']
+    tags: ['v*.*.*']
+    paths: ['api/**', 'web/**', 'despliegue/**', 'scripts/**', 'install.sh', '.github/workflows/**']
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        modo: [nueva, antigua]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Docker con el almacén de imágenes de las instalaciones nuevas
+        run: |
+          echo '{"features":{"containerd-snapshotter":true}}' | sudo tee /etc/docker/daemon.json
+          sudo systemctl restart docker
+          docker version --format '{{.Server.Version}}'; docker info -f '{{.DriverStatus}}'
+      - run: sudo BINGO_DESECHABLE=si bash scripts/probar-docker.sh ${{ matrix.modo }}
+
+  publicar:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: probar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency: publicar
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGENES: ghcr.io/${{ github.repository }}
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Solo versiones de la rama principal
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$ ]]
+          git merge-base --is-ancestor HEAD origin/main
+      - name: Construir y publicar
+        env:
+          CLAVE: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$CLAVE"
+          bash scripts/construir-imagenes.sh "$IMAGENES" "$VERSION" "$(git rev-parse HEAD)" "$(git log -1 --format=%cI)"
+          for parte in api web; do
+            # Una imagen publicada no se cambia: al repetir, solo se sube la que falte.
+            if docker manifest inspect "$IMAGENES-$parte:$VERSION" >/dev/null 2>&1; then echo "$parte: ya estaba"
+            else docker push "$IMAGENES-$parte:$VERSION"; fi
+          done
