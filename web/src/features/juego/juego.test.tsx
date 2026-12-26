@@ -7,18 +7,19 @@ import { server } from '@/test/server'
 import { JuegoPage, JugarPage, PantallaPage } from '.'
 import type { EstadoDeJuego, Partida } from './api'
 import { leerHoja, nombreDeJuego } from './bolas'
+import { MODALIDADES, seJuega } from './modalidades'
 
 const llena = '1111111111110111111111111'
 const partida: Partida = {
-  id: 9, numero: 1, tablas: [1], hoja_desde: 1, hoja_hasta: 10, bolas: [7, 22], abierta: true, creada_en: '2027-01-02T19:00:00Z', cerrada_en: null, ganadores: [],
+  id: 9, numero: 1, modalidad: 'llena', tablas: [1], hoja_desde: 1, hoja_hasta: 10, bolas: [7, 22], abierta: true, creada_en: '2027-01-02T19:00:00Z', cerrada_en: null, ganadores: [],
 }
 const estado = (p: Partida | null, evento: Partial<EstadoDeJuego['evento']> = {}): EstadoDeJuego => ({
-  evento: { id: 5, titulo: 'Bingo de prueba', subtitulo: '', color: '#1e3a5f', tablas_por_hoja: 2, figuras: [llena, llena], archivado: false, hojas: 10, primera_hoja: 1, ultima_hoja: 10, ...evento },
+  evento: { id: 5, titulo: 'Bingo de prueba', subtitulo: '', color: '#1e3a5f', tablas_por_hoja: 2, figuras: [llena, llena], archivado: false, terminado: false, hojas: 10, primera_hoja: 1, ultima_hoja: 10, ...evento },
   partida: p, anteriores: [],
 })
 
 function App() {
-  return useRoutes([{ path: '/eventos/:id/juego', element: <JuegoPage /> }, { path: '/jugar', element: <JugarPage /> }, { path: '/pantalla/:id', element: <PantallaPage /> }])
+  return useRoutes([{ path: '/eventos/:id/juego', element: <JuegoPage /> }, { path: '/jugar/:id', element: <JuegoPage /> }, { path: '/jugar', element: <JugarPage /> }, { path: '/pantalla/:id', element: <PantallaPage /> }])
 }
 function abrir(e: EstadoDeJuego, ruta = '/eventos/5/juego', usuario = meOperador) {
   server.use(
@@ -44,8 +45,8 @@ it('lee el número, el código o el enlace del QR', () => {
   expect(leerHoja('https://bingo.example/eventos/5/juego?hoja=ABCD2345')).toBe('ABCD2345')
   // El 0, el 1, la I, la L y la O no se usan en los códigos.
   for (const malo of ['', '12345678', 'ABCD234', 'ABCD2340', 'ABCD234I', 'ABCD23456']) expect(leerHoja(malo)).toBeNull()
-  expect(nombreDeJuego([1, 2], [llena, llena])).toBe('Todas las tablas')
-  expect(nombreDeJuego([1, 2, 4], [llena, llena, llena, llena])).toBe('Tablas 1, 2 y 4')
+  expect(nombreDeJuego({ tablas: [1, 2], modalidad: 'llena' }, [llena, llena])).toBe('Todas las tablas')
+  expect(nombreDeJuego({ tablas: [1, 2, 4], modalidad: 'llena' }, [llena, llena, llena, llena])).toBe('Tablas 1, 2 y 4')
 })
 
 it('saca un número al azar o marca el del bombo diciendo cuántos iban', async () => {
@@ -94,7 +95,7 @@ it('comprueba un cartón desde el QR y solo deja anotar la tabla completa', asyn
   const numeros = Array.from({ length: 25 }, (_, i) => (i === 12 ? 0 : (i % 5) * 15 + Math.floor(i / 5) + 1))
   server.use(http.get('/api/eventos/5/juego/hoja/ABCD2345', () => HttpResponse.json({
     hoja: 4, codigo: 'ABCD2345', en_juego: true,
-    tablas: [{ tabla: 1, numeros, faltan: [], bola: 2, ganador: false }, { tabla: 2, numeros, faltan: [61], bola: 0, ganador: false }],
+    tablas: [{ tabla: 1, numeros, faltan: [], quedan: 0, bola: 2, ganador: false }, { tabla: 2, numeros, faltan: [61], quedan: 1, bola: 0, ganador: false }],
   })))
   const cuerpos = alPulsar('premiar', () => HttpResponse.json(estado({ ...partida, ganadores: [{ hoja: 4, tabla: 1, bola: 2 }] })))
   const { user } = abrir(estado({ ...partida, tablas: [1, 2] }), '/eventos/5/juego?hoja=ABCD2345')
@@ -122,7 +123,7 @@ it('propone la tabla que sigue a la última jugada', async () => {
   const cuerpos = alPulsar('abrir', () => HttpResponse.json(estado({ ...partida, id: 10, numero: 2, tablas: [2], bolas: [] })))
   const { user } = abrir(estado({ ...partida, abierta: false }))
   await user.click(await screen.findByRole('button', { name: 'Empezar' }))
-  await waitFor(() => expect(cuerpos).toEqual([{ tablas: [2], desde: 1, hasta: 10 }]))
+  await waitFor(() => expect(cuerpos).toEqual([{ modalidad: 'llena', tablas: [2], desde: 1, hasta: 10 }]))
 })
 
 it('inicia una jugada desde su apartado eligiendo bingo, tablas y hojas', async () => {
@@ -134,12 +135,43 @@ it('inicia una jugada desde su apartado eligiendo bingo, tablas y hojas', async 
   // Solo se ofrecen los bingos que ya tienen hojas.
   expect(await screen.findByLabelText('Bingo')).toHaveTextContent(/^Bingo de prueba$/)
   await user.click(await screen.findByRole('checkbox', { name: /Tabla 2/ }))
+  await user.click(screen.getByRole('radio', { name: /Quina/ }))
   await user.clear(screen.getByLabelText('Hasta la hoja'))
   await user.type(screen.getByLabelText('Hasta la hoja'), '4')
   await user.click(screen.getByRole('button', { name: 'Empezar' }))
-  await waitFor(() => expect(cuerpos).toEqual([{ tablas: [1, 2], desde: 1, hasta: 4 }]))
+  await waitFor(() => expect(cuerpos).toEqual([{ modalidad: 'quina', tablas: [1, 2], desde: 1, hasta: 4 }]))
   // Ya empezada, lleva al tablero.
   expect(await screen.findByRole('button', { name: 'Sacar número' })).toBeInTheDocument()
+})
+
+it('solo ofrece las formas de ganar que caben en las tablas elegidas', async () => {
+  const equis = '1000101010000000101010001'
+  expect((['llena', 'quina', 'cruz', 'loco'] as const).map((m) => seJuega(m, equis))).toEqual([true, true, false, true])
+  expect(MODALIDADES.every((m) => seJuega(m.clave, llena))).toBe(true)
+  const { user } = abrir(estado(null, { figuras: [llena, equis] }))
+  const cruz = await screen.findByRole('radio', { name: /Cruz/ })
+  await user.click(cruz)
+  expect(screen.getByRole('button', { name: 'Empezar' })).toBeEnabled()
+  await user.click(screen.getByRole('checkbox', { name: /Tabla 2/ }))
+  expect(cruz).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Empezar' })).toBeDisabled()
+})
+
+it('el tablero vuelve a «Iniciar jugada», también si se entró por el bingo', async () => {
+  abrir(estado(partida))
+  expect(await screen.findByRole('link', { name: 'Volver a iniciar jugada' })).toHaveAttribute('href', '/jugar?bingo=5')
+})
+
+it('termina el bingo con una sola jugada y se puede continuar', async () => {
+  const fin = estado({ ...partida, abierta: false }, { terminado: true })
+  const terminados = alPulsar('terminar', () => HttpResponse.json(fin))
+  const continuados = alPulsar('continuar', () => HttpResponse.json(estado({ ...partida, abierta: false })))
+  const { user } = abrir(estado({ ...partida, abierta: false }))
+  await user.click(await screen.findByRole('button', { name: 'Terminar el bingo' }))
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Terminar el bingo' }))
+  await user.click(await screen.findByRole('button', { name: 'Continuar el bingo' }))
+  expect(await screen.findByRole('button', { name: 'Empezar' })).toBeInTheDocument()
+  expect([terminados, continuados]).toEqual([[{ partida: 9 }], [{ partida: 9 }]])
 })
 
 it('no deja empezar sin ninguna tabla', async () => {

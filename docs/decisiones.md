@@ -37,6 +37,9 @@ Lo que decidió el dueño del sistema. **Manda** sobre el contrato, las especifi
 | 2026-12-25 | Las líneas de las tablas son siempre negras, no del color del bingo | Pedido del dueño; con un color blanco desaparecía el borde |
 | 2026-12-25 | El centro se elige en «Casilla del centro» (texto o número) y vale con cualquier figura | Pedido del dueño: escondido en la lista de figuras no se encontraba. Se guarda en la propia máscara, sin columna nueva |
 | 2026-12-26 | `install.sh` instala la última versión publicada y, si ya hay instalación, no cambia de versión | Actualizar siempre pasa por `actualizar.sh`, que respalda y sabe volver atrás |
+| 2026-12-26 | Cada jugada se gana con tabla llena, quina (línea horizontal, vertical o diagonal), cruz o bingo loco (los 5 primeros números de la tabla) | Pedido del dueño. El centro libre cuenta en las líneas y no en el bingo loco |
+| 2026-12-26 | «Terminar el bingo» acaba sin jugar todas las tablas y se puede continuar | Pedido del dueño; no es archivar: el bingo sigue en la lista |
+| 2026-12-26 | El tablero vive en `/jugar/{id}`; el enlace del QR (`/eventos/{id}/juego`) lleva allí | Pedido del dueño: volver debe llevar a «Iniciar jugada» |
 | 2026-12-26 | Al completarse una tabla, quien dirige ve cuál es y decide si sale en la pantalla del público | Pedido del dueño. Mostrarla es anotarla como ganadora; quitarla la borra de las dos partes |
 | 2026-12-26 | Cada tabla se numera «hoja-tabla» (00012-2) | Pedido del dueño. Sale del número de hoja: no se guarda nada y sirve también para lo ya generado |
 | 2026-12-26 | El QR de las hojas es opcional en cada bingo; por defecto se imprime | Pedido del dueño. Se puede cambiar con hojas ya generadas: es solo aspecto |

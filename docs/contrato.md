@@ -173,9 +173,10 @@ Leer: `eventos:ver`. Todo `POST`: `eventos:jugar`; responde con el estado comple
 | Ruta | Qué hace |
 |---|---|
 | `GET …/juego` | Evento, última partida (abierta o cerrada) y anteriores |
+| `POST …/juego/terminar` · `/continuar` (`partida`) | Dan el bingo por acabado (cierra la jugada en curso) o lo deshacen |
 | `GET …/juego/completos` | Cuántas tablas completaron la figura y cuántas están a un número; `faltan`: números que le quedan a la más cercana, y `cercanos`, cuántas están igual. Exige `eventos:jugar` |
 | `GET …/juego/hoja/{número o código}` | Qué le falta a cada tabla de esa hoja y su código; 404 si no es de este bingo |
-| `POST …/juego/abrir` (`tablas`, `desde` y `hasta`: hojas que entran; 0 y 0 = todas) · `/cerrar` · `/reabrir` | Partida |
+| `POST …/juego/abrir` (`modalidad`: `llena`, `quina`, `cruz` o `loco`, vacía = `llena`; `tablas`, `desde` y `hasta`: hojas que entran; 0 y 0 = todas) · `/cerrar` · `/reabrir` | Partida |
 | `POST …/juego/cantar` (`partida`, `numero`, `cantadas`) | `numero` 0 lo saca al azar |
 | `POST …/juego/anular` (`partida`, `cantadas`) | Quita el último |
 | `POST …/juego/premiar` (`codigo` o `hoja`, `tabla`; desde entonces lo ve el público) · `/quitar-premio` (`hoja`, `tabla`) | Ganadores |
@@ -183,5 +184,5 @@ Leer: `eventos:ver`. Todo `POST`: `eventos:jugar`; responde con el estado comple
 - `partida` y `cantadas` son lo que veía quien pide: si ya no coincide, 409 `partida_cambio` y no se hace nada.
 - Una partida abierta por bingo como mucho. Mientras dure no se generan hojas ni se archiva (409 `partida_abierta`).
 - Otros 409: `numero_repetido`, `carton_incompleto`, `con_ganadores`, `partida_cerrada`, `sin_hojas`, `sin_numeros`,
-  `evento_archivado`.
+  `evento_archivado`, `bingo_terminado`.
 - El QR de la hoja lleva `{PUBLIC_URL}/eventos/{id}/juego?hoja={codigo}`; sin `PUBLIC_URL`, solo el código. Con `encabezado.sin_qr` no se imprime.

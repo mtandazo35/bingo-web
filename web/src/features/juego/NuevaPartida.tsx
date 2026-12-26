@@ -1,15 +1,17 @@
 /** Preparar una jugada: qué tablas de la hoja se juegan a la vez y qué hojas entran. */
 import { useState, type FormEvent } from 'react'
-import { Play, RotateCcw } from 'lucide-react'
+import { Flag, Play, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { nombreDeFigura } from '@/features/eventos/figuras'
 import { cn } from '@/lib/utils'
-import type { EstadoDeJuego } from './api'
+import type { EstadoDeJuego, Modalidad } from './api'
+import { MODALIDADES, seJuega } from './modalidades'
 import { Panel } from './Panel'
 
 export interface DatosDeJugada {
+  modalidad: Modalidad
   tablas: number[]
   desde: number
   hasta: number
@@ -21,6 +23,9 @@ interface Props {
   ocupado: boolean
   alAbrir: (d: DatosDeJugada) => void
   alReabrir: () => void
+  /** Dar el bingo por terminado, desde su tablero. */
+  alTerminar?: () => void
+  alContinuar: () => void
 }
 
 /** Por defecto, la tabla que sigue a la última que se jugó sola; si se jugaban varias, las mismas. */
@@ -29,9 +34,10 @@ function porDefecto({ evento, partida }: EstadoDeJuego): number[] {
   return partida.tablas.length > 1 ? partida.tablas : [(partida.tablas[0] % evento.tablas_por_hoja) + 1]
 }
 
-export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir }: Props) {
+export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir, alTerminar, alContinuar }: Props) {
   const { evento, partida } = juego
   const [elegidas, setElegidas] = useState<number[] | null>(null)
+  const [forma, setForma] = useState<Modalidad>(partida?.modalidad ?? 'llena')
   const [desde, setDesde] = useState<string | null>(null)
   const [hasta, setHasta] = useState<string | null>(null)
   if (!gestiona || evento.hojas === 0) {
@@ -43,15 +49,25 @@ export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir }: P
       </Panel>
     )
   }
+  if (evento.terminado) {
+    return (
+      <Panel titulo="El bingo terminó">
+        <p className="text-sm text-muted-foreground">Ya no se empiezan más jugadas. Si fue por error o quieres jugar otra, puedes continuarlo.</p>
+        <Button type="button" size="lg" variant="outline" disabled={ocupado} onClick={alContinuar}><RotateCcw aria-hidden="true" />Continuar el bingo</Button>
+      </Panel>
+    )
+  }
   const tablas = elegidas ?? porDefecto(juego)
   const todas = evento.figuras.map((_, i) => i + 1)
   const alternar = (t: number) => setElegidas(tablas.includes(t) ? tablas.filter((x) => x !== t) : [...tablas, t].sort((a, b) => a - b))
   const desdeV = desde ?? String(evento.primera_hoja)
   const hastaV = hasta ?? String(evento.ultima_hoja)
 
+  const sirve = (m: Modalidad) => tablas.every((t) => seJuega(m, evento.figuras[t - 1]))
+
   function enviar(e: FormEvent) {
     e.preventDefault()
-    alAbrir({ tablas, desde: Number(desdeV), hasta: Number(hastaV) })
+    alAbrir({ modalidad: forma, tablas, desde: Number(desdeV), hasta: Number(hastaV) })
   }
   return (
     <Panel titulo="Iniciar jugada">
@@ -89,6 +105,33 @@ export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir }: P
           )}
         </fieldset>
         <fieldset>
+          <legend className="mb-2 text-sm font-medium">Cómo se gana</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {MODALIDADES.map((m) => {
+              const posible = sirve(m.clave)
+              return (
+                <label
+                  key={m.clave}
+                  className={cn(
+                    'flex items-center gap-3 rounded-lg border p-3 has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
+                    posible ? 'cursor-pointer' : 'opacity-60',
+                    forma === m.clave ? 'border-primary bg-accent' : posible && 'hover:border-primary/40',
+                  )}
+                >
+                  <input type="radio" name="modalidad" className="size-4 shrink-0 accent-primary" disabled={!posible} checked={forma === m.clave} onChange={() => setForma(m.clave)} />
+                  <span aria-hidden="true" className="grid w-9 shrink-0 grid-cols-5 gap-px">
+                    {[...m.dibujo].map((c, j) => <span key={j} className={cn('aspect-square rounded-[1px]', c === '1' ? 'bg-primary' : 'bg-border')} />)}
+                  </span>
+                  <span className="min-w-0 text-sm">
+                    <span className="block font-medium">{m.nombre}</span>
+                    <span className="block text-muted-foreground">{posible ? m.explicacion : 'La figura de las tablas elegidas no lo permite.'}</span>
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+        </fieldset>
+        <fieldset>
           <legend className="mb-2 text-sm font-medium">Hojas que entran</legend>
           <div className="flex flex-wrap items-end gap-3">
             <div className="w-32 space-y-1.5">
@@ -103,8 +146,9 @@ export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir }: P
           <p className="mt-2 text-sm text-muted-foreground">Pon solo las que vendiste: las demás no cuentan ni pueden ganar.</p>
         </fieldset>
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" size="lg" disabled={ocupado || tablas.length === 0}><Play aria-hidden="true" />Empezar</Button>
+          <Button type="submit" size="lg" disabled={ocupado || tablas.length === 0 || !sirve(forma)}><Play aria-hidden="true" />Empezar</Button>
           {partida !== null && <Button type="button" size="lg" variant="outline" disabled={ocupado} onClick={alReabrir}><RotateCcw aria-hidden="true" />Reabrir la jugada {partida.numero}</Button>}
+          {partida !== null && alTerminar && <Button type="button" size="lg" variant="outline" disabled={ocupado} onClick={alTerminar}><Flag aria-hidden="true" />Terminar el bingo</Button>}
         </div>
       </form>
       <p className="text-sm text-muted-foreground">Mientras haya una jugada en curso no se pueden generar hojas nuevas.</p>

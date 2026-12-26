@@ -277,6 +277,28 @@ func TestCuantoFaltaParaGanar(t *testing.T) {
 	}
 }
 
+// Terminar vale con una sola jugada, cierra la que esté en curso y no deja empezar otra hasta continuar.
+func TestTerminarElBingo(t *testing.T) {
+	b := nuevoBanco(t, 3)
+	b.falla(b.pedir("POST", "/terminar", "2", m{"partida": 0}), 409, "partida_cambio")
+	p := b.ok("/abrir", m{"tablas": []int{2}})
+	b.falla(b.pedir("POST", "/terminar", "2", m{"partida": p.ID + 1}), 409, "partida_cambio")
+	for range 2 {
+		if e := leerComo[Estado](b, b.pedir("POST", "/terminar", "2", m{"partida": p.ID})); !e.Evento.Terminado || e.Partida.Abierta {
+			t.Fatalf("terminado: %+v", e)
+		}
+	}
+	if b.auditados("bingo_terminado") != 1 || b.auditados("partida_cerrada") != 1 {
+		t.Fatal("la auditoría debe decir una vez que terminó y que se cerró la jugada")
+	}
+	b.falla(b.pedir("POST", "/abrir", "2", m{"tablas": []int{1}}), 409, "bingo_terminado")
+	b.falla(b.pedir("POST", "/reabrir", "2", m{"partida": p.ID}), 409, "bingo_terminado")
+	if e := leerComo[Estado](b, b.pedir("POST", "/continuar", "2", m{"partida": p.ID})); e.Evento.Terminado || e.Partida.Abierta {
+		t.Fatalf("continuado: %+v", e)
+	}
+	b.ok("/abrir", m{"tablas": []int{1}})
+}
+
 // Doble clic o dos operadores a la vez: solo sale una bola.
 func TestCantarALaVez(t *testing.T) {
 	b := nuevoBanco(t, 1)
@@ -330,7 +352,7 @@ func TestElBingoQuedaQuietoMientrasSeJuega(t *testing.T) {
 
 func TestPermisosYDatosInvalidos(t *testing.T) {
 	b := nuevoBanco(t, 1)
-	escribir := []string{"/abrir", "/cantar", "/anular", "/cerrar", "/reabrir", "/premiar", "/quitar-premio"}
+	escribir := []string{"/abrir", "/cantar", "/anular", "/cerrar", "/reabrir", "/terminar", "/continuar", "/premiar", "/quitar-premio"}
 	for _, ruta := range []string{"", "/completos", "/hoja/ABCD2345"} {
 		b.falla(b.pedir("GET", ruta, "", nil), 401, "no_autenticado")
 	}

@@ -8,9 +8,13 @@ export interface Ganador {
   bola: number
 }
 
+/** Con qué se gana una jugada (modalidades.ts). */
+export type Modalidad = 'llena' | 'quina' | 'cruz' | 'loco'
+
 export interface Partida {
   id: number
   numero: number
+  modalidad: Modalidad
   /** Las que se juegan a la vez, en orden. */
   tablas: number[]
   hoja_desde: number
@@ -24,7 +28,7 @@ export interface Partida {
 }
 
 export interface EstadoDeJuego {
-  evento: { id: number; titulo: string; subtitulo: string; color: string; tablas_por_hoja: number; figuras: string[]; archivado: boolean; hojas: number; primera_hoja: number; ultima_hoja: number }
+  evento: { id: number; titulo: string; subtitulo: string; color: string; tablas_por_hoja: number; figuras: string[]; archivado: boolean; terminado: boolean; hojas: number; primera_hoja: number; ultima_hoja: number }
   /** La última, abierta o cerrada. */
   partida: Partida | null
   anteriores: Partida[]
@@ -43,7 +47,10 @@ export interface Completos {
 export interface TablaComprobada {
   tabla: number
   numeros: number[]
+  /** Los números que espera; en el bingo loco le sirve cualquiera de ellos. */
   faltan: number[]
+  /** Cuántos le hacen falta. */
+  quedan: number
   /** La bola que la completó; 0 si le falta algún número. */
   bola: number
   ganador: boolean
@@ -58,10 +65,10 @@ export interface Comprobacion {
 }
 
 export type Accion =
-  | { accion: 'abrir'; tablas: number[]; desde: number; hasta: number }
+  | { accion: 'abrir'; modalidad: Modalidad; tablas: number[]; desde: number; hasta: number }
   | { accion: 'cantar'; partida: number; numero: number; cantadas: number }
   | { accion: 'anular'; partida: number; cantadas: number }
-  | { accion: 'cerrar' | 'reabrir'; partida: number }
+  | { accion: 'cerrar' | 'reabrir' | 'terminar' | 'continuar'; partida: number }
   | { accion: 'premiar'; partida: number; codigo: string; tabla: number }
   | { accion: 'premiar' | 'quitar-premio'; partida: number; hoja: number; tabla: number }
 

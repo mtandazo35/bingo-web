@@ -30,7 +30,7 @@ func leerEstado(ctx context.Context, q dbx.Consultador, id int64) (Estado, error
 	e := Estado{Anteriores: []Partida{}}
 	var figuras []byte
 	err := q.QueryRowContext(ctx, sqlEvento, id).Scan(&e.Evento.ID, &e.Evento.Titulo, &e.Evento.Subtitulo, &e.Evento.Color,
-		&e.Evento.TablasPorHoja, &figuras, &e.Evento.Archivado, &e.Evento.Hojas,
+		&e.Evento.TablasPorHoja, &figuras, &e.Evento.Archivado, &e.Evento.Terminado, &e.Evento.Hojas,
 		&e.Evento.PrimeraHoja, &e.Evento.UltimaHoja)
 	if errors.Is(err, sql.ErrNoRows) {
 		return e, ErrNoExiste
@@ -49,7 +49,7 @@ func leerEstado(ctx context.Context, q dbx.Consultador, id int64) (Estado, error
 	for filas.Next() {
 		var p Partida
 		var tablas, bolas, ganadores []byte
-		if err := filas.Scan(&p.ID, &p.Numero, &tablas, &p.HojaDesde, &p.HojaHasta, &bolas, &p.Abierta, &p.CreadaEn, &p.CerradaEn, &ganadores); err != nil {
+		if err := filas.Scan(&p.ID, &p.Numero, &p.Modalidad, &tablas, &p.HojaDesde, &p.HojaHasta, &bolas, &p.Abierta, &p.CreadaEn, &p.CerradaEn, &ganadores); err != nil {
 			return e, err
 		}
 		if err := errors.Join(json.Unmarshal(tablas, &p.Tablas), json.Unmarshal(bolas, &p.Bolas), json.Unmarshal(ganadores, &p.Ganadores)); err != nil {
@@ -108,14 +108,23 @@ func (s *Service) enPartida(ctx context.Context, id, partida int64, fn func(*sql
 	})
 }
 
-// Abrir empieza una partida con las tablas elegidas y las hojas de desde a hasta (0 y 0 = todas).
-func (s *Service) Abrir(ctx context.Context, a Actor, id int64, tablas []int, desde, hasta int) (Estado, error) {
+// Abrir empieza una partida con la modalidad y las tablas elegidas y las hojas de desde a hasta (0 y 0 = todas).
+func (s *Service) Abrir(ctx context.Context, a Actor, id int64, modalidad string, tablas []int, desde, hasta int) (Estado, error) {
 	tablas = slices.Clone(tablas)
 	slices.Sort(tablas)
+	if modalidad == "" {
+		modalidad = Llena
+	}
 	tablas = slices.Compact(tablas)
 	return s.cambiar(ctx, id, func(tx *sql.Tx, e Estado) error {
 		if len(tablas) == 0 || tablas[0] < 1 || tablas[len(tablas)-1] > e.Evento.TablasPorHoja {
 			return ErrInvalido
+		}
+		if !slices.Contains([]string{Llena, Quina, Cruz, Loco}, modalidad) {
+			return ErrInvalido
+		}
+		if slices.ContainsFunc(tablas, func(t int) bool { return !seJuega(modalidad, e.Evento.Figuras[t-1]) }) {
+			return ErrModalidad
 		}
 		if e.Evento.Hojas == 0 {
 			return ErrSinHojas
@@ -126,10 +135,13 @@ func (s *Service) Abrir(ctx context.Context, a Actor, id int64, tablas []int, de
 		if desde < e.Evento.PrimeraHoja || hasta > e.Evento.UltimaHoja || desde > hasta {
 			return ErrRango
 		}
+		if e.Evento.Terminado {
+			return ErrTerminado
+		}
 		if e.Partida != nil && e.Partida.Abierta {
 			return ErrAbierta
 		}
-		if _, err := tx.ExecContext(ctx, sqlAbrir, id, tablas, desde, hasta); err != nil {
+		if _, err := tx.ExecContext(ctx, sqlAbrir, id, tablas, desde, hasta, modalidad); err != nil {
 			return err
 		}
 		numero := 1
@@ -137,7 +149,7 @@ func (s *Service) Abrir(ctx context.Context, a Actor, id int64, tablas []int, de
 			numero = e.Partida.Numero + 1
 		}
 		return auditar(ctx, tx, a, "partida_iniciada", id,
-			map[string]any{"partida": numero, "tablas": tablas, "desde": desde, "hasta": hasta})
+			map[string]any{"partida": numero, "modalidad": modalidad, "tablas": tablas, "desde": desde, "hasta": hasta})
 	})
 }
 
@@ -206,16 +218,43 @@ func (s *Service) Anular(ctx context.Context, a Actor, id, partida int64, cantad
 
 // Cerrar termina la partida y deja en la auditoría la serie completa y los ganadores.
 func (s *Service) Cerrar(ctx context.Context, a Actor, id, partida int64) (Estado, error) {
-	return s.enPartida(ctx, id, partida, func(tx *sql.Tx, p Partida) error {
-		if _, err := tx.ExecContext(ctx, sqlCerrar, partida); err != nil {
+	return s.enPartida(ctx, id, partida, func(tx *sql.Tx, p Partida) error { return cerrar(ctx, tx, a, id, p) })
+}
+
+func cerrar(ctx context.Context, tx *sql.Tx, a Actor, id int64, p Partida) error {
+	if _, err := tx.ExecContext(ctx, sqlCerrar, p.ID); err != nil {
+		return err
+	}
+	hojas := []int{}
+	for _, g := range p.Ganadores {
+		hojas = append(hojas, g.Hoja)
+	}
+	return auditar(ctx, tx, a, "partida_cerrada", id,
+		map[string]any{"partida": p.Numero, "modalidad": p.Modalidad, "tablas": p.Tablas, "bolas": p.Bolas, "ganadoras": hojas})
+}
+
+// Terminar da el bingo por acabado, aunque queden tablas sin jugar, y cierra la partida en curso. Continuar lo deshace.
+func (s *Service) Terminar(ctx context.Context, a Actor, id, partida int64, terminar bool) (Estado, error) {
+	return s.cambiar(ctx, id, func(tx *sql.Tx, e Estado) error {
+		if e.Partida == nil || e.Partida.ID != partida {
+			return ErrCambio
+		}
+		if e.Evento.Terminado == terminar {
+			return nil
+		}
+		if terminar && e.Partida.Abierta {
+			if err := cerrar(ctx, tx, a, id, *e.Partida); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.ExecContext(ctx, sqlTerminar, id, terminar); err != nil {
 			return err
 		}
-		hojas := []int{}
-		for _, g := range p.Ganadores {
-			hojas = append(hojas, g.Hoja)
+		accion := "bingo_continuado"
+		if terminar {
+			accion = "bingo_terminado"
 		}
-		return auditar(ctx, tx, a, "partida_cerrada", id,
-			map[string]any{"partida": p.Numero, "tablas": p.Tablas, "bolas": p.Bolas, "ganadoras": hojas})
+		return auditar(ctx, tx, a, accion, id, map[string]any{"partida": e.Partida.Numero})
 	})
 }
 
@@ -224,6 +263,9 @@ func (s *Service) Reabrir(ctx context.Context, a Actor, id, partida int64) (Esta
 	return s.cambiar(ctx, id, func(tx *sql.Tx, e Estado) error {
 		if e.Partida == nil || e.Partida.ID != partida {
 			return ErrCambio
+		}
+		if e.Evento.Terminado {
+			return ErrTerminado
 		}
 		if e.Partida.Abierta {
 			return nil
@@ -248,24 +290,6 @@ func ordenDe(p *Partida) orden {
 	return o
 }
 
-// revisar devuelve los números que le faltan a un cartón y, si no le falta ninguno, la bola que lo completó.
-func (o *orden) revisar(numeros []byte) (faltan []int, bola int) {
-	faltan = []int{}
-	for _, n := range numeros {
-		if n == 0 {
-			continue
-		}
-		if o[n] == 0 {
-			faltan = append(faltan, int(n))
-		}
-		bola = max(bola, o[n])
-	}
-	if len(faltan) > 0 {
-		return faltan, 0
-	}
-	return faltan, bola
-}
-
 // Completos busca en las hojas de la partida los cartones que ya completaron la figura en juego.
 func (s *Service) Completos(ctx context.Context, id int64) (Completos, error) {
 	c := Completos{Hojas: []Ganador{}}
@@ -285,16 +309,16 @@ func (s *Service) Completos(ctx context.Context, id int64) (Completos, error) {
 		if err := filas.Scan(&g.Hoja, &g.Tabla, &numeros); err != nil {
 			return c, err
 		}
-		faltan, bola := o.revisar(numeros)
-		if c.Cercanos == 0 || len(faltan) < c.Faltan {
-			c.Faltan, c.Cercanos = len(faltan), 0
+		v := o.revisar(e.Partida.Modalidad, numeros)
+		if c.Cercanos == 0 || v.Quedan < c.Faltan {
+			c.Faltan, c.Cercanos = v.Quedan, 0
 		}
-		if len(faltan) == c.Faltan {
+		if v.Quedan == c.Faltan {
 			c.Cercanos++
 		}
-		switch len(faltan) {
+		switch v.Quedan {
 		case 0:
-			g.Bola = bola
+			g.Bola = v.Bola
 			c.Hojas = append(c.Hojas, g)
 		case 1:
 			c.AUno++
@@ -313,7 +337,10 @@ func (s *Service) Completos(ctx context.Context, id int64) (Completos, error) {
 
 func comprobar(ctx context.Context, q dbx.Consultador, id int64, p *Partida, codigo string, numero int) (Comprobacion, error) {
 	c := Comprobacion{Tablas: []Tabla{}}
-	o := ordenDe(p)
+	o, modalidad := ordenDe(p), Llena
+	if p != nil {
+		modalidad = p.Modalidad
+	}
 	filas, err := q.QueryContext(ctx, sqlHoja, id, codigo, numero)
 	if err != nil {
 		return c, err
@@ -332,7 +359,8 @@ func comprobar(ctx context.Context, q dbx.Consultador, id int64, p *Partida, cod
 		for _, n := range numeros {
 			t.Numeros = append(t.Numeros, int(n))
 		}
-		t.Faltan, t.Bola = o.revisar(numeros)
+		v := o.revisar(modalidad, numeros)
+		t.Faltan, t.Quedan, t.Bola = v.Faltan, v.Quedan, v.Bola
 		t.Ganador = p != nil && slices.ContainsFunc(p.Ganadores, func(g Ganador) bool { return g.Hoja == c.Hoja && g.Tabla == t.Tabla })
 		c.Tablas = append(c.Tablas, t)
 	}

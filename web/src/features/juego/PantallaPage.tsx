@@ -7,6 +7,7 @@ import { leerIdDeRuta } from '@/lib/formato'
 import { useTituloDeDocumento } from '@/lib/useTituloDeDocumento'
 import { cn } from '@/lib/utils'
 import { useJuego, type EstadoDeJuego } from './api'
+import { modalidadDe } from './modalidades'
 import { cantada, letraDe, LETRAS, nombreDeJuego, nombreDeTabla } from './bolas'
 
 export function PantallaPage() {
@@ -49,12 +50,13 @@ function Contenido({ juego: { evento, partida } }: { juego: EstadoDeJuego }) {
   const ultima = bolas.at(-1)
   const salidos = new Set(bolas)
   // Si todas las tablas en juego llevan la misma figura, basta con enseñarla una vez.
-  const figuras = abierta ? [...new Set(partida.tablas.map((t) => evento.figuras[t - 1]))] : []
+  const forma = abierta && partida.modalidad !== 'llena' ? modalidadDe(partida.modalidad) : null
+  const figuras = !abierta ? [] : forma !== null ? [forma.dibujo] : [...new Set(partida.tablas.map((t) => evento.figuras[t - 1]))]
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 px-[2vw] py-[1.5vh]" style={{ background: evento.color, color: colorDeTexto(evento.color) }}>
         <h1 className="text-[clamp(1.4rem,3vw,4rem)] leading-tight font-bold">{evento.titulo}</h1>
-        {abierta && <p className="text-[clamp(1rem,1.8vw,2.4rem)] font-semibold">Jugada {partida.numero} · {nombreDeJuego(partida.tablas, evento.figuras)}</p>}
+        {abierta && <p className="text-[clamp(1rem,1.8vw,2.4rem)] font-semibold">Jugada {partida.numero} · {nombreDeJuego(partida, evento.figuras)}</p>}
       </header>
       {partida !== null && partida.ganadores.length > 0 && (
         <p role="status" className="bg-amber-400 px-[2vw] py-[1.5vh] text-center text-[clamp(1.4rem,3.4vw,5rem)] leading-tight font-black text-slate-950">
@@ -80,6 +82,7 @@ function Contenido({ juego: { evento, partida } }: { juego: EstadoDeJuego }) {
               ))}
               <p><strong className="tabular-nums">{bolas.length}</strong> de 75</p>
             </div>
+            {forma !== null && <p className="text-center text-[clamp(1rem,1.5vw,2rem)] text-slate-300">{forma.explicacion}</p>}
           </section>
           <section aria-label="Tablero de números" className="grid gap-[0.6vw]">
             {LETRAS.map((letra, i) => (
@@ -95,8 +98,8 @@ function Contenido({ juego: { evento, partida } }: { juego: EstadoDeJuego }) {
       ) : (
         <div className="m-auto space-y-[2vh] p-8 text-center">
           {evento.subtitulo && <p className="text-[clamp(1.2rem,2.4vw,3rem)] text-slate-300">{evento.subtitulo}</p>}
-          <p className="text-[clamp(2rem,5vw,7rem)] leading-tight font-black">{partida === null ? 'Muy pronto empezamos' : 'La siguiente jugada empieza pronto'}</p>
-          <p className="text-[clamp(1rem,1.8vw,2.4rem)] text-slate-300">Ten lista tu hoja.</p>
+          <p className="text-[clamp(2rem,5vw,7rem)] leading-tight font-black">{evento.terminado ? '¡Gracias por jugar!' : partida === null ? 'Muy pronto empezamos' : 'La siguiente jugada empieza pronto'}</p>
+          <p className="text-[clamp(1rem,1.8vw,2.4rem)] text-slate-300">{evento.terminado ? 'El bingo terminó.' : 'Ten lista tu hoja.'}</p>
         </div>
       )}
     </>

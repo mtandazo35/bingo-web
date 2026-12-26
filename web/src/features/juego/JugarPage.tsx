@@ -52,7 +52,7 @@ function Preparar({ id }: { id: number }) {
   const navigate = useNavigate()
   const { data: juego, isError, error, refetch } = useJuego(id)
   const accion = useAccionDeJuego(id)
-  const tablero = `/eventos/${id}/juego`
+  const tablero = `/jugar/${id}`
   const empezar = (a: Accion) => accion.mutate(a, { onSuccess: () => void navigate(tablero) })
   if (juego === undefined) {
     return isError ? <ErrorDeCarga titulo="No se pudo cargar el juego" error={error} alReintentar={() => void refetch()} /> : <CargandoLista texto="Cargando el bingo…" />
@@ -61,7 +61,7 @@ function Preparar({ id }: { id: number }) {
   if (partida?.abierta) {
     return (
       <Panel titulo={`La jugada ${partida.numero} está en curso`}>
-        <p className="text-sm text-muted-foreground">{nombreDeJuego(partida.tablas, evento.figuras)} · {partida.bolas.length} números cantados.</p>
+        <p className="text-sm text-muted-foreground">{nombreDeJuego(partida, evento.figuras)} · {partida.bolas.length} números cantados.</p>
         <Button asChild size="lg"><Link to={tablero}><Play aria-hidden="true" />Seguir jugando</Link></Button>
       </Panel>
     )
@@ -72,6 +72,7 @@ function Preparar({ id }: { id: number }) {
         juego={juego} gestiona={tienePermiso(usuario, 'eventos:jugar')} ocupado={accion.isPending}
         alAbrir={(d) => empezar({ accion: 'abrir', ...d })}
         alReabrir={() => partida !== null && empezar({ accion: 'reabrir', partida: partida.id })}
+        alContinuar={() => partida !== null && accion.mutate({ accion: 'continuar', partida: partida.id })}
       />
       {accion.error !== null && <p role="alert" className="text-sm font-medium text-destructive">{textoDeError(accion.error)}</p>}
     </>

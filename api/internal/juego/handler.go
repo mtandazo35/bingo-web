@@ -71,7 +71,7 @@ func (h *Handler) Register(mux *http.ServeMux, mw auth.Middlewares) {
 		return h.svc.Comprobar(r.Context(), id, codigo, 0)
 	})
 	cambiar("/abrir", func(r *http.Request, a Actor, id int64, in cuerpo) (Estado, error) {
-		return h.svc.Abrir(r.Context(), a, id, in.Tablas, in.Desde, in.Hasta)
+		return h.svc.Abrir(r.Context(), a, id, in.Modalidad, in.Tablas, in.Desde, in.Hasta)
 	})
 	cambiar("/cantar", func(r *http.Request, _ Actor, id int64, in cuerpo) (Estado, error) {
 		return h.svc.Cantar(r.Context(), id, in.Partida, in.Numero, in.Cantadas)
@@ -84,6 +84,12 @@ func (h *Handler) Register(mux *http.ServeMux, mw auth.Middlewares) {
 	})
 	cambiar("/reabrir", func(r *http.Request, a Actor, id int64, in cuerpo) (Estado, error) {
 		return h.svc.Reabrir(r.Context(), a, id, in.Partida)
+	})
+	cambiar("/terminar", func(r *http.Request, a Actor, id int64, in cuerpo) (Estado, error) {
+		return h.svc.Terminar(r.Context(), a, id, in.Partida, true)
+	})
+	cambiar("/continuar", func(r *http.Request, a Actor, id int64, in cuerpo) (Estado, error) {
+		return h.svc.Terminar(r.Context(), a, id, in.Partida, false)
 	})
 	cambiar("/premiar", func(r *http.Request, a Actor, id int64, in cuerpo) (Estado, error) {
 		// Sin código se anota por el número de hoja: es la que el tablero ya dio por completa.
@@ -103,15 +109,16 @@ func (h *Handler) Register(mux *http.ServeMux, mw auth.Middlewares) {
 
 // cuerpo reúne los datos de todas las acciones; cada una lee los suyos.
 type cuerpo struct {
-	Partida  int64  `json:"partida"`
-	Tabla    int    `json:"tabla"`
-	Tablas   []int  `json:"tablas"`
-	Desde    int    `json:"desde"`
-	Hasta    int    `json:"hasta"`
-	Numero   int    `json:"numero"`
-	Cantadas int    `json:"cantadas"`
-	Codigo   string `json:"codigo"`
-	Hoja     int    `json:"hoja"`
+	Partida   int64  `json:"partida"`
+	Tabla     int    `json:"tabla"`
+	Tablas    []int  `json:"tablas"`
+	Modalidad string `json:"modalidad"`
+	Desde     int    `json:"desde"`
+	Hasta     int    `json:"hasta"`
+	Numero    int    `json:"numero"`
+	Cantadas  int    `json:"cantadas"`
+	Codigo    string `json:"codigo"`
+	Hoja      int    `json:"hoja"`
 }
 
 // leerCodigo normaliza el código; uno mal escrito no es de ninguna hoja.
@@ -148,6 +155,7 @@ var conflictos = []struct {
 	codigo, mensaje string
 }{
 	{ErrArchivado, "evento_archivado", "El bingo está archivado. Restáuralo primero."},
+	{ErrTerminado, "bingo_terminado", "El bingo ya terminó. Continúalo para jugar otra vez."},
 	{ErrSinHojas, "sin_hojas", "Genera las hojas antes de empezar a jugar."},
 	{ErrAbierta, "partida_abierta", "Ya hay una jugada en curso. Ciérrala antes de empezar otra."},
 	{ErrCerrada, "partida_cerrada", "La jugada ya está cerrada."},
@@ -174,6 +182,8 @@ func (h *Handler) responder(w http.ResponseWriter, r *http.Request, v any, err e
 		httpx.NoEncontrado(w)
 	case errors.Is(err, ErrRango):
 		httpx.ErrorValidacion(w, map[string]string{"hasta": "Elige hojas que ya estén generadas, de menor a mayor."})
+	case errors.Is(err, ErrModalidad):
+		httpx.ErrorValidacion(w, map[string]string{"modalidad": "Una de las tablas elegidas no tiene las casillas que pide esa modalidad."})
 	case errors.Is(err, ErrInvalido):
 		httpx.ErrorValidacion(w, map[string]string{"valor": "Ese número o esa tabla no existe en este bingo."})
 	default:

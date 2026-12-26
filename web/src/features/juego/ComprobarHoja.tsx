@@ -16,7 +16,8 @@ import { cn } from '@/lib/utils'
 import { useAccionDeJuego, useComprobacion, type EstadoDeJuego, type TablaComprobada } from './api'
 import { cantada, leerHoja, LETRAS, nombreDeHoja } from './bolas'
 
-function Carton({ tabla }: { tabla: TablaComprobada }) {
+/** Lleno, lo que ya salió; en rojo, lo que espera. */
+function Carton({ tabla, salidos }: { tabla: TablaComprobada; salidos: ReadonlySet<number> }) {
   const faltan = new Set(tabla.faltan)
   return (
     <div className="grid w-full max-w-56 grid-cols-5 gap-1 text-center text-sm font-semibold tabular-nums">
@@ -26,7 +27,7 @@ function Carton({ tabla }: { tabla: TablaComprobada }) {
           key={i}
           className={cn(
             'flex aspect-square items-center justify-center rounded border',
-            n === 0 ? 'border-transparent bg-muted' : faltan.has(n) ? 'border-destructive text-destructive' : 'border-primary bg-primary text-primary-foreground',
+            n === 0 ? 'border-transparent bg-muted' : salidos.has(n) ? 'border-primary bg-primary text-primary-foreground' : faltan.has(n) && 'border-destructive text-destructive',
           )}
         >
           {n === 0 ? (i === CENTRO ? '★' : '') : n}
@@ -105,17 +106,19 @@ export function ComprobarHoja({ juego, gestiona }: Props) {
             <article key={t.tabla} aria-label={`Tabla ${t.tabla}`} className="space-y-2 border-t pt-3">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-medium">Tabla {t.tabla} · {nombreDeFigura(evento.figuras[t.tabla - 1])}</h3>
-                {t.bola > 0 ? <Badge variant="exito">¡Completa!</Badge> : <Badge variant="alerta">{t.faltan.length === 1 ? 'Le falta 1' : `Le faltan ${t.faltan.length}`}</Badge>}
+                {t.bola > 0 ? <Badge variant="exito">¡Completa!</Badge> : <Badge variant="alerta">{t.quedan === 1 ? 'Le falta 1' : `Le faltan ${t.quedan}`}</Badge>}
                 {t.ganador && <Badge variant="oro">Ganador anotado</Badge>}
               </div>
               <p className="text-sm text-muted-foreground">
                 {t.bola === 0
-                  ? `Falta: ${t.faltan.map(cantada).join(', ')}`
+                  ? partida.modalidad === 'loco'
+                    ? `Le sirve cualquiera de sus números que no han salido (${t.quedan} más).`
+                    : `${partida.modalidad === 'quina' ? 'Para su línea más cercana falta' : 'Falta'}: ${t.faltan.map(cantada).join(', ')}`
                   : t.bola === partida.bolas.length
                     ? 'Se completó con la última bola.'
                     : `Se completó con la bola n.º ${t.bola} (${cantada(partida.bolas[t.bola - 1])}); van ${partida.bolas.length}.`}
               </p>
-              <Carton tabla={t} />
+              <Carton tabla={t} salidos={new Set(partida.bolas)} />
               {gestiona && enJuego && t.bola > 0 && !t.ganador && (
                 <Button
                   disabled={premiar.isPending}

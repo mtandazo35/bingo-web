@@ -26,9 +26,11 @@ type Evento struct {
 	TablasPorHoja int      `json:"tablas_por_hoja"`
 	Figuras       []string `json:"figuras"`
 	Archivado     bool     `json:"archivado"`
-	Hojas         int      `json:"hojas"`
-	PrimeraHoja   int      `json:"primera_hoja"`
-	UltimaHoja    int      `json:"ultima_hoja"`
+	// Terminado indica que quien dirige dio el bingo por acabado: no se empiezan más partidas.
+	Terminado   bool `json:"terminado"`
+	Hojas       int  `json:"hojas"`
+	PrimeraHoja int  `json:"primera_hoja"`
+	UltimaHoja  int  `json:"ultima_hoja"`
 }
 
 // Ganador es un cartón comprobado y anotado.
@@ -43,6 +45,8 @@ type Ganador struct {
 type Partida struct {
 	ID     int64 `json:"id"`
 	Numero int   `json:"numero"`
+	// Modalidad es con qué se gana (modalidad.go).
+	Modalidad string `json:"modalidad"`
 	// Tablas son las que se juegan a la vez, en orden. Solo entran las hojas de HojaDesde a HojaHasta.
 	Tablas    []int      `json:"tablas"`
 	HojaDesde int        `json:"hoja_desde"`
@@ -75,7 +79,9 @@ type Completos struct {
 type Tabla struct {
 	Tabla   int   `json:"tabla"`
 	Numeros []int `json:"numeros"`
-	Faltan  []int `json:"faltan"`
+	// Faltan son los números que espera y Quedan, cuántos le hacen falta: en el bingo loco le sirve cualquiera.
+	Faltan []int `json:"faltan"`
+	Quedan int   `json:"quedan"`
 	// Bola es la que lo completó; 0 si todavía le falta alguna.
 	Bola    int  `json:"bola"`
 	Ganador bool `json:"ganador"`
@@ -100,6 +106,8 @@ var (
 	ErrNoExiste = errors.New("juego: no existe")
 	// ErrArchivado indica que el bingo está archivado.
 	ErrArchivado = errors.New("juego: bingo archivado")
+	// ErrTerminado indica que el bingo se dio por terminado.
+	ErrTerminado = errors.New("juego: bingo terminado")
 	// ErrSinHojas indica que todavía no hay cartones con los que jugar.
 	ErrSinHojas = errors.New("juego: sin hojas")
 	// ErrAbierta indica que hay que cerrar antes la partida en curso.
@@ -118,6 +126,8 @@ var (
 	ErrIncompleto = errors.New("juego: cartón incompleto")
 	// ErrRango indica que las hojas pedidas no están entre las generadas.
 	ErrRango = errors.New("juego: rango de hojas inválido")
+	// ErrModalidad indica que con las casillas de una tabla elegida no se puede ganar en esa modalidad.
+	ErrModalidad = errors.New("juego: modalidad que no se puede jugar")
 	// ErrInvalido indica una tabla o un número fuera de rango.
 	ErrInvalido = errors.New("juego: dato inválido")
 )

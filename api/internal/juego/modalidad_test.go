@@ -1,0 +1,87 @@
+package juego
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+// carton de prueba: la casilla i lleva el número i+1, con el centro libre.
+func cartonSimple() []byte {
+	c := make([]byte, 25)
+	for i := range c {
+		c[i] = byte(i + 1)
+	}
+	c[centro] = 0
+	return c
+}
+
+func cantados(bolas ...int) orden { return ordenDe(&Partida{Bolas: bolas}) }
+
+func TestRevisarPorModalidad(t *testing.T) {
+	for _, c := range []struct {
+		nombre, modalidad string
+		bolas             []int
+		quedan, bola      int
+		faltan            []int
+	}{
+		{"fila", Quina, []int{1, 2, 3, 4, 5}, 0, 5, nil},
+		{"columna", Quina, []int{2, 7, 12, 17, 22}, 0, 5, nil},
+		{"diagonal con el centro libre", Quina, []int{1, 7, 19, 25}, 0, 4, nil},
+		{"la otra diagonal", Quina, []int{5, 9, 17, 21}, 0, 4, nil},
+		{"cinco sueltos no son quina", Quina, []int{1, 2, 3, 4, 10}, 1, 0, []int{5}},
+		{"la segunda línea no cambia la bola", Quina, []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, 0, 5, nil},
+		{"cruz", Cruz, []int{3, 8, 18, 23, 11, 12, 14, 15}, 0, 8, nil},
+		{"cruz a medias", Cruz, []int{3, 8, 18, 23, 11, 12}, 2, 0, []int{14, 15}},
+		{"una quina no es cruz", Cruz, []int{1, 2, 3, 4, 5}, 7, 0, nil},
+		{"loco: cinco cualesquiera", Loco, []int{60, 1, 9, 70, 14, 20, 25, 24}, 0, 7, nil},
+		{"loco: el centro libre no cuenta", Loco, []int{1, 9, 14, 20}, 1, 0, nil},
+		{"llena", Llena, []int{1, 2, 3, 4, 5}, 19, 0, nil},
+	} {
+		o := cantados(c.bolas...)
+		r := o.revisar(c.modalidad, cartonSimple())
+		if r.Quedan != c.quedan || r.Bola != c.bola || c.faltan != nil && !slices.Equal(r.Faltan, c.faltan) || r.Faltan == nil {
+			t.Errorf("%s: %+v", c.nombre, r)
+		}
+	}
+}
+
+func TestSeJuega(t *testing.T) {
+	entera := strings.Repeat("1", 25)
+	for _, c := range []struct {
+		modalidad, figura string
+		quiere            bool
+	}{
+		{Quina, llena, true}, {Quina, entera, true}, {Cruz, llena, true}, {Loco, equis, true}, {Llena, equis, true},
+		// La X lleva las dos diagonales; no lleva la fila ni la columna del centro.
+		{Quina, equis, true}, {Cruz, equis, false},
+		{Quina, "1101100000000000000011011", false}, {Loco, "1111000000000000000000000", false},
+	} {
+		if seJuega(c.modalidad, c.figura) != c.quiere {
+			t.Errorf("%s con %s: se esperaba %v", c.modalidad, c.figura, c.quiere)
+		}
+	}
+}
+
+func TestPartidaDeQuina(t *testing.T) {
+	b := nuevoBanco(t, 5)
+	b.falla(b.pedir("POST", "/abrir", "2", m{"tablas": []int{1, 2}, "modalidad": Cruz}), 422, "validacion")
+	b.falla(b.pedir("POST", "/abrir", "2", m{"tablas": []int{2}, "modalidad": "otra"}), 422, "validacion")
+	if p := b.ok("/abrir", m{"tablas": []int{2}}); p.Modalidad != Llena {
+		t.Fatalf("sin decir modalidad: %+v", p)
+	} else {
+		b.ok("/cerrar", m{"partida": p.ID})
+	}
+	p := b.ok("/abrir", m{"tablas": []int{2}, "modalidad": Quina})
+	fila := b.hoja(3).Cartones[1][:5]
+	for i, n := range fila {
+		b.falla(b.pedir("POST", "/premiar", "2", m{"partida": p.ID, "hoja": 3, "tabla": 2}), 409, "carton_incompleto")
+		p = b.ok("/cantar", m{"partida": p.ID, "numero": n, "cantadas": i})
+	}
+	if c := leerComo[Completos](b, b.pedir("GET", "/completos", "2", nil)); c.Faltan != 0 || !slices.Contains(c.Hojas, Ganador{Hoja: 3, Tabla: 2, Bola: 5}) {
+		t.Fatalf("completos: %+v", c)
+	}
+	if p = b.ok("/premiar", m{"partida": p.ID, "hoja": 3, "tabla": 2}); p.Modalidad != Quina || len(p.Ganadores) != 1 || p.Ganadores[0].Bola != 5 {
+		t.Fatalf("ganador: %+v", p)
+	}
+}
