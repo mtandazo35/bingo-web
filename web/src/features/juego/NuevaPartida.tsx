@@ -31,7 +31,7 @@ interface Props {
 }
 
 /** Columnas según cuántas tablas lleva la hoja, para que ninguna quede suelta en otra fila. Mandan el ancho del panel. */
-const COLUMNAS: Readonly<Record<number, string>> = { 4: '@3xl:grid-cols-4', 6: '@2xl:grid-cols-3' }
+const COLUMNAS: Readonly<Record<number, string>> = { 4: '@5xl:grid-cols-4', 6: '@4xl:grid-cols-3' }
 
 /** Por defecto, la tabla que sigue a la última que se jugó sola; si se jugaban varias, las mismas. */
 function porDefecto({ evento, partida }: EstadoDeJuego): number[] {
@@ -97,16 +97,16 @@ export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir, alT
                 <label
                   key={t}
                   className={cn(
-                    'flex cursor-pointer items-center gap-3 rounded-lg border p-3 has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
+                    'flex cursor-pointer items-center gap-3 rounded-lg border p-3 @3xl:gap-4 @3xl:p-4 has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
                     activa ? 'border-primary bg-accent' : 'hover:border-primary/40',
                   )}
                 >
-                  <input type="checkbox" className="size-4 shrink-0 accent-primary" checked={activa} onChange={() => alternar(t)} />
-                  <span aria-hidden="true" className="grid w-9 shrink-0 grid-cols-5 gap-px">
+                  <input type="checkbox" className="size-4 shrink-0 accent-primary @3xl:size-5" checked={activa} onChange={() => alternar(t)} />
+                  <span aria-hidden="true" className="grid w-9 shrink-0 grid-cols-5 gap-px @3xl:w-18 @3xl:gap-0.5">
                     {[...figura].map((c, j) => <span key={j} className={cn('aspect-square rounded-[1px]', c === '1' ? 'bg-primary' : 'bg-border')} />)}
                   </span>
-                  <span className="min-w-0 text-sm">
-                    <span className="block font-medium">{nombreDeCuadro(evento, t)}</span>
+                  <span className="min-w-0 text-sm @3xl:text-base">
+                    <span className="block font-medium @3xl:text-lg">{nombreDeCuadro(evento, t)}</span>
                     <span className="block text-muted-foreground">{nombreDeFigura(figura)}</span>
                   </span>
                 </label>
@@ -124,17 +124,17 @@ export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir, alT
                 <label
                   key={m.clave}
                   className={cn(
-                    'flex items-center gap-3 rounded-lg border p-3 has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
+                    'flex items-center gap-3 rounded-lg border p-3 @3xl:gap-4 @3xl:p-4 has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
                     posible ? 'cursor-pointer' : 'opacity-60',
                     forma === m.clave ? 'border-primary bg-accent' : posible && 'hover:border-primary/40',
                   )}
                 >
-                  <input type="radio" name="modalidad" className="size-4 shrink-0 accent-primary" disabled={!posible} checked={forma === m.clave} onChange={() => setForma(m.clave)} />
-                  <span aria-hidden="true" className="grid w-9 shrink-0 grid-cols-5 gap-px">
+                  <input type="radio" name="modalidad" className="size-4 shrink-0 accent-primary @3xl:size-5" disabled={!posible} checked={forma === m.clave} onChange={() => setForma(m.clave)} />
+                  <span aria-hidden="true" className="grid w-9 shrink-0 grid-cols-5 gap-px @3xl:w-18 @3xl:gap-0.5">
                     {[...dibujo].map((c, j) => <span key={j} className={cn('aspect-square rounded-[1px]', c === '1' ? 'bg-primary' : c === LIBRE ? 'border border-primary' : 'bg-border')} />)}
                   </span>
-                  <span className="min-w-0 text-sm">
-                    <span className="block font-medium">{m.nombre}</span>
+                  <span className="min-w-0 text-sm @3xl:text-base">
+                    <span className="block font-medium @3xl:text-lg">{m.nombre}</span>
                     <span className="block text-muted-foreground">{posible ? explicacion : 'La figura de las tablas elegidas no lo permite.'}</span>
                   </span>
                 </label>
