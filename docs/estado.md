@@ -2,16 +2,17 @@
 
 ## Estado actual (leer esto primero)
 
-- **Última actualización:** 2026-12-25
+- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.0.0
 - **Hecho:** fundación y login (de la plantilla) + módulo Bingos: diseño de la hoja con vista previa, encabezado e
   imágenes a medida, figuras por tabla, números iguales o distintos, comprobador de repetidas, generación de hojas sin cartones repetidos, PDF, consulta de una hoja por número, duplicar y archivar.
   Usuarios: gestión, roles a medida, historial de cada cuenta y «Mi perfil» con cambio de contraseña.
   Auditoría y accesos en pantalla, con los cierres de sesión y su motivo.
-  Día del bingo: partidas, números, comprobación por QR, ganadores y pantalla para el público.
+  Día del bingo: cuatro formas de ganar, números, cuánto falta para un ganador, comprobación por número o QR, ganadores,
+  pantalla para el público y terminar el bingo.
   Actualización desde la web: pedido, pasos en vivo, vuelta atrás e historial.
-- **Sin probar con Docker real:** respaldo, actualización desde la web y vuelta atrás.
+- **Sin probar con Docker real:** actualización desde la web y vuelta atrás.
 - **Desplegado:** en un servidor de pruebas (Debian 13), instalado con `install.sh`.
-- **Siguiente:** 1) probar `despliegue/` en un servidor con Docker, incluida una actualización y una vuelta atrás; 2) publicar la v1.0.0.
+- **Siguiente:** actualizar el servidor de pruebas a la v1.0.0 desde la web y probar una vuelta atrás.
 
 ## Desarrollo en la VM `maat` (sin Docker ni root)
 
@@ -19,6 +20,13 @@
 `test.sh ./...` (pruebas Go), `run.sh` (API en :8081 e interfaz compilada en :4173, solo locales).
 
 ## Diario
+
+### 2026-12-26 — Formas de ganar, terminar el bingo y v1.0.0
+
+- Verificado: paquetes Go y suite web en verde; en el navegador, las cuatro formas hasta tener ganador, pantalla del público,
+  terminar y continuar, y teléfono; instalador y actualizador con Docker simulado.
+- Verificado con Docker real: respaldo restaurado en una base aparte, migraciones sobre datos existentes y plantillas.
+- Sin verificar: el resumen con usuario y clave de una instalación nueva con Docker real.
 
 ### 2026-12-26 — Instalación en una línea
 
