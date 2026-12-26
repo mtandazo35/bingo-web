@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { nombreDeFigura } from '@/features/eventos/figuras'
 import { cn } from '@/lib/utils'
 import type { EstadoDeJuego, Modalidad } from './api'
-import { MODALIDADES, seJuega } from './modalidades'
+import { comoSeGana, LIBRE, MODALIDADES, seJuega } from './modalidades'
 import { Panel } from './Panel'
 
 export interface DatosDeJugada {
@@ -109,6 +109,7 @@ export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir, alT
           <div className="grid gap-3 sm:grid-cols-2">
             {MODALIDADES.map((m) => {
               const posible = sirve(m.clave)
+              const { dibujo, explicacion } = comoSeGana(m.clave, tablas.map((t) => evento.figuras[t - 1]))
               return (
                 <label
                   key={m.clave}
@@ -120,11 +121,11 @@ export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir, alT
                 >
                   <input type="radio" name="modalidad" className="size-4 shrink-0 accent-primary" disabled={!posible} checked={forma === m.clave} onChange={() => setForma(m.clave)} />
                   <span aria-hidden="true" className="grid w-9 shrink-0 grid-cols-5 gap-px">
-                    {[...m.dibujo].map((c, j) => <span key={j} className={cn('aspect-square rounded-[1px]', c === '1' ? 'bg-primary' : 'bg-border')} />)}
+                    {[...dibujo].map((c, j) => <span key={j} className={cn('aspect-square rounded-[1px]', c === '1' ? 'bg-primary' : c === LIBRE ? 'border border-primary' : 'bg-border')} />)}
                   </span>
                   <span className="min-w-0 text-sm">
                     <span className="block font-medium">{m.nombre}</span>
-                    <span className="block text-muted-foreground">{posible ? m.explicacion : 'La figura de las tablas elegidas no lo permite.'}</span>
+                    <span className="block text-muted-foreground">{posible ? explicacion : 'La figura de las tablas elegidas no lo permite.'}</span>
                   </span>
                 </label>
               )

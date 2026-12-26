@@ -7,7 +7,7 @@ import { leerIdDeRuta } from '@/lib/formato'
 import { useTituloDeDocumento } from '@/lib/useTituloDeDocumento'
 import { cn } from '@/lib/utils'
 import { useJuego, type EstadoDeJuego } from './api'
-import { modalidadDe } from './modalidades'
+import { comoSeGana, LIBRE } from './modalidades'
 import { cantada, letraDe, LETRAS, nombreDeJuego, nombreDeTabla } from './bolas'
 
 export function PantallaPage() {
@@ -50,7 +50,7 @@ function Contenido({ juego: { evento, partida } }: { juego: EstadoDeJuego }) {
   const ultima = bolas.at(-1)
   const salidos = new Set(bolas)
   // Si todas las tablas en juego llevan la misma figura, basta con enseñarla una vez.
-  const forma = abierta && partida.modalidad !== 'llena' ? modalidadDe(partida.modalidad) : null
+  const forma = abierta && partida.modalidad !== 'llena' ? comoSeGana(partida.modalidad, partida.tablas.map((t) => evento.figuras[t - 1])) : null
   const figuras = !abierta ? [] : forma !== null ? [forma.dibujo] : [...new Set(partida.tablas.map((t) => evento.figuras[t - 1]))]
   return (
     <>
@@ -77,7 +77,7 @@ function Contenido({ juego: { evento, partida } }: { juego: EstadoDeJuego }) {
             <div className="flex items-center gap-[1.5vw] text-[clamp(1rem,1.5vw,2rem)]">
               {figuras.map((figura) => (
                 <div key={figura} role="img" aria-label="Figura que se juega" className={cn(figuras.length > 2 ? 'w-[clamp(2rem,3.5vw,5rem)]' : 'w-[clamp(4rem,7vw,9rem)]', 'grid grid-cols-5 gap-0.5')}>
-                  {[...figura].map((c, i) => <span key={i} className={cn('aspect-square rounded-[2px]', c === '1' ? 'bg-amber-400' : 'bg-slate-700')} />)}
+                  {[...figura].map((c, i) => <span key={i} className={cn('aspect-square rounded-[2px]', c === '1' ? 'bg-amber-400' : c === LIBRE ? 'border-2 border-amber-400' : 'bg-slate-700')} />)}
                 </div>
               ))}
               <p><strong className="tabular-nums">{bolas.length}</strong> de 75</p>

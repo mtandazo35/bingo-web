@@ -6,9 +6,9 @@ import "slices"
 const (
 	// Llena pide todos los números impresos: la tabla entera o la figura que lleve (una X, una O…).
 	Llena = "llena"
-	// Quina pide una línea de cinco: horizontal, vertical o diagonal.
+	// Quina pide cinco números en línea: horizontal, vertical o diagonal. El centro libre no cuenta: su línea no vale.
 	Quina = "quina"
-	// Cruz pide la fila y la columna del centro.
+	// Cruz pide la fila y la columna del centro; si el centro es libre, sus otros ocho números.
 	Cruz = "cruz"
 	// Loco lo gana la primera tabla a la que le salgan cinco números, estén donde estén.
 	Loco = "loco"
@@ -28,9 +28,9 @@ func quinas() [][]int {
 	return r
 }
 
-// completa dice si una línea se puede jugar: todas sus casillas llevan número, salvo el centro, que puede ser libre.
-func completa(linea []int, tieneNumero func(int) bool) bool {
-	return !slices.ContainsFunc(linea, func(i int) bool { return i != centro && !tieneNumero(i) })
+// completa dice si una línea se puede jugar: todas sus casillas llevan número. Solo la cruz admite el centro libre.
+func completa(modalidad string, linea []int, tieneNumero func(int) bool) bool {
+	return !slices.ContainsFunc(linea, func(i int) bool { return !tieneNumero(i) && (modalidad != Cruz || i != centro) })
 }
 
 // seJuega dice si una tabla con esa figura puede ganar en la modalidad.
@@ -48,7 +48,7 @@ func seJuega(modalidad, figura string) bool {
 		}
 		return n >= numerosDelLoco
 	}
-	return slices.ContainsFunc(lineas[modalidad], func(l []int) bool { return completa(l, tiene) })
+	return slices.ContainsFunc(lineas[modalidad], func(l []int) bool { return completa(modalidad, l, tiene) })
 }
 
 // revision es cómo va un cartón. Quedan 0 = ganó, con la bola número Bola.
@@ -73,7 +73,7 @@ func (o *orden) revisar(modalidad string, numeros []byte) revision {
 	}
 	var mejor *revision
 	for _, l := range lineas[modalidad] {
-		if !completa(l, func(i int) bool { return numeros[i] != 0 }) {
+		if !completa(modalidad, l, func(i int) bool { return numeros[i] != 0 }) {
 			continue
 		}
 		// Entre dos líneas hechas gana la que se completó antes.

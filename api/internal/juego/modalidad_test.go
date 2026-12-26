@@ -27,8 +27,10 @@ func TestRevisarPorModalidad(t *testing.T) {
 	}{
 		{"fila", Quina, []int{1, 2, 3, 4, 5}, 0, 5, nil},
 		{"columna", Quina, []int{2, 7, 12, 17, 22}, 0, 5, nil},
-		{"diagonal con el centro libre", Quina, []int{1, 7, 19, 25}, 0, 4, nil},
-		{"la otra diagonal", Quina, []int{5, 9, 17, 21}, 0, 4, nil},
+		{"diagonal con el centro libre no vale", Quina, []int{1, 7, 19, 25}, 4, 0, nil},
+		{"ni la otra diagonal", Quina, []int{5, 9, 17, 21}, 4, 0, nil},
+		{"ni la fila del centro", Quina, []int{11, 12, 14, 15}, 4, 0, nil},
+		{"ni la columna del centro", Quina, []int{3, 8, 18, 23}, 4, 0, nil},
 		{"cinco sueltos no son quina", Quina, []int{1, 2, 3, 4, 10}, 1, 0, []int{5}},
 		{"la segunda línea no cambia la bola", Quina, []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, 0, 5, nil},
 		{"cruz", Cruz, []int{3, 8, 18, 23, 11, 12, 14, 15}, 0, 8, nil},
@@ -46,6 +48,22 @@ func TestRevisarPorModalidad(t *testing.T) {
 	}
 }
 
+// Con número en el centro valen las doce líneas y ese número también tiene que salir.
+func TestQuinaConNumeroEnElCentro(t *testing.T) {
+	carton := cartonSimple()
+	carton[centro] = 13
+	for _, l := range [][]int{{1, 7, 13, 19, 25}, {5, 9, 13, 17, 21}, {11, 12, 13, 14, 15}, {3, 8, 13, 18, 23}} {
+		o := cantados(l...)
+		if r := o.revisar(Quina, carton); r.Quedan != 0 || r.Bola != 5 {
+			t.Errorf("%v: %+v", l, r)
+		}
+		o = cantados(l[0], l[1], l[3], l[4])
+		if r := o.revisar(Quina, carton); r.Quedan != 1 || !slices.Equal(r.Faltan, []int{13}) {
+			t.Errorf("%v sin el centro: %+v", l, r)
+		}
+	}
+}
+
 func TestSeJuega(t *testing.T) {
 	entera := strings.Repeat("1", 25)
 	for _, c := range []struct {
@@ -53,8 +71,8 @@ func TestSeJuega(t *testing.T) {
 		quiere            bool
 	}{
 		{Quina, llena, true}, {Quina, entera, true}, {Cruz, llena, true}, {Loco, equis, true}, {Llena, equis, true},
-		// La X lleva las dos diagonales; no lleva la fila ni la columna del centro.
-		{Quina, equis, true}, {Cruz, equis, false},
+		// La X solo tiene las dos diagonales: con el centro libre no hay quina.
+		{Quina, equis, false}, {Quina, equis[:centro] + "1" + equis[centro+1:], true}, {Cruz, equis, false},
 		{Quina, "1101100000000000000011011", false}, {Loco, "1111000000000000000000000", false},
 	} {
 		if seJuega(c.modalidad, c.figura) != c.quiere {

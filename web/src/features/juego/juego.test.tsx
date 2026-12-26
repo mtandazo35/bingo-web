@@ -7,7 +7,8 @@ import { server } from '@/test/server'
 import { JuegoPage, JugarPage, PantallaPage } from '.'
 import type { EstadoDeJuego, Partida } from './api'
 import { leerHoja, nombreDeJuego } from './bolas'
-import { MODALIDADES, seJuega } from './modalidades'
+import { conCentro } from '@/features/eventos/figuras'
+import { comoSeGana, LIBRE, MODALIDADES, seJuega } from './modalidades'
 
 const llena = '1111111111110111111111111'
 const partida: Partida = {
@@ -146,7 +147,8 @@ it('inicia una jugada desde su apartado eligiendo bingo, tablas y hojas', async 
 
 it('solo ofrece las formas de ganar que caben en las tablas elegidas', async () => {
   const equis = '1000101010000000101010001'
-  expect((['llena', 'quina', 'cruz', 'loco'] as const).map((m) => seJuega(m, equis))).toEqual([true, true, false, true])
+  expect((['llena', 'quina', 'cruz', 'loco'] as const).map((m) => seJuega(m, equis))).toEqual([true, false, false, true])
+  expect(seJuega('quina', conCentro(equis, true))).toBe(true)
   expect(MODALIDADES.every((m) => seJuega(m.clave, llena))).toBe(true)
   const { user } = abrir(estado(null, { figuras: [llena, equis] }))
   const cruz = await screen.findByRole('radio', { name: /Cruz/ })
@@ -155,6 +157,18 @@ it('solo ofrece las formas de ganar que caben en las tablas elegidas', async () 
   await user.click(screen.getByRole('checkbox', { name: /Tabla 2/ }))
   expect(cruz).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Empezar' })).toBeDisabled()
+})
+
+it('el dibujo y el aviso siguen lo que lleva el centro de las tablas elegidas', async () => {
+  for (const m of MODALIDADES) {
+    expect([...comoSeGana(m.clave, [conCentro(llena, false)]).dibujo].findIndex((c) => c === LIBRE)).toBe(12)
+    expect(comoSeGana(m.clave, [conCentro(llena, true)]).dibujo).not.toContain(LIBRE)
+  }
+  const { user } = abrir(estado(null, { figuras: [conCentro(llena, true), conCentro(llena, false)] }))
+  expect(await screen.findByRole('radio', { name: /Quina/ })).toBeInTheDocument()
+  expect(screen.queryByText(/las líneas que pasan por él no valen/)).not.toBeInTheDocument()
+  await user.click(screen.getByRole('checkbox', { name: /Tabla 2/ }))
+  expect(screen.getByText(/las líneas que pasan por él no valen/)).toBeInTheDocument()
 })
 
 it('el tablero vuelve a «Iniciar jugada», también si se entró por el bingo', async () => {
