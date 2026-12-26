@@ -86,7 +86,9 @@ traer_codigo() {
     # La última versión publicada en main; si aún no hay ninguna, main.
     version="$(git -C "$DIR" tag --list 'v*' --merged origin/main --sort=-v:refname | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && !n++')"
     # Con las imágenes ya construidas basta la carpeta despliegue/; sin ellas hace falta el código para construirlas aquí.
-    if [[ -n "$version" ]] && tiene_imagenes "$version"; then git -C "$DIR" sparse-checkout set --no-cone /despliegue/
+    if [[ -n "$version" ]] && tiene_imagenes "$version"; then
+        git -C "$DIR" config core.sparseCheckoutCone true
+        git -C "$DIR" sparse-checkout set despliegue
     else git -C "$DIR" sparse-checkout disable; fi
     git -C "$DIR" checkout -q --detach "${version:-origin/main}"
     echo "Versión: ${version:-main (todavía no hay ninguna publicada)}"

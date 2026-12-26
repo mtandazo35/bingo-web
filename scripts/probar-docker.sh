@@ -9,7 +9,7 @@ set -Eeuo pipefail
 modo="${1:?nueva o antigua}"
 raiz="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 T="$(mktemp -d)"; S=/root/bingo-web; buzon=/var/lib/bingo-web/actualizacion
-export HOME=/root BINGO_IMAGENES=localhost:5000/bingo-web
+export HOME=/root BINGO_IMAGENES=registro.ejemplo.test:5000/bingo-web
 fallos=0
 es() { if [[ "$2" == "$3" ]]; then echo "  ✓ $1"; else echo "  ✗ $1: «$2» en vez de «$3»"; fallos=$((fallos + 1)); fi; }
 al_fallar() { echo "FALLO en la línea $1"; tail -n 40 /var/log/bingo-web/*.log 2>/dev/null || true; docker ps -a; }
@@ -17,7 +17,14 @@ trap 'al_fallar $LINENO' ERR
 
 git config --global user.name Prueba; git config --global user.email prueba@ejemplo.test
 git config --global --add safe.directory '*'
-docker run -d --name registro -p 127.0.0.1:5000:5000 registry:2 >/dev/null
+# Con HTTPS, como ghcr.io: sin él, «docker manifest inspect» no consulta.
+mkdir -p "$T/tls" /etc/docker/certs.d/registro.ejemplo.test:5000
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=registro.ejemplo.test -addext subjectAltName=DNS:registro.ejemplo.test \
+    -keyout "$T/tls/clave.pem" -out "$T/tls/cert.pem" 2>/dev/null
+cp "$T/tls/cert.pem" /etc/docker/certs.d/registro.ejemplo.test:5000/ca.crt
+echo '127.0.0.1 registro.ejemplo.test' >> /etc/hosts
+docker run -d --name registro -p 127.0.0.1:5000:5000 -v "$T/tls:/tls:ro" \
+    -e REGISTRY_HTTP_TLS_CERTIFICATE=/tls/cert.pem -e REGISTRY_HTTP_TLS_KEY=/tls/clave.pem registry:2 >/dev/null
 # El servicio de systemd también debe mirar en el registro de la prueba.
 systemctl set-environment BINGO_IMAGENES="$BINGO_IMAGENES"
 
@@ -54,13 +61,15 @@ funciona() { # version puerto
     es "la página abre" "$(curl -s "http://127.0.0.1:$2/" | grep -c '<div id="root">')" 1
     es ".env dice $1" "$(sed -n 's/^BINGO_VERSION=//p' $S/despliegue/.env)" "$1"
 }
-solo_despliegue() { es "en la carpeta solo queda despliegue" "$(ls $S)" despliegue; es "git sin cambios" "$(git -C $S status --short)" ""; }
+clave() { sed -n 's/^DB_CLAVE=//p' $S/despliegue/.env | sha256sum; }
+solo_despliegue() { es "la clave de la base sigue" "$(clave)" "$clave_inicial"; es "de las carpetas solo queda despliegue" "$(cd $S; ls -d */)" despliegue/; es "git sin cambios" "$(git -C $S status --short)" ""; }
 
+clave_inicial=""
 if [[ "$modo" == nueva ]]; then
     publicar v9.0.0
     echo "== Instalación nueva"
     BINGO_URL_PUBLICA="$T/remoto.git" WEB_BIND=0.0.0.0 COOKIE_SECURE=false bash < "$raiz/install.sh" > "$T/salida" 2>&1 || { cat "$T/salida"; exit 1; }
-    puerto=80
+    puerto=80; clave_inicial="$(clave)"
     funciona v9.0.0 80; solo_despliegue
     es "enseña la clave una vez" "$(grep -c 'Clave: ' "$T/salida")" 1
     es "no construyó nada" "$(grep -c 'Construyendo las imágenes' "$T/salida" || true)" 0
@@ -68,20 +77,21 @@ else
     echo "== Desde la v1.0.5, que construía en el servidor"
     git clone -q "$T/remoto.git" $S; git -C $S checkout -q --detach v1.0.5
     bash $S/despliegue/instalar.sh > "$T/salida" 2>&1 || { tail -50 "$T/salida"; exit 1; }
-    puerto=8080
+    puerto=8080; clave_inicial="$(clave)"
     funciona v1.0.5 8080
     publicar v9.0.0
     pedir v9.0.0
     es "la actualiza su propio actualizador" "$(estado resultado)" correcta
     funciona v9.0.0 8080
 fi
-sql "INSERT INTO eventos (titulo) VALUES ('Dato que no se pierde')" >/dev/null
-datos="$(sql 'SELECT count(*) FROM eventos') $(sql 'SELECT count(*) FROM migraciones')"
+sql "UPDATE eventos SET titulo = 'Dato que no se pierde' WHERE id = 1" >/dev/null
+contar() { sql "SELECT count(*), count(*) FILTER (WHERE titulo = 'Dato que no se pierde'), (SELECT count(*) FROM migraciones) FROM eventos"; }
+datos="$(contar)"; es "hay un dato que vigilar" "$(cut -d'|' -f2 <<< "$datos")" 1
 
 echo "== Actualización descargando"
 publicar v9.1.0; pedir v9.1.0
 es resultado "$(estado resultado)" correcta; funciona v9.1.0 $puerto; solo_despliegue
-es "datos intactos" "$(sql 'SELECT count(*) FROM eventos') $(sql 'SELECT count(*) FROM migraciones')" "$datos"
+es "datos intactos" "$(contar)" "$datos"
 
 echo "== Versión mala: cambia la base y no arranca"
 echo "ALTER TABLE eventos RENAME TO eventos_rota;" > "$T/fuente/api/migrations/0998_cambia.sql"
@@ -90,7 +100,7 @@ publicar v9.2.0; pedir v9.2.0
 es resultado "$(estado resultado)" revertida; es "falla al arrancar" "$(estado paso_fallido)" recrear
 es "la base llegó a cambiar y se repuso" "$(grep -c 'Restaurando la base' "$(ls /var/log/bingo-web/*.log | tail -n 1)")" 1
 funciona v9.1.0 $puerto; solo_despliegue
-es "datos intactos" "$(sql 'SELECT count(*) FROM eventos') $(sql 'SELECT count(*) FROM migraciones')" "$datos"
+es "datos intactos" "$(contar)" "$datos"
 
 echo "== Repetir el instalador"
 bash $S/despliegue/instalar.sh > "$T/salida" 2>&1 || { cat "$T/salida"; exit 1; }

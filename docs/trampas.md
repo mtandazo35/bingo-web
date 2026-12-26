@@ -34,6 +34,10 @@ Cada fallo nuevo se añade aquí con su fecha.
 18. **En un contenedor, el proceso 1 debe ser un init** si lanza procesos hijos.
 19. **`systemctl enable --now` no reinicia lo que ya corre:** `enable` + `restart`.
 
+19b. **`git sparse-checkout init --cone` borra las carpetas y sus archivos ignorados**, también `despliegue/.env`. Se fija
+    `core.sparseCheckoutCone` y se usa `set` directamente (2026-12-26).
+19c. **`docker manifest inspect` no consulta un registro sin HTTPS** salvo con `--insecure`: el de prueba lleva certificado.
+
 ## Windows y Git Bash
 
 20. **Heredocs con barras invertidas se corrompen:** archivos con el editor.

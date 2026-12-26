@@ -73,7 +73,7 @@ chmod +x "$T/bin/docker"
 export BINGO_IMAGENES=ejemplo.test/bingo
 export PATH="$T/bin:$PATH" BINGO_ESPERA=0 BINGO_MINIMO_MB=1 BINGO_BLOQUEO=1
 
-publicar() { ( cd "$T/fuente"; echo "$1" > despliegue/VERSION; echo "$1" > codigo.go; git add -A; git commit -qm "$1"; git tag -a "$1" -m "Notas de $1" -m "Con \"comillas\", \\barra y tilde á"; git push -q origin main --tags ); }
+publicar() { ( cd "$T/fuente"; echo "$1" > despliegue/VERSION; mkdir -p api; echo "$1" > api/codigo.go; git add -A; git commit -qm "$1"; git tag -a "$1" -m "Notas de $1" -m "Con \"comillas\", \\barra y tilde á"; git push -q origin main --tags ); }
 
 preparar() { # deja instalada v1.0.0 y publicada v1.1.0
     rm -rf "$T/remoto.git" "$T/fuente" "$T/sitio" "$T/falso" "$T/buzon" "$T/reg" "$T/res"

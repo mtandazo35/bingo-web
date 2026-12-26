@@ -53,9 +53,10 @@ traer_imagenes() {
     done
 }
 
-# El código ya va dentro de las imágenes: en el servidor solo se deja a la vista despliegue/.
-# Desde la raíz, que en una subcarpeta git no lo admite.
-solo_despliegue() { git -C .. sparse-checkout set --no-cone /despliegue/; }
+# El código ya va dentro de las imágenes: de las carpetas, en el servidor solo queda despliegue/ (y los archivos sueltos de
+# la raíz). El modo va por configuración, que el git de Ubuntu 22.04 no lo admite en «set». NUNCA «sparse-checkout init»:
+# por un instante deja solo la raíz y borra despliegue/ con su .env, donde está la clave de la base.
+solo_despliegue() { git -C .. config core.sparseCheckoutCone true && git -C .. sparse-checkout set despliegue; }
 
 # Puerto de una instalación nueva: el 80 si se entra directo; el 8080 si solo escucha aquí, porque el 80 es del proxy.
 puerto_inicial() { if [[ "$1" == 127.0.0.1 ]]; then echo 8080; else echo 80; fi; }

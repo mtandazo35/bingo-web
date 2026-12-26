@@ -31,7 +31,7 @@ D
     printf '.env\nlevantado\n' > "$T/fuente/.gitignore"
     publicar uno
 }
-publicar() { ( cd "$T/fuente"; echo "$1" > despliegue/VERSION; echo "$1" > codigo.go; git add -A; git commit -qm "$1"; [[ "$1" != v* ]] || git tag -a "$1" -m "$1"; git push -q origin main --tags ); }
+publicar() { ( cd "$T/fuente"; echo "$1" > despliegue/VERSION; mkdir -p api; echo "$1" > api/codigo.go; git add -A; git commit -qm "$1"; [[ "$1" != v* ]] || git tag -a "$1" -m "$1"; git push -q origin main --tags ); }
 # Como en la vida real: el script entra por la entrada estándar y sin terminal.
 correr() {
     BINGO_URL_PUBLICA="${PUBLICA:-$T/remoto.git}" BINGO_URL_PRIVADA="${PRIVADA:-$T/nada.git}" BINGO_DIR="$T/sitio" BINGO_HOME="$T/casa" \
@@ -51,7 +51,7 @@ es "respeta .env" "$(grep -c CLAVE=x "$T/sitio/despliegue/.env")" 1
 preparar; WEB_BIND=0.0.0.0 correr; es "pasa las variables" "$(cat "$T/sitio/despliegue/.env")" WEB_BIND=0.0.0.0
 
 preparar; publicar v1.0.0; SIN_IMAGENES=1 correr
-es "sin imágenes publicadas, trae el código" "$(ls "$T/sitio" | tr '\n' ' ')" "codigo.go despliegue levantado "
+es "sin imágenes publicadas, trae el código" "$(ls "$T/sitio" | tr '\n' ' ')" "api despliegue levantado "
 
 echo "Repositorio privado"
 preparar; PUBLICA="$T/nada.git" correr

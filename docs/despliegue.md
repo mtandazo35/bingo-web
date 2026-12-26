@@ -77,7 +77,7 @@ en una base desechable.
 
 1. Respaldo (sección 5).
 2. Traer el commit exacto.
-3. Construir las imágenes.
+3. Descargar las imágenes de la versión (las construye GitHub).
 4. Aplicar migraciones (las aplica la API al arrancar; una migración aplicada no se edita).
 5. Levantar con recreación forzada del servicio que cambió: `up -d --force-recreate --no-deps <servicio>`.
 6. Comprobar que el contenedor corre la imagen nueva (`docker inspect` contra `docker image inspect`).

@@ -32,7 +32,7 @@ Administrador ──botón──▶ API ──escribe──▶ pedido (archivo, 
                                               │
                           servicio del sistema (root, systemd) lo detecta
                                               │
-        comprobar ─▶ respaldar ─▶ traer versión ─▶ construir ─▶ recrear ─▶ comprobar salud
+        comprobar ─▶ respaldar ─▶ traer versión ─▶ descargar ─▶ recrear ─▶ comprobar salud
                         │ falla                                              │ falla
                         ▼                                                    ▼
                      ABORTA                                          VUELVE A LA ANTERIOR
@@ -65,8 +65,8 @@ que la versión exista en el remoto acordado y que no sea anterior a la instalad
 | 4 | **Respaldo**: volcado de la base + `tar.gz` de código y configuración | Aborta; nada cambió |
 | 5 | **Verificar el respaldo**: existe, se puede listar y se restaura en una base de prueba | Aborta; nada cambió |
 | 6 | Anotar la versión actual como punto de vuelta | Aborta |
-| 7 | Traer la versión exacta | Aborta; nada cambió |
-| 8 | Construir las imágenes | Aborta; sigue corriendo la anterior |
+| 7 | Traer la versión exacta; de las carpetas solo queda `despliegue/` | Aborta; nada cambió |
+| 8 | Descargar las imágenes y comprobar que son del commit de la etiqueta (paso `construir`: conserva el nombre) | Aborta; sigue corriendo la anterior |
 | 9 | Detener interfaz y API, **segundo volcado** (el del corte: nadie puede escribir) y recrear: primero la API; la interfaz no se abre hasta que la API nueva funciona | Vuelve a la anterior |
 | 10 | Migraciones (las aplica la API al arrancar) | Restaura el volcado del corte y vuelve a la anterior |
 | 11 | Comprobar que el contenedor corre la imagen nueva | Vuelve a la anterior |
@@ -167,7 +167,8 @@ Además, la fila de `actualizaciones` y el archivo del script (`docs/registros.m
 9. La API no ejecuta ningún proceso: una prueba de arquitectura impide `exec` en este paquete.
 10. El estado y los mensajes no contienen secretos.
 
-Las pruebas 5 a 8 se corren en el **servidor de pruebas**, no en el PC.
+Las pruebas 5 a 8 las corre `scripts/probar-actualizador.sh` con un Docker simulado. Con Docker, systemd y base de verdad,
+`scripts/probar-docker.sh` prueba en GitHub la instalación, la actualización y la vuelta atrás con una migración rota.
 
 ## 10. Ajustable
 
@@ -194,9 +195,13 @@ git tag -a v1.0.0 -m "Resumen de la versión" -m "Novedades que verá el Adminis
 git push origin v1.0.0
 ```
 
-Las notas salen en la pantalla. Una etiqueta publicada no se mueve ni se reutiliza.
+La etiqueta pone en marcha `.github/workflows/imagenes.yml`: prueba con Docker de verdad y, si sale bien, publica
+`ghcr.io/mtandazo35/bingo-web-api` y `-web` con esa versión. Hasta entonces los servidores siguen ofreciendo la anterior. Si la prueba
+falla, no se publica nada: se corrige y se saca otra versión.
 
-El servidor necesita ser un clon con acceso de lectura al repositorio (llave de despliegue de solo lectura para root).
+Las notas salen en la pantalla. Una etiqueta publicada no se mueve ni se reutiliza, y una imagen publicada no se reemplaza.
+
+Los paquetes de imágenes deben ser públicos: el servidor los descarga sin cuenta. El servidor necesita ser un clon con acceso de lectura al repositorio (llave de despliegue de solo lectura para root).
 
 ## 13. Preguntas para el dueño
 

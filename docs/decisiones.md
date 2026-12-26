@@ -47,6 +47,7 @@ Lo que decidió el dueño del sistema. **Manda** sobre el contrato, las especifi
 | 2026-12-26 | El QR de las hojas es opcional en cada bingo; por defecto se imprime | Pedido del dueño. Se puede cambiar con hojas ya generadas: es solo aspecto |
 | 2026-12-26 | Una instalación nueva trae bingos de plantilla | Pedido del dueño. Son bingos normales, no un tipo aparte; solo se añaden los que falten y al actualizar no se cargan solos |
 | 2026-12-26 | Solo se cree la dirección que manda el proxy: la puerta de enlace de la red de Docker y lo que diga `PROXY_CONFIABLE`; la API, solo su propia red | Con `172.16.0.0/12` un cliente de esa red podía falsear su dirección, y en accesos salía la del contenedor |
+| 2026-12-26 | Las imágenes las construye GitHub al publicar la versión y el servidor las descarga; en `/root/bingo-web` solo se ve `despliegue/` | Pedido del dueño: menos carpetas, menos carga al actualizar y el mismo paquete para todos. Git sigue decidiendo qué versión vale; la imagen debe llevar el commit de la etiqueta. Solo x86_64 |
 | 2026-12-26 | El repositorio es público | Decisión del dueño, para instalar con una línea; historial revisado antes: sin claves ni datos reales |
 
 ## Fuera de alcance por ahora

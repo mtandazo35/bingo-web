@@ -47,7 +47,7 @@ Lo que trae la plantilla antes del primer módulo. Índice general y formato: [.
 
 ### Scripts y despliegue
 - Hecho: dirección real del visitante → `web/proxy-confiable.sh`, `web/nginx.conf`, `red-propia` en `config/config.go`; prueba `scripts/probar-proxy.sh` · 2026-12-26
-- `install.sh` (instalación en una línea; lo prueba `scripts/probar-instalador.sh`), `scripts/test-api.sh` (pruebas Go), `scripts/verificar-constructor.sh <modulo>`, `docker/compose.yml`,
+- `install.sh` (instalación en una línea; lo prueba `scripts/probar-instalador.sh`), `scripts/test-api.sh` (pruebas Go), `.github/workflows/imagenes.yml` + `scripts/construir-imagenes.sh` (publican las imágenes), `scripts/probar-docker.sh` (todo con Docker real, solo en máquina desechable), `scripts/verificar-constructor.sh <modulo>`, `docker/compose.yml`,
   `docs/despliegue.md`.
 
 ### usuarios (en pantalla, «Usuarios» y «Mi perfil»)
