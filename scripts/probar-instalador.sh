@@ -39,7 +39,7 @@ correr() {
 
 echo "Repositorio público"
 preparar; correr
-es salida "$codigo" 0; es "sin versiones, main" "$(cat "$T/sitio/levantado")" uno; dice "avisa del proxy" "apunta aquí tu proxy"
+es salida "$codigo" 0; es "sin versiones, main" "$(cat "$T/sitio/levantado")" uno
 es "sin llave" "$(ls -A "$T/casa")" ""
 preparar; publicar v1.9.0; publicar v1.10.0; publicar v1.2.0-beta; publicar suelto; correr
 es "la última versión publicada" "$(cat "$T/sitio/levantado")" v1.10.0
@@ -62,5 +62,18 @@ preparar; UID_FALSO=1000 correr; es "sin root" "$codigo" 1; dice "lo dice" "como
 preparar; mkdir "$T/sitio"; echo mio > "$T/sitio/nota"; correr; es "carpeta ajena" "$codigo $(cat "$T/sitio/nota")" "1 mio"
 preparar; SIN_COMPOSE=1 correr; es "Docker sin compose: no lo toca" "$codigo" 1; dice "lo dice" "sin el complemento compose"
 preparar; head -c -12 "$raiz/install.sh" > "$T/cortado"; GUION="$T/cortado" correr; es "descarga cortada: no hace nada" "$(ls "$T" | grep -c sitio || true)" 0
+
+echo "Resumen final"
+printf '#!/bin/sh\necho "1.1.1.1 via 192.0.2.1 dev eth0 src 192.0.2.10 uid 0"\n' > "$T/bin/ip"; chmod +x "$T/bin/ip"
+resumen() { # .env usuario clave
+    mkdir -p "$T/env"; printf "$1" > "$T/env/.env"
+    ( cd "$T/env"; source "$raiz/despliegue/comun.sh"; mostrar_resumen "$2" "$3" ) > "$T/salida"
+}
+resumen 'WEB_BIND=0.0.0.0\nWEB_PORT=8080\nPUBLIC_URL=\n' admin@bingo.local Clave-Prueba-9
+dice "la IP del servidor" "Entrar:    http://192.0.2.10:8080"; es "nunca 0.0.0.0" "$(grep -c '0\.0\.0\.0' "$T/salida" || true)" 0
+dice usuario "Usuario:   admin@bingo.local"; dice clave "Clave:     Clave-Prueba-9"
+resumen 'WEB_BIND=127.0.0.1\nWEB_PORT=8080\nPUBLIC_URL=https://bingo.ejemplo.com\n' a@ejemplo.test x
+dice "con dominio, el dominio" "Entrar:    https://bingo.ejemplo.com"; dice "y a dónde va el proxy" "HTTPS a http://127.0.0.1:8080"
+resumen 'WEB_BIND=0.0.0.0\nWEB_PORT=8080\nPUBLIC_URL=\n' "" ""; dice "al repetir, sin clave nueva" "los que ya tenías"
 
 echo; if (( fallos )); then echo "$fallos fallos"; exit 1; fi; echo "Todo bien"

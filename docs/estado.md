@@ -9,8 +9,8 @@
   Auditoría y accesos en pantalla, con los cierres de sesión y su motivo.
   Día del bingo: partidas, números, comprobación por QR, ganadores y pantalla para el público.
   Actualización desde la web: pedido, pasos en vivo, vuelta atrás e historial.
-- **Sin probar:** `install.sh` y `despliegue/` con Docker real (instalar Docker, Compose, instalador, respaldo, actualizador y servicios de systemd). La VM de desarrollo no tiene Docker.
-- **Desplegado:** en ningún servidor.
+- **Sin probar con Docker real:** respaldo, actualización desde la web y vuelta atrás.
+- **Desplegado:** en un servidor de pruebas (Debian 13), instalado con `install.sh`.
 - **Siguiente:** 1) probar `despliegue/` en un servidor con Docker, incluida una actualización y una vuelta atrás; 2) publicar la v1.0.0.
 
 ## Desarrollo en la VM `maat` (sin Docker ni root)
@@ -23,7 +23,9 @@
 ### 2026-12-26 — Instalación en una línea
 
 - Verificado: `scripts/probar-instalador.sh`, con git real y apt, Docker y root **simulados**.
-- Sin verificar: en un servidor de verdad; la llave de solo lectura contra GitHub.
+- Verificado en un Debian 13 limpio de 2 GB: Docker, construcción, base, API, interfaz y servicios de systemd.
+- Al terminar muestra la dirección, el usuario y la clave; y deja bingos de plantilla.
+- Sin verificar: la llave de solo lectura contra GitHub; una actualización y una vuelta atrás con Docker real.
 
 ### 2026-12-25 — Actualización desde la web
 

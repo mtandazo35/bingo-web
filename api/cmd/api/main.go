@@ -37,6 +37,9 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "admin-inicial" {
 		os.Exit(ejecutarAdminInicial(os.Args[2:], os.Stdout, os.Stderr))
 	}
+	if len(os.Args) > 1 && os.Args[1] == "plantillas" {
+		os.Exit(ejecutarPlantillas(os.Stdout, os.Stderr))
+	}
 	// La usa el actualizador para saber qué versión corre de verdad.
 	if len(os.Args) > 1 && os.Args[1] == "version" {
 		fmt.Println(version.Version)

@@ -24,3 +24,33 @@ fijar_version() {
     fijar_env BINGO_COMMIT "$(git rev-parse HEAD 2>/dev/null || echo desconocido)"
     fijar_env BINGO_FECHA "$(git log -1 --format=%cI 2>/dev/null || true)"
 }
+
+# Dirección de este servidor en la red: la que usa para salir.
+ip_del_servidor() {
+    local ip
+    ip="$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')" || true
+    [[ -n "$ip" ]] || ip="$(hostname -I 2>/dev/null | cut -d' ' -f1)" || true
+    printf '%s' "${ip:-IP_DEL_SERVIDOR}"
+}
+
+# Lo último que se ve al instalar: por dónde se entra y con qué cuenta. Sin usuario, la cuenta ya existía.
+mostrar_resumen() { # usuario clave
+    local escucha puerto publica interna raya="============================================================"
+    escucha="$(leer_env WEB_BIND)"; puerto="$(leer_env WEB_PORT)"; publica="$(leer_env PUBLIC_URL)"
+    [[ "$escucha" != 0.0.0.0 ]] || escucha="$(ip_del_servidor)"
+    interna="http://$escucha:$puerto"
+    printf '\n%s\n  BINGO WEB INSTALADO\n%s\n\n' "$raya" "$raya"
+    printf '  Entrar:    %s\n' "${publica:-$interna}"
+    if [[ -n "$1" ]]; then
+        printf '  Usuario:   %s\n  Clave:     %s\n\n' "$1" "$2"
+        printf '  Guarda la clave ahora: no se vuelve a mostrar.\n'
+    else
+        printf '  Usuario y clave: los que ya tenías.\n\n'
+    fi
+    if [[ "$escucha" == 127.0.0.1 ]]; then
+        printf '  Solo escucha en este servidor: apunta tu proxy con HTTPS a %s\n' "$interna"
+    elif [[ -n "$publica" ]]; then
+        printf '  Tu proxy debe apuntar a %s\n' "$interna"
+    fi
+    printf '\n%s\n' "$raya"
+}

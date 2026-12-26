@@ -97,9 +97,6 @@ principal() {
     fi
     paso "Construyendo y levantando (la primera vez tarda unos minutos)"
     bash "$DIR/despliegue/instalar.sh" </dev/null
-    if grep -q '^WEB_BIND=127\.0\.0\.1$' "$DIR/despliegue/.env"; then
-        echo "Solo escucha en este servidor: apunta aquí tu proxy con HTTPS."
-    fi
 }
 
 principal

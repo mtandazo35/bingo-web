@@ -27,7 +27,13 @@ bash instalar-actualizador.sh || echo "Aviso: el sistema funciona, pero no se po
 docker compose up -d --build --wait
 
 admins="$(docker compose exec -T db psql -U bingo -d bingo -tAc 'SELECT count(*) FROM usuarios')"
+usuario=""; clave=""
 if [[ "$admins" == "0" ]]; then
-    docker compose exec -T api api admin-inicial --correo "${ADMIN_CORREO:-admin@bingo.local}"
+    creado="$(docker compose exec -T api api admin-inicial --correo "${ADMIN_CORREO:-admin@bingo.local}")"
+    usuario="$(sed -n 's/^Administrador creado: //p' <<< "$creado")"
+    clave="$(sed -n 's/^Clave .*: //p' <<< "$creado")"
+    # La clave no se puede volver a pedir: si el texto cambiara, mejor feo que perdida.
+    [[ -n "$usuario" && -n "$clave" ]] || echo "$creado"
+    docker compose exec -T api api plantillas || echo "Aviso: no se pudieron cargar las plantillas de bingo." >&2
 fi
-echo "Listo: http://$(docker compose port web 80)"
+mostrar_resumen "$usuario" "$clave"
