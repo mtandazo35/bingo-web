@@ -2,7 +2,7 @@
 
 ## Estado actual (leer esto primero)
 
-- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.1.1
+- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.1.2
 - **Hecho:** fundación y login (de la plantilla) + módulo Bingos: diseño de la hoja con vista previa, encabezado e
   imágenes a medida, figuras por tabla, números iguales o distintos, comprobador de repetidas, generación de hojas sin cartones repetidos, PDF, consulta de una hoja por número, duplicar y archivar.
   Usuarios: gestión, roles a medida, historial de cada cuenta y «Mi perfil» con cambio de contraseña.
@@ -12,7 +12,7 @@
   Actualización desde la web: pedido, pasos en vivo, vuelta atrás e historial.
 - **Probado con Docker real en GitHub:** instalación nueva, actualización y vuelta atrás (`scripts/probar-docker.sh`).
 - **Desplegado:** en un servidor de pruebas (Debian 13), instalado con `install.sh`.
-- **Siguiente:** actualizar el servidor de pruebas a la v1.1.1 desde la web: será la primera que descargue ya construida.
+- **Siguiente:** actualizar el servidor de pruebas desde la web y comprobar la primera descarga ya construida.
 
 ## Desarrollo en la VM `maat` (sin Docker ni root)
 
@@ -20,6 +20,12 @@
 `test.sh ./...` (pruebas Go), `run.sh` (API en :8081 e interfaz compilada en :4173, solo locales).
 
 ## Diario
+
+### 2026-12-26 — Aviso rojo de versión nueva (v1.1.2)
+
+- Junto a «Actualización» sale «Nueva» en rojo cuando hay una versión lista. Mientras un administrador usa el sistema, se busca
+  sola si la última consulta tiene más de 10 minutos.
+- Verificado: suite web en verde, dos mutaciones detectadas y recorrido en navegador con una versión simulada.
 
 ### 2026-12-26 — «Iniciar jugada» más pareja (v1.1.1)
 
