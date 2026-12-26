@@ -21,6 +21,11 @@
 
 ## Diario
 
+### 2026-12-26 — La versión nueva se busca sola más a menudo (sin versión)
+
+- Antes esperaba 10 minutos entre búsquedas y a que la persona tocara algo. Ahora busca al entrar en «Actualización» y cada 2 minutos
+  con el sistema a la vista; tras 10 minutos sin uso, para.
+
 ### 2026-12-26 — Tablas más grandes en «Iniciar jugada» (v1.1.3)
 
 - Los dibujos de las tablas y de las formas de ganar miden el doble cuando hay ancho, y el formulario aprovecha las pantallas grandes.

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { useRoutes } from 'react-router'
 import { errorApi, renderizarPantalla } from '@/test/soporte'
@@ -17,11 +17,14 @@ const revertida: Actualizacion = {
   fin: '2026-12-25T15:05:00Z', resultado: 'revertida', paso_fallido: 'salud', mensaje: 'La versión nueva no responde bien.', respaldo: 'copia.dump',
 }
 
+/** Recién comprobado: así la pantalla no busca sola al entrar. */
+const ahora = () => new Date().toISOString()
+
 let estado: EstadoDelSistema | null
 let historial: Actualizacion[]
 let pedidos: unknown[]
 beforeEach(() => {
-  estado = alDia
+  estado = { ...alDia, disponible: { ...alDia.disponible!, comprobado_en: ahora() } }
   historial = []
   pedidos = []
   server.use(
@@ -48,7 +51,7 @@ it('al día no ofrece actualizar', async () => {
 })
 
 it('actualiza con un aviso y un clic, enseña los pasos, aguanta el reinicio y ofrece recargar', async () => {
-  estado = conNueva
+  estado = { ...conNueva, disponible: { ...disponible, comprobado_en: ahora() } }
   const { user } = abrir()
   expect(await screen.findByText(/Tablas movibles/)).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Actualizar a v1.3.0' }))
@@ -70,7 +73,7 @@ it('actualiza con un aviso y un clic, enseña los pasos, aguanta el reinicio y o
 }, 20_000)
 
 it('si falla, dice por qué, dónde está el respaldo y queda en el historial', async () => {
-  estado = { ...conNueva, ultima: revertida }
+  estado = { ...conNueva, disponible: { ...disponible, comprobado_en: ahora() }, ultima: revertida }
   historial = [revertida, { ...revertida, id: 3, origen: 'comando', pedido_por: null, pedido_por_nombre: '', resultado: 'correcta', mensaje: 'Instalada.' }]
   abrir()
   const aviso = await screen.findByRole('alert')
@@ -88,9 +91,22 @@ it('comprobar espera la respuesta del servidor', async () => {
   const { user } = abrir()
   await user.click(await screen.findByRole('button', { name: 'Comprobar' }))
   expect(await screen.findByRole('button', { name: 'Comprobando…' })).toBeDisabled()
-  estado = { ...conNueva, disponible: { ...disponible, comprobado_en: '2026-12-25T16:00:00Z' } }
+  estado = { ...conNueva, disponible: { ...disponible, comprobado_en: new Date(Date.now() + 1000).toISOString() } }
   expect(await screen.findByText('Hay una versión nueva: v1.3.0', {}, { timeout: 4000 })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Comprobar' })).toBeEnabled()
+}, 10_000)
+
+it('al entrar busca sola una vez, sin pulsar «Comprobar»', async () => {
+  let comprobaciones = 0
+  server.use(http.post('/api/sistema/actualizacion/comprobar', () => {
+    comprobaciones++
+    estado = { ...conNueva, disponible: { ...disponible, comprobado_en: ahora() } }
+    return HttpResponse.json({}, { status: 202 })
+  }))
+  estado = { ...alDia, disponible: { ...alDia.disponible!, comprobado_en: new Date(Date.now() - 60_000).toISOString() } }
+  abrir()
+  expect(await screen.findByRole('button', { name: 'Actualizar a v1.3.0' }, { timeout: 4000 })).toBeInTheDocument()
+  expect(comprobaciones).toBe(1)
 }, 10_000)
 
 it('explica los rechazos y el servidor sin actualizador', async () => {
@@ -125,7 +141,7 @@ it('el menú pide la comprobación solo si la última es vieja, una vez, y enton
     estado = { ...conNueva, disponible: { ...disponible, comprobado_en: new Date().toISOString() } }
     return HttpResponse.json({}, { status: 202 })
   }))
-  estado = { ...alDia, disponible: { ...alDia.disponible!, comprobado_en: new Date(Date.now() - 11 * 60_000).toISOString() } }
+  estado = { ...alDia, disponible: { ...alDia.disponible!, comprobado_en: new Date(Date.now() - 3 * 60_000).toISOString() } }
   const { unmount } = renderizarPantalla(<><InsigniaDeVersion contraido={false} /><InsigniaDeVersion contraido /></>)
   await waitFor(() => expect(screen.getAllByText('Nueva')).toHaveLength(2), { timeout: 4000 })
   expect(comprobaciones).toBe(1)
@@ -136,6 +152,31 @@ it('el menú pide la comprobación solo si la última es vieja, una vez, y enton
   expect(await screen.findByText('Nueva')).toBeInTheDocument()
   expect(comprobaciones).toBe(1)
 }, 10_000)
+
+it('sin tocar nada también avisa, y deja de preguntar a los 10 minutos', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    let lecturas = 0
+    server.use(
+      http.get('/api/sistema/actualizacion', () => { lecturas++; return HttpResponse.json(estado) }),
+      http.post('/api/sistema/actualizacion/comprobar', () => {
+        estado = { ...conNueva, disponible: { ...disponible, comprobado_en: ahora() } }
+        return HttpResponse.json({}, { status: 202 })
+      }),
+    )
+    renderizarPantalla(<InsigniaDeVersion contraido={false} />)
+    await waitFor(() => expect(lecturas).toBe(1))
+    expect(screen.queryByText('Nueva')).not.toBeInTheDocument()
+    for (let i = 0; i < 16; i++) await act(() => vi.advanceTimersByTimeAsync(15_000))
+    expect(await screen.findByText('Nueva')).toBeInTheDocument()
+    for (let i = 0; i < 30; i++) await act(() => vi.advanceTimersByTimeAsync(15_000))
+    const alIrse = lecturas
+    for (let i = 0; i < 20; i++) await act(() => vi.advanceTimersByTimeAsync(15_000))
+    expect(lecturas).toBe(alIrse)
+  } finally {
+    vi.useRealTimers()
+  }
+}, 20_000)
 
 it('sin actualizador o con una actualización en marcha, el menú no pide nada', async () => {
   let comprobaciones = 0

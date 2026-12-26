@@ -108,8 +108,9 @@ Errores propios:
 
 Detalles fijos:
 
-- El servidor consulta la versión disponible **cada hora**; «Comprobar» lo pide a mano y el menú del Administrador lo pide
-  solo, mientras usa el sistema, si la última consulta tiene más de 10 minutos.
+- El servidor consulta la versión disponible **cada hora**; «Comprobar» lo pide a mano. Además se pide solo al entrar en
+  «Actualización» y, con el sistema a la vista del Administrador, cuando la última consulta pasa de 2 minutos. Tras 10 minutos sin
+  tocar nada deja de preguntar, para no alargar la sesión de quien se fue.
 - Lanzar pide un aviso y un clic, sin escribir la versión (decisión del dueño para las confirmaciones).
 - Un pedido que el servidor no recoge en 3 minutos se retira y queda como `abortada`.
 - La respuesta es 202: la actualización sigue aunque la persona cierre la pantalla.

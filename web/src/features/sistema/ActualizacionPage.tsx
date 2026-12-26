@@ -3,7 +3,7 @@
  * aviso y un clic, los pasos en vivo, cómo terminó y el historial. Quien actualiza es el servidor: si se cierra esta
  * pantalla, sigue.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Circle, CircleCheck, Download, LoaderCircle, RefreshCw, TriangleAlert, X } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import { ConfirmarAccionDialog } from '@/components/ConfirmarAccionDialog'
@@ -40,6 +40,8 @@ const RESULTADOS: Readonly<Record<string, { texto: string; tono: 'exito' | 'avis
 }
 /** Si el servidor no contesta en este tiempo, se deja de esperar. */
 const ESPERA_DE_COMPROBAR = 120_000
+/** Al entrar se busca sola, salvo que se acabe de buscar. */
+const RECIEN_COMPROBADO = 20_000
 
 const pedidaPor = (a: Actualizacion) => (a.origen === 'comando' ? 'Consola del servidor' : a.pedido_por_nombre || `Cuenta eliminada n.º ${a.pedido_por}`)
 const motivoDe = (a: Actualizacion) => (a.resultado === 'correcta' ? '' : a.mensaje)
@@ -142,8 +144,9 @@ export function ActualizacionPage() {
   const [confirmar, setConfirmar] = useState(false)
   /** La versión con la que se abrió la página: si cambia, el navegador sigue con las pantallas viejas. */
   const [alEntrar, setAlEntrar] = useState<string | null>(null)
-  const { data, error, isError, refetch } = useEstadoDelSistema(esperando !== null)
+  const { data, error, isError, isFetchedAfterMount, refetch } = useEstadoDelSistema(esperando !== null)
   const comprobar = useComprobarVersion()
+  const { mutate: pedirComprobacion } = comprobar
   const actualizar = useActualizar()
 
   if (data !== undefined && alEntrar === null) setAlEntrar(data.instalada.version)
@@ -156,6 +159,16 @@ export function ActualizacionPage() {
     }, ESPERA_DE_COMPROBAR)
     return () => clearTimeout(reloj)
   }, [esperando])
+
+  const buscoAlEntrar = useRef(false)
+  useEffect(() => {
+    // Lo guardado de antes no sirve para saber cuándo se comprobó: se espera a la lectura de esta visita.
+    if (buscoAlEntrar.current || !isFetchedAfterMount || data === undefined) return
+    buscoAlEntrar.current = true
+    const comprobadoEn = data.disponible?.comprobado_en
+    if (!data.actualizador || data.en_curso !== null || comprobadoEn === undefined || Date.now() - Date.parse(comprobadoEn) < RECIEN_COMPROBADO) return
+    pedirComprobacion(undefined, { onSuccess: () => setEsperando(comprobadoEn), onError: (e) => setAviso(textoDeError(e)) })
+  }, [data, isFetchedAfterMount, pedirComprobacion])
 
   function alComprobar() {
     setAviso('')
