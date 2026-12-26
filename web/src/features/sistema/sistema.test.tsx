@@ -106,6 +106,7 @@ it('explica los rechazos y el servidor sin actualizador', async () => {
 })
 
 it('la insignia solo sale con versión nueva, y el pie dice la instalada', async () => {
+  server.use(http.post('/api/sistema/actualizacion/comprobar', () => HttpResponse.json({}, { status: 202 })))
   estado = conNueva
   const { unmount } = renderizarPantalla(<><InsigniaDeVersion contraido={false} /><VersionInstalada /></>)
   expect(await screen.findByText('Nueva')).toBeInTheDocument()
@@ -115,4 +116,36 @@ it('la insignia solo sale con versión nueva, y el pie dice la instalada', async
   renderizarPantalla(<><InsigniaDeVersion contraido={false} /><VersionInstalada /></>)
   expect(await screen.findByText('Versión v0.0.0')).toBeInTheDocument()
   expect(screen.queryByText('Nueva')).not.toBeInTheDocument()
+})
+
+it('el menú pide la comprobación solo si la última es vieja, una vez, y entonces avisa', async () => {
+  let comprobaciones = 0
+  server.use(http.post('/api/sistema/actualizacion/comprobar', () => {
+    comprobaciones++
+    estado = { ...conNueva, disponible: { ...disponible, comprobado_en: new Date().toISOString() } }
+    return HttpResponse.json({}, { status: 202 })
+  }))
+  estado = { ...alDia, disponible: { ...alDia.disponible!, comprobado_en: new Date(Date.now() - 11 * 60_000).toISOString() } }
+  const { unmount } = renderizarPantalla(<><InsigniaDeVersion contraido={false} /><InsigniaDeVersion contraido /></>)
+  await waitFor(() => expect(screen.getAllByText('Nueva')).toHaveLength(2), { timeout: 4000 })
+  expect(comprobaciones).toBe(1)
+  unmount()
+
+  estado = { ...conNueva, disponible: { ...disponible, comprobado_en: new Date(Date.now() - 60_000).toISOString() } }
+  renderizarPantalla(<InsigniaDeVersion contraido={false} />)
+  expect(await screen.findByText('Nueva')).toBeInTheDocument()
+  expect(comprobaciones).toBe(1)
+}, 10_000)
+
+it('sin actualizador o con una actualización en marcha, el menú no pide nada', async () => {
+  let comprobaciones = 0
+  server.use(http.post('/api/sistema/actualizacion/comprobar', () => { comprobaciones++; return HttpResponse.json({}, { status: 202 }) }))
+  // Con el aviso a la vista, el estado ya se leyó.
+  for (const e of [{ ...conNueva, actualizador: false }, { ...conNueva, en_curso: { desde: 'v1.2.0', hasta: 'v1.3.0', inicio: '2026-12-25T15:00:00Z', pasos: [] } }]) {
+    estado = e
+    const { unmount } = renderizarPantalla(<InsigniaDeVersion contraido={false} />)
+    expect(await screen.findByText('Nueva')).toBeInTheDocument()
+    unmount()
+  }
+  expect(comprobaciones).toBe(0)
 })

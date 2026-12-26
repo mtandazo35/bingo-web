@@ -76,7 +76,7 @@ Lo que trae la plantilla antes del primer módulo. Índice general y formato: [.
 - API: `api/internal/actualizacion/` — `/api/sistema/*`. Extra: `buzon.go` (carpeta compartida con el servidor). **No ejecuta
   nada** (`archtest/procesos_test.go`). `api/internal/version/`: la versión, puesta al construir. Se conecta en `cmd/api/main.go`.
 - Servidor (root): `despliegue/actualizar.sh` (hace el trabajo), `comun.sh`, `instalar-actualizador.sh` (systemd).
-- Web: `web/src/features/sistema/` — `ActualizacionPage`, `InsigniaDeVersion` (menú), `VersionInstalada` (pie del menú).
+- Web: `web/src/features/sistema/` — `ActualizacionPage`, `InsigniaDeVersion` + `useAvisoDeVersion` (aviso rojo del menú), `VersionInstalada` (pie del menú).
 - Tablas: `actualizaciones` (0800).
 - Spec/pruebas: `docs/modulos/actualizacion.md` · `scripts/probar-actualizador.sh` (git real y Docker simulado).
 - Trampas: un paso nuevo del script va en `PASOS` de `actualizar.sh` y en `PASOS` de `ActualizacionPage.tsx`; un pedido

@@ -108,7 +108,8 @@ Errores propios:
 
 Detalles fijos:
 
-- El servidor consulta la versión disponible **cada hora**; «Comprobar» lo pide a mano.
+- El servidor consulta la versión disponible **cada hora**; «Comprobar» lo pide a mano y el menú del Administrador lo pide
+  solo, mientras usa el sistema, si la última consulta tiene más de 10 minutos.
 - Lanzar pide un aviso y un clic, sin escribir la versión (decisión del dueño para las confirmaciones).
 - Un pedido que el servidor no recoge en 3 minutos se retira y queda como `abortada`.
 - La respuesta es 202: la actualización sigue aunque la persona cierre la pantalla.
@@ -141,7 +142,7 @@ Tabla `actualizaciones`:
 | Resultado | Correcta, abortada o revertida, con el motivo y dónde quedó el respaldo |
 | Historial | Fecha, de qué versión a cuál, quién y resultado |
 
-- En el menú, una insignia avisa al Administrador de que hay versión nueva; los demás roles no la ven.
+- En el menú, una insignia roja avisa al Administrador de que hay versión nueva; los demás roles no la ven.
 - «Actualizar» abre un aviso: habrá un corte breve, no durante una jugada.
 - La versión instalada se muestra también en el pie de la aplicación.
 
