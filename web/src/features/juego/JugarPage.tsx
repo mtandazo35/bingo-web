@@ -22,7 +22,7 @@ export function JugarPage() {
   const bingos = consulta.data?.items.filter((e) => e.hojas > 0)
   const elegido = bingos?.find((e) => String(e.id) === url.get('bingo')) ?? bingos?.[0]
   return (
-    <section className="max-w-3xl space-y-4">
+    <section className="max-w-5xl space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Iniciar jugada</h1>
       {consulta.isError ? (
         <ErrorDeCarga titulo="No se pudieron cargar los bingos" error={consulta.error} alReintentar={() => void consulta.refetch()} />

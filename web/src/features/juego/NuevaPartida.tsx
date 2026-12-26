@@ -30,6 +30,9 @@ interface Props {
   alContinuar: () => void
 }
 
+/** Columnas según cuántas tablas lleva la hoja, para que ninguna quede suelta en otra fila. Mandan el ancho del panel. */
+const COLUMNAS: Readonly<Record<number, string>> = { 4: '@3xl:grid-cols-4', 6: '@2xl:grid-cols-3' }
+
 /** Por defecto, la tabla que sigue a la última que se jugó sola; si se jugaban varias, las mismas. */
 function porDefecto({ evento, partida }: EstadoDeJuego): number[] {
   if (partida === null) return [1]
@@ -75,11 +78,18 @@ export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir, alT
     alAbrir({ modalidad: forma, sigue: forma === 'loco' ? sigue : '', tablas, desde: Number(desdeV), hasta: Number(hastaV) })
   }
   return (
-    <Panel titulo="Iniciar jugada">
-      <form className="space-y-5" onSubmit={enviar}>
-        <fieldset className="space-y-2">
-          <legend className="mb-2 text-sm font-medium">{evento.sin_rotulo ? 'Cuadros que se juegan' : 'Tablas que se juegan'}</legend>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <Panel titulo="Nueva jugada">
+      <form className="@container space-y-6" onSubmit={enviar}>
+        <fieldset aria-labelledby="jugada-tablas">
+          <div className="mb-2 flex min-h-8 flex-wrap items-center justify-between gap-2">
+            <span id="jugada-tablas" className="text-sm font-medium">{evento.sin_rotulo ? 'Cuadros que se juegan' : 'Tablas que se juegan'}</span>
+            {todas.length > 1 && (
+              <Button type="button" variant="outline" size="sm" onClick={() => setElegidas(tablas.length === todas.length ? [1] : todas)}>
+                {tablas.length === todas.length ? (evento.sin_rotulo ? 'Dejar solo el primero' : 'Dejar solo la primera') : evento.sin_rotulo ? 'Marcar todos' : 'Marcar todas'}
+              </Button>
+            )}
+          </div>
+          <div className={cn('grid grid-cols-2 gap-3', COLUMNAS[evento.figuras.length])}>
             {evento.figuras.map((figura, i) => {
               const t = i + 1
               const activa = tablas.includes(t)
@@ -103,15 +113,10 @@ export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir, alT
               )
             })}
           </div>
-          {todas.length > 1 && (
-            <Button type="button" variant="ghost" size="sm" onClick={() => setElegidas(tablas.length === todas.length ? [1] : todas)}>
-              {tablas.length === todas.length ? (evento.sin_rotulo ? 'Dejar solo el primero' : 'Dejar solo la primera') : evento.sin_rotulo ? 'Marcar todos' : 'Marcar todas'}
-            </Button>
-          )}
         </fieldset>
         <fieldset>
           <legend className="mb-2 text-sm font-medium">Cómo se gana</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @lg:grid-cols-2">
             {MODALIDADES.map((m) => {
               const posible = sirve(m.clave)
               const { dibujo, explicacion } = comoSeGana(m.clave, tablas.map((t) => evento.figuras[t - 1]))
