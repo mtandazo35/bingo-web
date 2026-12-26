@@ -2,7 +2,7 @@
 
 ## Estado actual (leer esto primero)
 
-- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.1.2
+- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.1.3
 - **Hecho:** fundación y login (de la plantilla) + módulo Bingos: diseño de la hoja con vista previa, encabezado e
   imágenes a medida, figuras por tabla, números iguales o distintos, comprobador de repetidas, generación de hojas sin cartones repetidos, PDF, consulta de una hoja por número, duplicar y archivar.
   Usuarios: gestión, roles a medida, historial de cada cuenta y «Mi perfil» con cambio de contraseña.
@@ -12,7 +12,7 @@
   Actualización desde la web: pedido, pasos en vivo, vuelta atrás e historial.
 - **Probado con Docker real en GitHub:** instalación nueva, actualización y vuelta atrás (`scripts/probar-docker.sh`).
 - **Desplegado:** en un servidor de pruebas (Debian 13), instalado con `install.sh`.
-- **Siguiente:** actualizar el servidor de pruebas desde la web y comprobar la primera descarga ya construida.
+- **Siguiente:** comprobar en el servidor de pruebas que el aviso rojo sale solo con la v1.1.3.
 
 ## Desarrollo en la VM `maat` (sin Docker ni root)
 
@@ -20,6 +20,12 @@
 `test.sh ./...` (pruebas Go), `run.sh` (API en :8081 e interfaz compilada en :4173, solo locales).
 
 ## Diario
+
+### 2026-12-26 — Tablas más grandes en «Iniciar jugada» (v1.1.3)
+
+- Los dibujos de las tablas y de las formas de ganar miden el doble cuando hay ancho, y el formulario aprovecha las pantallas grandes.
+- GitHub construye mientras prueba y parte de la última versión publicada: unos 4 minutos por versión.
+- Verificado: suite web en verde y capturas con 2, 4 y 6 tablas en cuatro anchos. La v1.1.2 se instaló en 31 s, ya construida.
 
 ### 2026-12-26 — Aviso rojo de versión nueva (v1.1.2)
 
