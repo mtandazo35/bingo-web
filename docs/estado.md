@@ -2,7 +2,7 @@
 
 ## Estado actual (leer esto primero)
 
-- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.0.4
+- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.0.5
 - **Hecho:** fundación y login (de la plantilla) + módulo Bingos: diseño de la hoja con vista previa, encabezado e
   imágenes a medida, figuras por tabla, números iguales o distintos, comprobador de repetidas, generación de hojas sin cartones repetidos, PDF, consulta de una hoja por número, duplicar y archivar.
   Usuarios: gestión, roles a medida, historial de cada cuenta y «Mi perfil» con cambio de contraseña.
@@ -10,9 +10,9 @@
   Día del bingo: cuatro formas de ganar, números, cuánto falta para un ganador, comprobación por número o QR, ganadores,
   pantalla para el público y terminar el bingo.
   Actualización desde la web: pedido, pasos en vivo, vuelta atrás e historial.
-- **Sin probar con Docker real:** actualización desde la web y vuelta atrás.
+- **Sin probar con Docker real:** la vuelta atrás. La actualización desde la web ya se hizo varias veces en el servidor de pruebas.
 - **Desplegado:** en un servidor de pruebas (Debian 13), instalado con `install.sh`.
-- **Siguiente:** actualizar el servidor de pruebas a la v1.0.4 desde la web, comprobar la dirección en «Accesos» y probar una vuelta atrás.
+- **Siguiente:** probar una vuelta atrás y una instalación nueva en el puerto 80, en un servidor sin datos.
 
 ## Desarrollo en la VM `maat` (sin Docker ni root)
 
@@ -20,6 +20,13 @@
 `test.sh ./...` (pruebas Go), `run.sh` (API en :8081 e interfaz compilada en :4173, solo locales).
 
 ## Diario
+
+### 2026-12-26 — Puerto 80 en instalaciones nuevas (v1.0.5)
+
+- Si se entra directo, el sistema queda en el puerto 80. Con el proxy en el mismo servidor sigue en el 8080, porque el 80 es del proxy.
+- Lo ya instalado conserva su puerto (`WEB_PORT` en `despliegue/.env`).
+- Verificado: `scripts/probar-instalador.sh`, `instalar.sh` con un Docker simulado, y el servidor de pruebas pasado al 80 a mano.
+- Sin verificar: una instalación nueva con Docker real.
 
 ### 2026-12-26 — Bingo loco corregido y aviso de ganador (v1.0.4)
 
