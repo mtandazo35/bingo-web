@@ -9,7 +9,7 @@
   Auditoría y accesos en pantalla, con los cierres de sesión y su motivo.
   Día del bingo: partidas, números, comprobación por QR, ganadores y pantalla para el público.
   Actualización desde la web: pedido, pasos en vivo, vuelta atrás e historial.
-- **Sin probar:** `despliegue/` con Docker real (Compose, instalador, respaldo, actualizador y servicios de systemd). La VM de desarrollo no tiene Docker.
+- **Sin probar:** `install.sh` y `despliegue/` con Docker real (instalar Docker, Compose, instalador, respaldo, actualizador y servicios de systemd). La VM de desarrollo no tiene Docker.
 - **Desplegado:** en ningún servidor.
 - **Siguiente:** 1) probar `despliegue/` en un servidor con Docker, incluida una actualización y una vuelta atrás; 2) publicar la v1.0.0.
 
@@ -19,6 +19,11 @@
 `test.sh ./...` (pruebas Go), `run.sh` (API en :8081 e interfaz compilada en :4173, solo locales).
 
 ## Diario
+
+### 2026-12-26 — Instalación en una línea
+
+- Verificado: `scripts/probar-instalador.sh`, con git real y apt, Docker y root **simulados**.
+- Sin verificar: en un servidor de verdad; la llave de solo lectura contra GitHub.
 
 ### 2026-12-25 — Actualización desde la web
 

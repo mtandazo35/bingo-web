@@ -36,6 +36,7 @@ Lo que decidió el dueño del sistema. **Manda** sobre el contrato, las especifi
 | 2026-12-25 | Al cambiar de versión se hace un segundo volcado con el sistema detenido | Lo escrito mientras se construye no se pierde si hay que volver atrás |
 | 2026-12-25 | Las líneas de las tablas son siempre negras, no del color del bingo | Pedido del dueño; con un color blanco desaparecía el borde |
 | 2026-12-25 | El centro se elige en «Casilla del centro» (texto o número) y vale con cualquier figura | Pedido del dueño: escondido en la lista de figuras no se encontraba. Se guarda en la propia máscara, sin columna nueva |
+| 2026-12-26 | `install.sh` instala la última versión publicada y, si ya hay instalación, no cambia de versión | Actualizar siempre pasa por `actualizar.sh`, que respalda y sabe volver atrás |
 
 ## Fuera de alcance por ahora
 

@@ -34,6 +34,7 @@ Lo que se haga en un servidor se anota en su nota de memoria (`project_<servicio
 
 | Pieza | Dónde |
 |---|---|
+| Instalación en una línea | `install.sh` (`README.md`): Docker si falta, código en `/root/bingo-web` y llama al instalador |
 | Compose de servidor | `despliegue/compose.yml` |
 | Instalador | `despliegue/instalar.sh` (se copia y corre en `/root`, nunca en `/tmp`) |
 | Variables | `despliegue/.env.example` (el `.env` real no va a git) |

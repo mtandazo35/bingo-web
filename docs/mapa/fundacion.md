@@ -46,7 +46,7 @@ Lo que trae la plantilla antes del primer módulo. Índice general y formato: [.
 - `test/` — `render.tsx`, `server.ts` (MSW), `fixtures.ts`, `soporte.tsx`, `setup.ts`.
 
 ### Scripts y despliegue
-- `scripts/test-api.sh` (pruebas Go), `scripts/verificar-constructor.sh <modulo>`, `docker/compose.yml`,
+- `install.sh` (instalación en una línea; lo prueba `scripts/probar-instalador.sh`), `scripts/test-api.sh` (pruebas Go), `scripts/verificar-constructor.sh <modulo>`, `docker/compose.yml`,
   `docs/despliegue.md`.
 
 ### usuarios (en pantalla, «Usuarios» y «Mi perfil»)
