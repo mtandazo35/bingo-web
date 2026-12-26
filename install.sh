@@ -75,7 +75,7 @@ tiene_imagenes() {
 tiene_acceso() { GIT_SSH_COMMAND="ssh -o BatchMode=yes" git ls-remote "$1" HEAD </dev/null >/dev/null 2>&1; }
 
 traer_codigo() {
-    local url version
+    local url version versiones candidata
     if [[ ! -d "$DIR/.git" ]]; then
         [[ ! -e "$DIR" || -z "$(ls -A "$DIR")" ]] || falla "$DIR existe y no es una copia de este sistema: no la toco."
         url="$URL_PUBLICA"
@@ -83,13 +83,20 @@ traer_codigo() {
         paso "Descargando el sistema en $DIR"
         git clone -q --no-checkout "$url" "$DIR" </dev/null
     fi
-    # La última versión publicada en main; si aún no hay ninguna, main.
-    version="$(git -C "$DIR" tag --list 'v*' --merged origin/main --sort=-v:refname | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && !n++')"
-    # Con las imágenes ya construidas basta la carpeta despliegue/; sin ellas hace falta el código para construirlas aquí.
-    if [[ -n "$version" ]] && tiene_imagenes "$version"; then
+    # La última versión de main con sus imágenes: salen solo si pasó las pruebas. Con ellas basta la carpeta despliegue/.
+    versiones="$(git -C "$DIR" tag --list 'v*' --merged origin/main --sort=-v:refname | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && n++ < 5')"
+    version=""
+    for candidata in $versiones; do
+        if tiene_imagenes "$candidata"; then version="$candidata"; break; fi
+    done
+    if [[ -n "$version" ]]; then
         git -C "$DIR" config core.sparseCheckoutCone true
         git -C "$DIR" sparse-checkout set despliegue
-    else git -C "$DIR" sparse-checkout disable; fi
+    else
+        # Ninguna las tiene: se trae el código de la última, o de main, y se construye aquí.
+        version="${versiones%%$'\n'*}"
+        git -C "$DIR" sparse-checkout disable
+    fi
     git -C "$DIR" checkout -q --detach "${version:-origin/main}"
     echo "Versión: ${version:-main (todavía no hay ninguna publicada)}"
 }

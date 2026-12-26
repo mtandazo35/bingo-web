@@ -15,7 +15,7 @@ mkdir "$T/bin"
 printf '#!/bin/sh\necho "${UID_FALSO:-0}"\n' > "$T/bin/id"
 # Se tragan la entrada, como los de verdad: si el script no los aísla, se comen el resto de sí mismo.
 printf '#!/bin/sh\ncat >/dev/null\n' > "$T/bin/apt-get"
-printf '#!/bin/sh\n[ "$1" != manifest ] || { [ -z "$SIN_IMAGENES" ]; exit; }\n[ -z "$SIN_COMPOSE" ]\n' > "$T/bin/docker"
+printf '#!/bin/sh\n[ "$1" != manifest ] || case "$3" in *:$SIN_IMAGENES) exit 1 ;; *) exit 0 ;; esac\n[ -z "$SIN_COMPOSE" ]\n' > "$T/bin/docker"
 printf '#!/bin/sh\necho "${MAQUINA:-x86_64}"\n' > "$T/bin/uname"
 chmod +x "$T/bin/"*
 export PATH="$T/bin:$PATH"
@@ -50,7 +50,9 @@ es "repetir: salida" "$codigo" 0; es "no cambia de versión" "$(tail -n1 "$T/sit
 es "respeta .env" "$(grep -c CLAVE=x "$T/sitio/despliegue/.env")" 1
 preparar; WEB_BIND=0.0.0.0 correr; es "pasa las variables" "$(cat "$T/sitio/despliegue/.env")" WEB_BIND=0.0.0.0
 
-preparar; publicar v1.0.0; SIN_IMAGENES=1 correr
+preparar; publicar v1.0.0; publicar v1.1.0; SIN_IMAGENES=v1.1.0 correr
+es "recién etiquetada y sin imágenes: la anterior" "$(cat "$T/sitio/levantado")" v1.0.0; es "sin el código" "$(ls -d "$T"/sitio/*/)" "$T/sitio/despliegue/"
+preparar; publicar v1.0.0; SIN_IMAGENES='*' correr
 es "sin imágenes publicadas, trae el código" "$(ls "$T/sitio" | tr '\n' ' ')" "api despliegue levantado "
 
 echo "Repositorio privado"

@@ -36,8 +36,8 @@ imagenes_publicadas() {
 }
 commit_de_imagen() { docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$1" 2>/dev/null || true; }
 
-# Descarga las imágenes de la versión $1 y las deja con el nombre que usa compose.yml. Solo valen si se construyeron del
-# commit $2, el de la etiqueta. Si ya estaban, no descarga nada.
+# Descarga las imágenes de la versión $1 y las deja con el nombre que usa compose.yml. Deben decir que
+# salieron del commit $2, el de la etiqueta: evita mezclar versiones, no protege de quien pueda escribir en el registro.
 traer_imagenes() {
     local parte publicada propia
     for parte in api web; do
