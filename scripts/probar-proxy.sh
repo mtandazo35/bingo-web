@@ -51,6 +51,9 @@ echo "Con un proxy en otra máquina"
 arrancar "127.0.0.30, 192.0.2.0/24"
 es "se le cree" "$(desde 127.0.0.30 203.0.113.9)" 203.0.113.9
 es "a su vecino no" "$(desde 127.0.0.31 203.0.113.9)" 127.0.0.31
+echo "Publicado por IPv6"
+export WEB_BIND="[::]"; arrancar ""; unset WEB_BIND
+es "a la puerta de enlace no se le cree" "$(desde 127.0.0.2 203.0.113.9)" 127.0.0.2
 echo "Valores malos"
 for malo in proxy.ejemplo.com 0.0.0.0/0 '192.0.2.1;' '*'; do
     if PROXY_CONFIABLE="$malo" sh "$raiz/web/proxy-confiable.sh" 2>/dev/null; then r=pasa; else r=rechazado; fi

@@ -69,6 +69,7 @@ services:
       api: { condition: service_healthy }
     environment:
       PROXY_CONFIABLE: "${PROXY_CONFIABLE:-}"
+      WEB_BIND: "${WEB_BIND:-127.0.0.1}"
     read_only: true
     tmpfs: ["/var/cache/nginx", "/var/run"]
     security_opt: ["no-new-privileges:true"]

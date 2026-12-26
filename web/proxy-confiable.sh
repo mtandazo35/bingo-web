@@ -6,6 +6,8 @@
 set -euf
 destino="${PROXY_DESTINO:-/var/run/proxy-confiable.conf}"
 puerta="$(ip -4 route show default | awk '{print $3; exit}')"
+# Publicado por IPv6, Docker presenta a todos los de fuera con la puerta de enlace: entonces no se le cree a ella.
+case "${WEB_BIND:-}" in *:*) puerta="" ;; esac
 : > "$destino"
 for ip in $puerta $(printf '%s' "${PROXY_CONFIABLE:-}" | tr ',' ' '); do
     # Solo direcciones o redes; una red /0 sería confiar en todo el mundo.
