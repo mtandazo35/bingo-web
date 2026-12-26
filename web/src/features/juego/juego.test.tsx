@@ -38,6 +38,8 @@ function alPulsar(accion: string, respuesta: () => Response) {
 
 it('lee el número, el código o el enlace del QR', () => {
   expect(leerHoja('00079')).toBe('79')
+  expect(leerHoja('00079-2')).toBe('79')
+  expect(leerHoja('2345-6789')).toBe('23456789')
   expect(leerHoja(' abcd-2345 ')).toBe('ABCD2345')
   expect(leerHoja('https://bingo.example/eventos/5/juego?hoja=ABCD2345')).toBe('ABCD2345')
   // El 0, el 1, la I, la L y la O no se usan en los códigos.

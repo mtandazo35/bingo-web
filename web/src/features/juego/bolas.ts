@@ -16,10 +16,12 @@ export function nombreDeJuego(tablas: readonly number[], figuras: readonly strin
 
 export const nombreDeHoja = (n: number) => `Hoja ${String(n).padStart(5, '0')}`
 
-/** El número de la hoja («79» o «00079»), su código o el enlace del QR que escribe un lector. `null` si no es nada de eso. */
+/** El número de la hoja («79» o «00079»), el de una de sus tablas («00079-2»), su código o el enlace del QR que escribe un lector. `null` si no es nada de eso. */
 export function leerHoja(texto: string): string | null {
   const limpio = texto.trim().toUpperCase()
   const enlace = /[?&]HOJA=([^&#]+)/.exec(limpio)?.[1]
+  const deTabla = /^(\d{1,7})\s*-\s*[1-6]$/.exec(limpio)?.[1]
+  if (deTabla !== undefined) return String(Number(deTabla))
   const codigo = (enlace ?? limpio).replace(/[\s-]/g, '')
   if (/^\d{1,7}$/.test(codigo)) return String(Number(codigo))
   return /^[2-9A-HJKMNP-Z]{8}$/.test(codigo) ? codigo : null

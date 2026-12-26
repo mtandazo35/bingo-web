@@ -167,12 +167,20 @@ export function VistaHoja({ datos, eventoId, hoja }: VistaHojaProps) {
           <span className="font-normal" style={{ fontSize: '1.6cqw' }}>{hoja && `Código ${hoja.codigo}`}</span>
           <span className="truncate text-right">{datos.valor && `Valor: ${datos.valor}`}</span>
         </div>
-        <div className="grid min-h-0 flex-1 auto-rows-fr" style={{ gridTemplateColumns: `repeat(${cartones.length === 1 ? 1 : 2}, 1fr)`, gap: '2.3cqw' }}>
+        <div className="grid min-h-0 flex-1 auto-rows-fr" style={{ gridTemplateColumns: `repeat(${cartones.length === 1 ? 1 : 2}, 1fr)`, gap: '1.7cqw' }}>
           {cartones.map((c, i) => (
-            <Tabla
-              key={i} numeros={c} datos={datos} eventoId={eventoId}
-              fotos={datos.imagenes.filter((x) => x.lugar === 'tabla' && (x.tabla === 0 || x.tabla === i + 1))}
-            />
+            <div key={i} className="flex min-h-0 min-w-0 flex-col">
+              <p className="flex justify-between font-bold" style={{ fontSize: pt(10), lineHeight: pt(13) }}>
+                <span>Tabla {i + 1}</span>
+                {hoja && <span>N.º {String(hoja.numero).padStart(5, '0')}-{i + 1}</span>}
+              </p>
+              <div className="min-h-0 flex-1">
+                <Tabla
+                  numeros={c} datos={datos} eventoId={eventoId}
+                  fotos={datos.imagenes.filter((x) => x.lugar === 'tabla' && (x.tabla === 0 || x.tabla === i + 1))}
+                />
+              </div>
+            </div>
           ))}
         </div>
         {premios.length > 0 && (

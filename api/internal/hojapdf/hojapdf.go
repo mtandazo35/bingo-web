@@ -281,22 +281,29 @@ func dibujarTablas(l *lienzo, d Diseno, h Hoja, principal rgb, fotos []*foto, ar
 		columnas = 1
 	}
 	filas := (n + columnas - 1) / columnas
-	const separacion = 14.0
+	const separacion, rotulo = 10.0, 13.0
 	anchoTabla := min((ancho-2*margen-separacion*float64(columnas-1))/float64(columnas), 420)
 	// Todas miden lo mismo aunque solo algunas lleven imagen encima: la franja más alta decide la proporción.
 	franja := 0.0
 	for i := range h.Cartones {
 		franja = max(franja, franjaDe(deTabla(fotos, i+1)))
 	}
-	altoTabla := min((abajo-arriba-separacion*float64(filas-1))/float64(filas), anchoTabla*(6+franja)/5)
+	altoTabla := min((abajo-arriba-separacion*float64(filas-1))/float64(filas)-rotulo, anchoTabla*(6+franja)/5)
 	// Centradas en el hueco disponible.
 	x0 := (ancho - anchoTabla*float64(columnas) - separacion*float64(columnas-1)) / 2
-	y0 := arriba + (abajo-arriba-altoTabla*float64(filas)-separacion*float64(filas-1))/2
+	y0 := arriba + (abajo-arriba-(altoTabla+rotulo)*float64(filas)-separacion*float64(filas-1))/2
 	for i, c := range h.Cartones {
-		dibujarTabla(l, d.Centro, c, principal, deTabla(fotos, i+1), x0+float64(i%columnas)*(anchoTabla+separacion),
-			y0+float64(i/columnas)*(altoTabla+separacion), anchoTabla, altoTabla)
+		x, y := x0+float64(i%columnas)*(anchoTabla+separacion), y0+float64(i/columnas)*(altoTabla+rotulo+separacion)
+		l.texto(negrita, 10, x+1, y+9, 0, negro, "Tabla "+strconv.Itoa(i+1))
+		if h.Numero != 0 {
+			l.texto(negrita, 10, x+anchoTabla-1, y+9, 1, negro, numeroDeTabla(h.Numero, i+1))
+		}
+		dibujarTabla(l, d.Centro, c, principal, deTabla(fotos, i+1), x, y+rotulo, anchoTabla, altoTabla)
 	}
 }
+
+// numeroDeTabla identifica una tabla en todo el bingo: el número de su hoja y su lugar en ella.
+func numeroDeTabla(hoja, tabla int) string { return fmt.Sprintf("N.º %05d-%d", hoja, tabla) }
 
 // franjaDe es el alto de las imágenes de una tabla, medido en casillas.
 func franjaDe(fotos []*foto) float64 {

@@ -76,13 +76,13 @@ export function ComprobarHoja({ juego, gestiona }: Props) {
         <div className="flex flex-wrap gap-2">
           <Input
             id="codigo-de-hoja" value={texto} onChange={(e) => setTexto(e.target.value)} onFocus={(e) => e.target.select()}
-            autoComplete="off" spellCheck={false} placeholder="00079" className="min-w-0 flex-1 basis-36 uppercase"
+            autoComplete="off" spellCheck={false} placeholder="00079-1" className="min-w-0 flex-1 basis-36 uppercase"
           />
           <Button type="submit"><ScanLine aria-hidden="true" />Comprobar</Button>
         </div>
-        <p className="text-sm text-muted-foreground">Es el número impreso en la hoja. También puedes apuntar a su QR con la cámara del teléfono.</p>
+        <p className="text-sm text-muted-foreground">Es el número impreso encima de la tabla; también vale el de la hoja. Si la hoja lleva QR, puedes apuntarle con la cámara del teléfono.</p>
       </form>
-      {malEscrito && <p role="alert" className="text-sm text-destructive">Escribe el número que sale impreso en la hoja, por ejemplo 79.</p>}
+      {malEscrito && <p role="alert" className="text-sm text-destructive">Escribe el número que sale impreso encima de la tabla, por ejemplo 00079-1.</p>}
       {codigo !== '' && consulta.isError && (
         <p role="alert" className="text-sm font-medium text-destructive">
           {noExiste ? `No hay ninguna hoja «${codigo}» en este bingo.` : textoDeError(consulta.error)}

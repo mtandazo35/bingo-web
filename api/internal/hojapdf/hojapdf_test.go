@@ -145,6 +145,26 @@ func TestLasLineasDeLaTablaSonSiempreNegras(t *testing.T) {
 	}
 }
 
+// enPDF es un texto sin tildes tal como queda escrito en la página.
+func enPDF(s string) []byte { return fmt.Appendf(nil, "%X", s) }
+
+func TestCadaTablaLlevaSuNumero(t *testing.T) {
+	var l lienzo
+	tablas := [][]int{make([]int, Casillas), make([]int, Casillas)}
+	dibujarTablas(&l, Diseno{}, Hoja{Numero: 12, Cartones: tablas}, negro, nil, 100, 700)
+	for _, s := range []string{"Tabla 1", "Tabla 2", "00012-1", "00012-2"} {
+		if bytes.Count(l.Bytes(), enPDF(s)) != 1 {
+			t.Errorf("falta %q", s)
+		}
+	}
+	// Una muestra no lleva número: no es una hoja que se pueda comprobar.
+	var m lienzo
+	dibujarTablas(&m, Diseno{}, Hoja{Cartones: tablas}, negro, nil, 100, 700)
+	if !bytes.Contains(m.Bytes(), enPDF("Tabla 2")) || bytes.Contains(m.Bytes(), enPDF("00000-")) {
+		t.Error("la muestra debe decir qué tabla es, sin número")
+	}
+}
+
 func TestCentroCabeYAprovechaLaCasilla(t *testing.T) {
 	// Casilla de una hoja de 6 tablas, la más pequeña.
 	const ancho, alto = 46.0, 26.0
