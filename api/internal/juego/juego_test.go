@@ -277,6 +277,25 @@ func TestCuantoFaltaParaGanar(t *testing.T) {
 	}
 }
 
+// Los bingos de antes no traen la opción guardada: siguen con su rótulo.
+func TestElTableroSabeSiLaHojaEsUnaSolaTabla(t *testing.T) {
+	b := nuevoBanco(t, 1)
+	for _, c := range []struct {
+		sql    string
+		quiere bool
+	}{
+		{`UPDATE eventos SET encabezado = encabezado - 'sin_rotulo'`, false},
+		{`UPDATE eventos SET encabezado = encabezado || '{"sin_rotulo": true}'`, true},
+	} {
+		if _, err := b.db.Exec(c.sql); err != nil {
+			t.Fatal(err)
+		}
+		if e := leerComo[Estado](b, b.pedir("GET", "", "2", nil)); e.Evento.SinRotulo != c.quiere {
+			t.Errorf("%s: %v", c.sql, e.Evento.SinRotulo)
+		}
+	}
+}
+
 // Terminar vale con una sola jugada, cierra la que esté en curso y no deja empezar otra hasta continuar.
 func TestTerminarElBingo(t *testing.T) {
 	b := nuevoBanco(t, 3)

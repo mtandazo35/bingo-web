@@ -15,7 +15,7 @@ const partida: Partida = {
   id: 9, numero: 1, modalidad: 'llena', tablas: [1], hoja_desde: 1, hoja_hasta: 10, bolas: [7, 22], abierta: true, creada_en: '2027-01-02T19:00:00Z', cerrada_en: null, ganadores: [],
 }
 const estado = (p: Partida | null, evento: Partial<EstadoDeJuego['evento']> = {}): EstadoDeJuego => ({
-  evento: { id: 5, titulo: 'Bingo de prueba', subtitulo: '', color: '#1e3a5f', tablas_por_hoja: 2, figuras: [llena, llena], archivado: false, terminado: false, hojas: 10, primera_hoja: 1, ultima_hoja: 10, ...evento },
+  evento: { id: 5, titulo: 'Bingo de prueba', subtitulo: '', color: '#1e3a5f', tablas_por_hoja: 2, figuras: [llena, llena], archivado: false, terminado: false, sin_rotulo: false, hojas: 10, primera_hoja: 1, ultima_hoja: 10, ...evento },
   partida: p, anteriores: [],
 })
 
@@ -46,8 +46,8 @@ it('lee el número, el código o el enlace del QR', () => {
   expect(leerHoja('https://bingo.example/eventos/5/juego?hoja=ABCD2345')).toBe('ABCD2345')
   // El 0, el 1, la I, la L y la O no se usan en los códigos.
   for (const malo of ['', '12345678', 'ABCD234', 'ABCD2340', 'ABCD234I', 'ABCD23456']) expect(leerHoja(malo)).toBeNull()
-  expect(nombreDeJuego({ tablas: [1, 2], modalidad: 'llena' }, [llena, llena])).toBe('Todas las tablas')
-  expect(nombreDeJuego({ tablas: [1, 2, 4], modalidad: 'llena' }, [llena, llena, llena, llena])).toBe('Tablas 1, 2 y 4')
+  expect(nombreDeJuego({ tablas: [1, 2], modalidad: 'llena' }, { figuras: [llena, llena], sin_rotulo: false })).toBe('Todas las tablas')
+  expect(nombreDeJuego({ tablas: [1, 2, 4], modalidad: 'llena' }, { figuras: [llena, llena, llena, llena], sin_rotulo: false })).toBe('Tablas 1, 2 y 4')
 })
 
 it('saca un número al azar o marca el del bombo diciendo cuántos iban', async () => {
@@ -169,6 +169,17 @@ it('el dibujo y el aviso siguen lo que lleva el centro de las tablas elegidas', 
   expect(screen.queryByText(/las líneas que pasan por él no valen/)).not.toBeInTheDocument()
   await user.click(screen.getByRole('checkbox', { name: /Tabla 2/ }))
   expect(screen.getByText(/las líneas que pasan por él no valen/)).toBeInTheDocument()
+})
+
+it('si la hoja es una sola tabla, se nombra por su número y sus partes son cuadros', async () => {
+  const ganada = { ...partida, ganadores: [{ hoja: 4, tabla: 1, bola: 2 }] }
+  const { unmount } = abrir(estado(ganada, { sin_rotulo: true }), '/pantalla/5')
+  expect(await screen.findByText('¡BINGO! Tabla 00004')).toBeInTheDocument()
+  expect(screen.getByText(/Jugada 1 · Cuadro 1 · Tabla llena/)).toBeInTheDocument()
+  unmount()
+  abrir(estado({ ...ganada, tablas: [1, 2] }, { sin_rotulo: true }))
+  expect(await screen.findByRole('button', { name: 'Quitar de la pantalla: Tabla 00004, cuadro 1' })).toBeInTheDocument()
+  expect(screen.getByText('Todos los cuadros')).toBeInTheDocument()
 })
 
 it('el tablero vuelve a «Iniciar jugada», también si se entró por el bingo', async () => {

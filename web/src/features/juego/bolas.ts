@@ -1,5 +1,5 @@
 import { nombreDeFigura } from '@/features/eventos/figuras'
-import type { Partida } from './api'
+import type { EstadoDeJuego, Partida } from './api'
 import { modalidadDe } from './modalidades'
 
 export const LETRAS = ['B', 'I', 'N', 'G', 'O'] as const
@@ -9,22 +9,35 @@ export const letraDe = (n: number) => LETRAS[Math.floor((n - 1) / 15)]
 /** «B 7». */
 export const cantada = (n: number) => `${letraDe(n)} ${n}`
 
+type Evento = EstadoDeJuego['evento']
+
+/**
+ * Cómo se llama en pantalla cada tabla de la hoja. Si el papel no las rotula, la hoja entera es «la tabla» y sus partes
+ * son cuadros: «Tabla 2» sería la hoja número 2.
+ */
+export const nombreDeCuadro = (evento: Pick<Evento, 'sin_rotulo'>, tabla: number) => `${evento.sin_rotulo ? 'Cuadro' : 'Tabla'} ${tabla}`
+
 /** «Tabla 2 · Letra X», «Tablas 1, 2 y 4» o «Todas las tablas»; con otra modalidad, «Quina · Tabla 2». */
-export function nombreDeJuego({ tablas, modalidad }: Pick<Partida, 'tablas' | 'modalidad'>, figuras: readonly string[]): string {
-  if (modalidad !== 'llena') return `${modalidadDe(modalidad).nombre} · ${nombreDeTablas(tablas, figuras.length)}`
-  return tablas.length === 1 ? `Tabla ${tablas[0]} · ${nombreDeFigura(figuras[tablas[0] - 1] ?? '')}` : nombreDeTablas(tablas, figuras.length)
+export function nombreDeJuego({ tablas, modalidad }: Pick<Partida, 'tablas' | 'modalidad'>, evento: Pick<Evento, 'figuras' | 'sin_rotulo'>): string {
+  if (modalidad !== 'llena') return `${modalidadDe(modalidad).nombre} · ${nombreDeCuadros(tablas, evento)}`
+  const nombre = nombreDeCuadros(tablas, evento)
+  return tablas.length === 1 ? `${nombre} · ${nombreDeFigura(evento.figuras[tablas[0] - 1] ?? '')}` : nombre
 }
 
-function nombreDeTablas(tablas: readonly number[], total: number): string {
-  if (tablas.length === 1) return `Tabla ${tablas[0]}`
-  if (tablas.length === total) return 'Todas las tablas'
-  return `Tablas ${tablas.slice(0, -1).join(', ')} y ${tablas.at(-1)}`
+function nombreDeCuadros(tablas: readonly number[], evento: Pick<Evento, 'figuras' | 'sin_rotulo'>): string {
+  if (tablas.length === 1) return nombreDeCuadro(evento, tablas[0])
+  if (tablas.length === evento.figuras.length) return evento.sin_rotulo ? 'Todos los cuadros' : 'Todas las tablas'
+  return `${evento.sin_rotulo ? 'Cuadros' : 'Tablas'} ${tablas.slice(0, -1).join(', ')} y ${tablas.at(-1)}`
 }
 
-export const nombreDeHoja = (n: number) => `Hoja ${String(n).padStart(5, '0')}`
+/** El número grande que lleva el papel arriba. */
+export const nombreDeHoja = (evento: Pick<Evento, 'sin_rotulo'>, n: number) => `${evento.sin_rotulo ? 'Tabla' : 'Hoja'} ${String(n).padStart(5, '0')}`
 
-/** «Tabla 00012-3», como sale impreso encima de ella. */
-export const nombreDeTabla = (hoja: number, tabla: number) => `Tabla ${String(hoja).padStart(5, '0')}-${tabla}`
+/** «Tabla 00012-3», como sale impreso encima de ella; sin rótulos, «Tabla 00012» y, si se juegan varios, su cuadro. */
+export function nombreDeTabla(evento: Pick<Evento, 'sin_rotulo'>, { tablas }: Pick<Partida, 'tablas'>, { hoja, tabla }: { hoja: number; tabla: number }): string {
+  if (!evento.sin_rotulo) return `Tabla ${String(hoja).padStart(5, '0')}-${tabla}`
+  return tablas.length === 1 ? nombreDeHoja(evento, hoja) : `${nombreDeHoja(evento, hoja)}, cuadro ${tabla}`
+}
 
 /** El número de la hoja («79» o «00079»), el de una de sus tablas («00079-2»), su código o el enlace del QR que escribe un lector. `null` si no es nada de eso. */
 export function leerHoja(texto: string): string | null {

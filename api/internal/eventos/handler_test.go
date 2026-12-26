@@ -388,6 +388,9 @@ func TestQROpcional(t *testing.T) {
 	if e = b.evento(b.pedir("PUT", ruta, "2", in), 200); !e.Encabezado.SinQR {
 		t.Fatal("no guardó la opción")
 	}
+	if e.Encabezado.SinRotulo {
+		t.Fatal("por defecto cada tabla lleva su rótulo")
+	}
 	if sin := tamano(); sin >= con {
 		t.Fatalf("sin QR ocupa %d bytes y con QR %d", sin, con)
 	}

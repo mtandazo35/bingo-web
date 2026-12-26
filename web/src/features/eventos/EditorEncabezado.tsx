@@ -51,12 +51,16 @@ export function EditorEncabezado({ valor, alCambiar }: { valor: Encabezado; alCa
         </div>
       </div>
       <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={valor.textos} onChange={(e) => poner({ textos: e.target.checked })} />
+        <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" checked={valor.textos} onChange={(e) => poner({ textos: e.target.checked })} />
         <span>Imprimir título, subtítulo y organizador <span className="text-muted-foreground">(quítalo si ya van dentro de una imagen)</span></span>
       </label>
       <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={!valor.sin_qr} onChange={(e) => poner({ sin_qr: !e.target.checked })} />
+        <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" checked={!valor.sin_qr} onChange={(e) => poner({ sin_qr: !e.target.checked })} />
         <span>Imprimir el código QR <span className="text-muted-foreground">(sin él, los cartones se comprueban por su número)</span></span>
+      </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" checked={!valor.sin_rotulo} onChange={(e) => poner({ sin_rotulo: !e.target.checked })} />
+        <span>Imprimir «Tabla 1», «Tabla 2»… encima de cada una <span className="text-muted-foreground">(quítalo si toda la hoja es una sola tabla con varias jugadas: su número sale una vez, arriba)</span></span>
       </label>
       {valor.textos && (
         <div className="grid gap-x-4 gap-y-3 sm:grid-cols-3">

@@ -165,6 +165,21 @@ func TestCadaTablaLlevaSuNumero(t *testing.T) {
 	}
 }
 
+func TestSinRotuloElNumeroVaUnaSolaVezArriba(t *testing.T) {
+	var l lienzo
+	d := Diseno{Color: "#1e3a5f", Encabezado: Encabezado{SinRotulo: true}}
+	h := Hoja{Numero: 12, Codigo: "ABCD2345", Cartones: [][]int{make([]int, Casillas), make([]int, Casillas)}}
+	if err := dibujar(&l, d, h, nil, negro, nil); err != nil {
+		t.Fatal(err)
+	}
+	if n := bytes.Count(l.Bytes(), enPDF("Tabla ")); n != 1 {
+		t.Errorf("«Tabla» sale %d veces", n)
+	}
+	if bytes.Count(l.Bytes(), enPDF("00012")) != 1 || bytes.Contains(l.Bytes(), enPDF("Hoja")) {
+		t.Error("arriba debe decir «Tabla N.º 00012»")
+	}
+}
+
 func TestCentroCabeYAprovechaLaCasilla(t *testing.T) {
 	// Casilla de una hoja de 6 tablas, la más pequeña.
 	const ancho, alto = 46.0, 26.0

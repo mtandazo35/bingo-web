@@ -3,6 +3,7 @@ package juego
 // Todo el SQL del módulo.
 const (
 	sqlEvento = `SELECT e.id, e.titulo, e.subtitulo, e.color, e.tablas_por_hoja, to_jsonb(e.figuras), e.archivado, e.terminado_en IS NOT NULL,
+		coalesce((e.encabezado->>'sin_rotulo')::boolean, false),
 		h.total, h.primera, h.ultima FROM eventos e
 		CROSS JOIN LATERAL (SELECT count(*) AS total, coalesce(min(numero), 0) AS primera, coalesce(max(numero), 0) AS ultima
 			FROM hojas WHERE evento_id = e.id) h WHERE e.id = $1`

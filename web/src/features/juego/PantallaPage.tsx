@@ -56,11 +56,11 @@ function Contenido({ juego: { evento, partida } }: { juego: EstadoDeJuego }) {
     <>
       <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 px-[2vw] py-[1.5vh]" style={{ background: evento.color, color: colorDeTexto(evento.color) }}>
         <h1 className="text-[clamp(1.4rem,3vw,4rem)] leading-tight font-bold">{evento.titulo}</h1>
-        {abierta && <p className="text-[clamp(1rem,1.8vw,2.4rem)] font-semibold">Jugada {partida.numero} · {nombreDeJuego(partida, evento.figuras)}</p>}
+        {abierta && <p className="text-[clamp(1rem,1.8vw,2.4rem)] font-semibold">Jugada {partida.numero} · {nombreDeJuego(partida, evento)}</p>}
       </header>
       {partida !== null && partida.ganadores.length > 0 && (
         <p role="status" className="bg-amber-400 px-[2vw] py-[1.5vh] text-center text-[clamp(1.4rem,3.4vw,5rem)] leading-tight font-black text-slate-950">
-          ¡BINGO! {partida.ganadores.slice(0, 4).map((g) => nombreDeTabla(g.hoja, g.tabla)).join(' · ')}{partida.ganadores.length > 4 && ` y ${partida.ganadores.length - 4} más`}
+          ¡BINGO! {partida.ganadores.slice(0, 4).map((g) => nombreDeTabla(evento, partida, g)).join(' · ')}{partida.ganadores.length > 4 && ` y ${partida.ganadores.length - 4} más`}
         </p>
       )}
       {abierta ? (

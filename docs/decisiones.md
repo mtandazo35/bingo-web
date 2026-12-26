@@ -42,6 +42,7 @@ Lo que decidió el dueño del sistema. **Manda** sobre el contrato, las especifi
 | 2026-12-26 | El tablero vive en `/jugar/{id}`; el enlace del QR (`/eventos/{id}/juego`) lleva allí | Pedido del dueño: volver debe llevar a «Iniciar jugada» |
 | 2026-12-26 | Al completarse una tabla, quien dirige ve cuál es y decide si sale en la pantalla del público | Pedido del dueño. Mostrarla es anotarla como ganadora; quitarla la borra de las dos partes |
 | 2026-12-26 | Cada tabla se numera «hoja-tabla» (00012-2) | Pedido del dueño. Sale del número de hoja: no se guarda nada y sirve también para lo ya generado |
+| 2026-12-26 | El rótulo «Tabla 1», «Tabla 2»… es opcional en cada bingo; sin él, la hoja es «Tabla N.º 00012» y en el juego sus partes se llaman cuadros | Pedido del dueño: muchas veces las 4 jugadas de la hoja son una sola tabla |
 | 2026-12-26 | El QR de las hojas es opcional en cada bingo; por defecto se imprime | Pedido del dueño. Se puede cambiar con hojas ya generadas: es solo aspecto |
 | 2026-12-26 | Una instalación nueva trae bingos de plantilla | Pedido del dueño. Son bingos normales, no un tipo aparte; solo se añaden los que falten y al actualizar no se cargan solos |
 | 2026-12-26 | Solo se cree la dirección que manda el proxy: la puerta de enlace de la red de Docker y lo que diga `PROXY_CONFIABLE`; la API, solo su propia red | Con `172.16.0.0/12` un cliente de esa red podía falsear su dirección, y en accesos salía la del contenedor |

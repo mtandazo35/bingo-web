@@ -61,7 +61,7 @@ function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: bo
         volver={dirige ? { a: `/jugar?bingo=${evento.id}`, texto: 'Volver a iniciar jugada' } : { a: `/eventos/${evento.id}`, texto: 'Volver al bingo' }}
         titulo={evento.titulo}
         insignias={partida !== null && <Badge variant={abierta ? 'exito' : 'neutro'}>{evento.terminado ? 'Bingo terminado' : `Jugada ${partida.numero} ${abierta ? 'en juego' : 'cerrada'}`}</Badge>}
-        subtitulo={abierta ? nombreDeJuego(partida, evento.figuras) : undefined}
+        subtitulo={abierta ? nombreDeJuego(partida, evento) : undefined}
         acciones={
           <Button asChild variant="outline" size="sm">
             <a href={`/pantalla/${evento.id}`} target="_blank" rel="noreferrer"><MonitorPlay aria-hidden="true" />Pantalla para el público</a>
@@ -78,7 +78,7 @@ function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: bo
               <Cantar
                 partida={partida} gestiona={gestiona} ocupado={accion.isPending} falta={dirige && (
                   <LoQueFalta
-                    eventoId={evento.id} partida={partida} gestiona={gestiona} ocupado={accion.isPending}
+                    evento={evento} partida={partida} gestiona={gestiona} ocupado={accion.isPending}
                     alAnotar={(que, hoja, tabla) => accion.mutate({ accion: que, partida: partida.id, hoja, tabla })}
                   />
                 )}
@@ -108,9 +108,9 @@ function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: bo
               <ul className="divide-y text-sm">
                 {jugadas.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2">
-                    <span className="font-medium">Jugada {p.numero} · {nombreDeJuego(p, evento.figuras)}</span>
+                    <span className="font-medium">Jugada {p.numero} · {nombreDeJuego(p, evento)}</span>
                     <span className="text-muted-foreground">
-                      {p.bolas.length} {p.bolas.length === 1 ? 'bola' : 'bolas'} · {p.ganadores.length === 0 ? 'sin ganador' : `Ganó: ${p.ganadores.map((g) => nombreDeTabla(g.hoja, g.tabla)).join(', ')}`}
+                      {p.bolas.length} {p.bolas.length === 1 ? 'bola' : 'bolas'} · {p.ganadores.length === 0 ? 'sin ganador' : `Ganó: ${p.ganadores.map((g) => nombreDeTabla(evento, p, g)).join(', ')}`}
                     </span>
                   </li>
                 ))}
@@ -124,10 +124,10 @@ function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: bo
           {abierta && (
             <>
               <Ganadores
-                partida={partida} gestiona={gestiona} ocupado={accion.isPending}
+                evento={evento} partida={partida} gestiona={gestiona} ocupado={accion.isPending}
                 alQuitar={(hoja, tabla) => accion.mutate({ accion: 'quitar-premio', partida: partida.id, hoja, tabla })}
               />
-              {dirige && <Avance eventoId={evento.id} partida={partida} />}
+              {dirige && <Avance evento={evento} partida={partida} />}
             </>
           )}
         </div>
@@ -159,6 +159,7 @@ function Tablero({ juego, sinConexion }: { juego: EstadoDeJuego; sinConexion: bo
   )
 }
 
+type Evento = EstadoDeJuego['evento']
 type AlAnotar = (accion: 'premiar' | 'quitar-premio', hoja: number, tabla: number) => void
 
 /** Cuántas tablas ganadoras caben aquí; todas salen en «Cómo va la jugada». */
@@ -168,10 +169,10 @@ const MAX_GANADORAS = 5
  * Cuántos números faltan, como poco, para que alguien gane y, cuando ya hay ganador, qué tabla es. Solo lo ve quien
  * dirige: el público se entera cuando él lo envía a su pantalla, que es lo mismo que anotar al ganador.
  */
-function LoQueFalta({ eventoId, partida, gestiona, ocupado, alAnotar }: {
-  eventoId: number; partida: Partida; gestiona: boolean; ocupado: boolean; alAnotar: AlAnotar
+function LoQueFalta({ evento, partida, gestiona, ocupado, alAnotar }: {
+  evento: Evento; partida: Partida; gestiona: boolean; ocupado: boolean; alAnotar: AlAnotar
 }) {
-  const { data } = useCompletos(eventoId, partida)
+  const { data } = useCompletos(evento.id, partida)
   if (data === undefined || data.cercanos === 0) return null
   if (data.faltan > 0) {
     return (
@@ -193,12 +194,12 @@ function LoQueFalta({ eventoId, partida, gestiona, ocupado, alAnotar }: {
           const enPantalla = partida.ganadores.some((g) => g.hoja === hoja && g.tabla === tabla)
           return (
             <li key={`${hoja}-${tabla}`} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <strong className="text-xl tabular-nums">{nombreDeTabla(hoja, tabla)}</strong>
+              <strong className="text-xl tabular-nums">{nombreDeTabla(evento, partida, { hoja, tabla })}</strong>
               {enPantalla && <Badge variant="oro">En la pantalla del público</Badge>}
               {gestiona && (
                 <Button
                   size="sm" variant={enPantalla ? 'outline' : 'default'} disabled={ocupado}
-                  aria-label={`${enPantalla ? 'Quitar de la pantalla' : 'Mostrar al público'}: ${nombreDeTabla(hoja, tabla)}`}
+                  aria-label={`${enPantalla ? 'Quitar de la pantalla' : 'Mostrar al público'}: ${nombreDeTabla(evento, partida, { hoja, tabla })}`}
                   onClick={() => alAnotar(enPantalla ? 'quitar-premio' : 'premiar', hoja, tabla)}
                 >
                   {enPantalla ? <><X aria-hidden="true" />Quitar</> : <><MonitorPlay aria-hidden="true" />Mostrar al público</>}
@@ -241,7 +242,7 @@ function Cantar({ partida, gestiona, ocupado, falta, alSacar, alAnular, alCerrar
   )
 }
 
-function Ganadores({ partida, gestiona, ocupado, alQuitar }: { partida: Partida; gestiona: boolean; ocupado: boolean; alQuitar: (hoja: number, tabla: number) => void }) {
+function Ganadores({ evento, partida, gestiona, ocupado, alQuitar }: { evento: Evento; partida: Partida; gestiona: boolean; ocupado: boolean; alQuitar: (hoja: number, tabla: number) => void }) {
   if (partida.ganadores.length === 0) return null
   return (
     <Panel titulo="Ganadores">
@@ -249,9 +250,9 @@ function Ganadores({ partida, gestiona, ocupado, alQuitar }: { partida: Partida;
         {partida.ganadores.map((g) => (
           <li key={`${g.hoja}-${g.tabla}`} className="flex items-center gap-2">
             <Trophy aria-hidden="true" className="size-4 text-oro" />
-            <span className="flex-1"><strong>{nombreDeTabla(g.hoja, g.tabla)}</strong> · bola n.º {g.bola}</span>
+            <span className="flex-1"><strong>{nombreDeTabla(evento, partida, g)}</strong> · bola n.º {g.bola}</span>
             {gestiona && (
-              <Button variant="ghost" size="icon-sm" disabled={ocupado} aria-label={`Quitar: ${nombreDeTabla(g.hoja, g.tabla)}`} title="Quitar" onClick={() => alQuitar(g.hoja, g.tabla)}>
+              <Button variant="ghost" size="icon-sm" disabled={ocupado} aria-label={`Quitar: ${nombreDeTabla(evento, partida, g)}`} title="Quitar" onClick={() => alQuitar(g.hoja, g.tabla)}>
                 <X aria-hidden="true" />
               </Button>
             )}
@@ -262,8 +263,8 @@ function Ganadores({ partida, gestiona, ocupado, alQuitar }: { partida: Partida;
   )
 }
 
-function Avance({ eventoId, partida }: { eventoId: number; partida: Partida }) {
-  const { data } = useCompletos(eventoId, partida)
+function Avance({ evento, partida }: { evento: Evento; partida: Partida }) {
+  const { data } = useCompletos(evento.id, partida)
   if (data === undefined) return null
   return (
     <Panel titulo={`Cómo va la jugada (hojas ${partida.hoja_desde} a ${partida.hoja_hasta})`}>
@@ -273,7 +274,7 @@ function Avance({ eventoId, partida }: { eventoId: number; partida: Partida }) {
       </dl>
       {data.total > 0 && (
         <ul className="max-h-40 overflow-y-auto text-sm">
-          {data.hojas.map((h) => <li key={`${h.hoja}-${h.tabla}`}>{nombreDeTabla(h.hoja, h.tabla)} · bola n.º {h.bola}</li>)}
+          {data.hojas.map((h) => <li key={`${h.hoja}-${h.tabla}`}>{nombreDeTabla(evento, partida, h)} · bola n.º {h.bola}</li>)}
           {data.total > data.hojas.length && <li className="text-muted-foreground">y {(data.total - data.hojas.length).toLocaleString('es')} más</li>}
         </ul>
       )}

@@ -19,6 +19,7 @@
 - Hecho: formas de ganar → `juego/modalidad.go`, `modalidades.ts`; terminar el bingo → `Terminar` en `juego/service.go`, `NuevaPartida.tsx` · 2026-12-26
 - Hecho: «Faltan N números para tener un ganador» para quien dirige → `Completos` en `juego/service.go`, `JuegoPage.tsx` · 2026-12-26
 - Hecho: cada tabla impresa lleva «Tabla 2» y su número «00012-2», que lee el comprobador → `hojapdf.go`, `VistaHoja.tsx`, `bolas.ts` · 2026-12-26
+- Hecho: rótulo de cada tabla opcional (`encabezado.sin_rotulo`) → `encabezado.go`, `hojapdf.go`, `EditorEncabezado.tsx`, `VistaHoja.tsx`; nombres en el juego → `bolas.ts` · 2026-12-26
 - Hecho: QR opcional por bingo (`encabezado.sin_qr`) → `encabezado.go`, `handler.go`, `EditorEncabezado.tsx`, `VistaHoja.tsx` · 2026-12-26
 - Hecho: bingos de plantilla en una instalación nueva → `plantillas.go`, `api/cmd/api/admin.go`, `despliegue/instalar.sh` · 2026-12-26
 - Hecho: «Casilla del centro» (texto o número) con cualquier figura → `figuras.ts`, `EventoFormPage.tsx`, `EditorFiguras.tsx` · 2026-12-25

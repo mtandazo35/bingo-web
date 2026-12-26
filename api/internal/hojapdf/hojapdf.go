@@ -209,7 +209,11 @@ func dibujar(l *lienzo, d Diseno, h Hoja, codigo [][]bool, principal rgb, fotos 
 	// Franja con el número de hoja y el valor.
 	l.caja(margen, y, util, 22, principal)
 	sobre := principal.contraste()
-	numero := fmt.Sprintf("Hoja N.º %05d", h.Numero)
+	que := "Hoja"
+	if d.Encabezado.SinRotulo {
+		que = "Tabla"
+	}
+	numero := fmt.Sprintf("%s N.º %05d", que, h.Numero)
 	if h.Numero == 0 {
 		numero = "MUESTRA - SIN VALOR"
 	}
@@ -281,7 +285,11 @@ func dibujarTablas(l *lienzo, d Diseno, h Hoja, principal rgb, fotos []*foto, ar
 		columnas = 1
 	}
 	filas := (n + columnas - 1) / columnas
-	const separacion, rotulo = 10.0, 13.0
+	const separacion = 10.0
+	rotulo := 13.0
+	if d.Encabezado.SinRotulo {
+		rotulo = 0
+	}
 	anchoTabla := min((ancho-2*margen-separacion*float64(columnas-1))/float64(columnas), 420)
 	// Todas miden lo mismo aunque solo algunas lleven imagen encima: la franja más alta decide la proporción.
 	franja := 0.0
@@ -294,9 +302,11 @@ func dibujarTablas(l *lienzo, d Diseno, h Hoja, principal rgb, fotos []*foto, ar
 	y0 := arriba + (abajo-arriba-(altoTabla+rotulo)*float64(filas)-separacion*float64(filas-1))/2
 	for i, c := range h.Cartones {
 		x, y := x0+float64(i%columnas)*(anchoTabla+separacion), y0+float64(i/columnas)*(altoTabla+rotulo+separacion)
-		l.texto(negrita, 10, x+1, y+9, 0, negro, "Tabla "+strconv.Itoa(i+1))
-		if h.Numero != 0 {
-			l.texto(negrita, 10, x+anchoTabla-1, y+9, 1, negro, numeroDeTabla(h.Numero, i+1))
+		if rotulo > 0 {
+			l.texto(negrita, 10, x+1, y+9, 0, negro, "Tabla "+strconv.Itoa(i+1))
+			if h.Numero != 0 {
+				l.texto(negrita, 10, x+anchoTabla-1, y+9, 1, negro, numeroDeTabla(h.Numero, i+1))
+			}
 		}
 		dibujarTabla(l, d.Centro, c, principal, deTabla(fotos, i+1), x, y+rotulo, anchoTabla, altoTabla)
 	}

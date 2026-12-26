@@ -141,7 +141,8 @@ Permisos: leer y descargar `eventos:ver`; eliminar `eventos:eliminar`; lo demás
 - Una figura es una máscara de 25 caracteres 0/1 por filas; el centro (posición 12) en 0 es la casilla LIBRE; mínimo 4 casillas.
 - `imagenes` lleva las que quedan, en orden: `{id}` si ya estaba o `{imagen: base64}` si es nueva, con `lugar` (`izquierda`,
   `centro`, `derecha`, `completo`, `tabla`), `tabla` (0 = todas) y `tamano`. Máximo 10; el cuerpo admite 12 MiB.
-- `encabezado`: alineación, fondo, tamaño y color de cada texto; un color vacío es el automático.
+- `encabezado`: alineación, fondo, tamaño y color de cada texto; un color vacío es el automático. Con `sin_rotulo` la hoja es una sola tabla:
+  no se imprime «Tabla 1»… y arriba dice «Tabla N.º»; el juego también lo recibe en `evento`.
 - `numeros_iguales`: todas las tablas de la hoja salen de los mismos números. Se fija con la primera hoja.
 - Límites: 2000 hojas por pedido y por PDF, 10000 por evento.
 - Errores propios (409): `evento_con_hojas`, `evento_archivado`, `partida_abierta`, `figura_insuficiente`.

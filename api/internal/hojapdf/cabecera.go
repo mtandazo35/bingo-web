@@ -15,6 +15,8 @@ type Encabezado struct {
 	OrganizadorColor  string
 	// SinQR no dibuja el código QR; su sitio queda para los textos.
 	SinQR bool
+	// SinRotulo no rotula cada tabla; la franja dice «Tabla N.º» en vez de «Hoja N.º».
+	SinRotulo bool
 }
 
 var (

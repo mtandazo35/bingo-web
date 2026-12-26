@@ -9,6 +9,7 @@ import { reducirImagen } from './imagen'
 import { ajustarFiguras } from './figuras'
 import { ENCABEZADO_NORMAL } from './papel'
 import type { Evento } from './tipos'
+import { VistaHoja } from './VistaHoja'
 
 // jsdom no tiene lienzo: la reducción de verdad se comprueba en el navegador.
 vi.mock('./imagen', () => ({ reducirImagen: vi.fn() }))
@@ -173,6 +174,14 @@ it('guarda números iguales, centro con número, estilo e imágenes con su lugar
     { imagen: 'BBBB', lugar: 'izquierda', tabla: 0, tamano: 'normal' },
     { imagen: 'AAAA', lugar: 'tabla', tabla: 2, tamano: 'normal' },
   ])
+})
+
+it('sin rótulo, el número sale una sola vez arriba', () => {
+  const datos = { ...evento, encabezado: { ...ENCABEZADO_NORMAL, sin_rotulo: true } }
+  renderConAplicacion(<VistaHoja datos={datos} eventoId={5} hoja={{ numero: 7, codigo: 'ABCD2345', cartones: [Array<number>(25).fill(1), Array<number>(25).fill(2)] }} />, { ruta: '/' })
+  expect(screen.getByText('Tabla N.º 00007')).toBeInTheDocument()
+  expect(screen.queryByText('Tabla 1')).not.toBeInTheDocument()
+  expect(screen.queryByText('N.º 00007-1')).not.toBeInTheDocument()
 })
 
 it('con números iguales no caben dos figuras distintas sin elegirlo', async () => {

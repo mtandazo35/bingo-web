@@ -27,7 +27,9 @@ type Evento struct {
 	Figuras       []string `json:"figuras"`
 	Archivado     bool     `json:"archivado"`
 	// Terminado indica que quien dirige dio el bingo por acabado: no se empiezan más partidas.
-	Terminado   bool `json:"terminado"`
+	Terminado bool `json:"terminado"`
+	// SinRotulo indica que cada hoja es una sola tabla para el público (eventos.Encabezado).
+	SinRotulo   bool `json:"sin_rotulo"`
 	Hojas       int  `json:"hojas"`
 	PrimeraHoja int  `json:"primera_hoja"`
 	UltimaHoja  int  `json:"ultima_hoja"`

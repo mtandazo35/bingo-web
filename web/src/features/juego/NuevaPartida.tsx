@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { nombreDeFigura } from '@/features/eventos/figuras'
 import { cn } from '@/lib/utils'
 import type { EstadoDeJuego, Modalidad } from './api'
+import { nombreDeCuadro } from './bolas'
 import { comoSeGana, LIBRE, MODALIDADES, seJuega } from './modalidades'
 import { Panel } from './Panel'
 
@@ -73,7 +74,7 @@ export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir, alT
     <Panel titulo="Iniciar jugada">
       <form className="space-y-5" onSubmit={enviar}>
         <fieldset className="space-y-2">
-          <legend className="mb-2 text-sm font-medium">Tablas que se juegan</legend>
+          <legend className="mb-2 text-sm font-medium">{evento.sin_rotulo ? 'Cuadros que se juegan' : 'Tablas que se juegan'}</legend>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {evento.figuras.map((figura, i) => {
               const t = i + 1
@@ -91,7 +92,7 @@ export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir, alT
                     {[...figura].map((c, j) => <span key={j} className={cn('aspect-square rounded-[1px]', c === '1' ? 'bg-primary' : 'bg-border')} />)}
                   </span>
                   <span className="min-w-0 text-sm">
-                    <span className="block font-medium">Tabla {t}</span>
+                    <span className="block font-medium">{nombreDeCuadro(evento, t)}</span>
                     <span className="block text-muted-foreground">{nombreDeFigura(figura)}</span>
                   </span>
                 </label>
@@ -100,7 +101,7 @@ export function NuevaPartida({ juego, gestiona, ocupado, alAbrir, alReabrir, alT
           </div>
           {todas.length > 1 && (
             <Button type="button" variant="ghost" size="sm" onClick={() => setElegidas(tablas.length === todas.length ? [1] : todas)}>
-              {tablas.length === todas.length ? 'Dejar solo la primera' : 'Marcar todas'}
+              {tablas.length === todas.length ? (evento.sin_rotulo ? 'Dejar solo el primero' : 'Dejar solo la primera') : evento.sin_rotulo ? 'Marcar todos' : 'Marcar todas'}
             </Button>
           )}
         </fieldset>

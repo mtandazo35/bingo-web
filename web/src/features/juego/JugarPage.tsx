@@ -61,7 +61,7 @@ function Preparar({ id }: { id: number }) {
   if (partida?.abierta) {
     return (
       <Panel titulo={`La jugada ${partida.numero} está en curso`}>
-        <p className="text-sm text-muted-foreground">{nombreDeJuego(partida, evento.figuras)} · {partida.bolas.length} números cantados.</p>
+        <p className="text-sm text-muted-foreground">{nombreDeJuego(partida, evento)} · {partida.bolas.length} números cantados.</p>
         <Button asChild size="lg"><Link to={tablero}><Play aria-hidden="true" />Seguir jugando</Link></Button>
       </Panel>
     )

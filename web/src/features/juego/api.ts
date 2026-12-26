@@ -28,7 +28,7 @@ export interface Partida {
 }
 
 export interface EstadoDeJuego {
-  evento: { id: number; titulo: string; subtitulo: string; color: string; tablas_por_hoja: number; figuras: string[]; archivado: boolean; terminado: boolean; hojas: number; primera_hoja: number; ultima_hoja: number }
+  evento: { id: number; titulo: string; subtitulo: string; color: string; tablas_por_hoja: number; figuras: string[]; archivado: boolean; terminado: boolean; sin_rotulo: boolean; hojas: number; primera_hoja: number; ultima_hoja: number }
   /** La última, abierta o cerrada. */
   partida: Partida | null
   anteriores: Partida[]

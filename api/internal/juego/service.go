@@ -30,7 +30,7 @@ func leerEstado(ctx context.Context, q dbx.Consultador, id int64) (Estado, error
 	e := Estado{Anteriores: []Partida{}}
 	var figuras []byte
 	err := q.QueryRowContext(ctx, sqlEvento, id).Scan(&e.Evento.ID, &e.Evento.Titulo, &e.Evento.Subtitulo, &e.Evento.Color,
-		&e.Evento.TablasPorHoja, &figuras, &e.Evento.Archivado, &e.Evento.Terminado, &e.Evento.Hojas,
+		&e.Evento.TablasPorHoja, &figuras, &e.Evento.Archivado, &e.Evento.Terminado, &e.Evento.SinRotulo, &e.Evento.Hojas,
 		&e.Evento.PrimeraHoja, &e.Evento.UltimaHoja)
 	if errors.Is(err, sql.ErrNoRows) {
 		return e, ErrNoExiste

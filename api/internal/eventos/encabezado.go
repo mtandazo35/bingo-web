@@ -20,6 +20,8 @@ type Encabezado struct {
 	OrganizadorColor  string `json:"organizador_color"`
 	// SinQR no imprime el código QR. En negativo para que los bingos de antes, que no lo traen guardado, lo conserven.
 	SinQR bool `json:"sin_qr"`
+	// SinRotulo no imprime «Tabla 1»… encima de cada una: la hoja entera es una sola tabla y su número va una vez, arriba.
+	SinRotulo bool `json:"sin_rotulo"`
 }
 
 func encabezadoNormal() *Encabezado {

@@ -30,6 +30,8 @@ export interface Encabezado {
   organizador_color: string
   /** `true` no imprime el código QR de cada hoja. */
   sin_qr: boolean
+  /** La hoja entera es una sola tabla: sin «Tabla 1»… encima de cada una y con el número una vez, arriba. */
+  sin_rotulo: boolean
 }
 
 /** Lo que se puede editar de un evento (JSON de `POST/PUT /api/eventos`). */
