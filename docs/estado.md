@@ -2,7 +2,7 @@
 
 ## Estado actual (leer esto primero)
 
-- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.1.0
+- **Última actualización:** 2026-12-26 · **Versión publicada:** v1.1.1
 - **Hecho:** fundación y login (de la plantilla) + módulo Bingos: diseño de la hoja con vista previa, encabezado e
   imágenes a medida, figuras por tabla, números iguales o distintos, comprobador de repetidas, generación de hojas sin cartones repetidos, PDF, consulta de una hoja por número, duplicar y archivar.
   Usuarios: gestión, roles a medida, historial de cada cuenta y «Mi perfil» con cambio de contraseña.
@@ -12,7 +12,7 @@
   Actualización desde la web: pedido, pasos en vivo, vuelta atrás e historial.
 - **Probado con Docker real en GitHub:** instalación nueva, actualización y vuelta atrás (`scripts/probar-docker.sh`).
 - **Desplegado:** en un servidor de pruebas (Debian 13), instalado con `install.sh`.
-- **Siguiente:** actualizar el servidor de pruebas a la v1.1.0 desde la web.
+- **Siguiente:** actualizar el servidor de pruebas a la v1.1.1 desde la web: será la primera que descargue ya construida.
 
 ## Desarrollo en la VM `maat` (sin Docker ni root)
 
@@ -20,6 +20,11 @@
 `test.sh ./...` (pruebas Go), `run.sh` (API en :8081 e interfaz compilada en :4173, solo locales).
 
 ## Diario
+
+### 2026-12-26 — «Iniciar jugada» más pareja (v1.1.1)
+
+- Las tablas de la hoja salen en filas completas, el formulario es más ancho y «Marcar todas» va arriba.
+- Verificado: suite web en verde y capturas con 2, 4 y 6 tablas en escritorio, ventana mediana y teléfono, y dentro del tablero.
 
 ### 2026-12-26 — Imágenes ya construidas (v1.1.0)
 
