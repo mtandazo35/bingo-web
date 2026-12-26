@@ -75,5 +75,8 @@ dice usuario "Usuario:   admin@bingo.local"; dice clave "Clave:     Clave-Prueba
 resumen 'WEB_BIND=127.0.0.1\nWEB_PORT=8080\nPUBLIC_URL=https://bingo.ejemplo.com\n' a@ejemplo.test x
 dice "con dominio, el dominio" "Entrar:    https://bingo.ejemplo.com"; dice "y a dónde va el proxy" "HTTPS a http://127.0.0.1:8080"
 resumen 'WEB_BIND=0.0.0.0\nWEB_PORT=8080\nPUBLIC_URL=\n' "" ""; dice "al repetir, sin clave nueva" "los que ya tenías"
+resumen 'WEB_BIND=0.0.0.0\nWEB_PORT=80\nPUBLIC_URL=\n' "" ""; es "con el 80, la dirección va sin puerto" "$(sed -n 's/^  Entrar: *//p' "$T/salida")" http://192.0.2.10
+puerto() { ( source "$raiz/despliegue/comun.sh"; puerto_inicial "$1" ); }
+es "directo, puerto 80" "$(puerto 0.0.0.0)" 80; es "con proxy aquí, 8080" "$(puerto 127.0.0.1)" 8080
 
 echo; if (( fallos )); then echo "$fallos fallos"; exit 1; fi; echo "Todo bien"

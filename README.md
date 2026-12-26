@@ -12,10 +12,10 @@ curl -fsSL https://raw.githubusercontent.com/mtandazo35/bingo-web/main/install.s
 ```
 
 Queda en `127.0.0.1:8080`, para ponerle delante un proxy con HTTPS. El proxy debe mandar la dirección del visitante en
-`X-Real-IP`. Si está en otra máquina, añade `WEB_BIND=0.0.0.0 PROXY_CONFIABLE=<IP_DEL_PROXY>`; en una instalación ya hecha,
+`X-Real-IP`. Si está en otra máquina, añade `WEB_BIND=0.0.0.0 PROXY_CONFIABLE=<IP_DEL_PROXY>` y queda en el puerto 80; en una instalación ya hecha,
 se pone en `despliegue/.env` y se repite `bash despliegue/instalar.sh`.
 
-**Para probar en una red interna**, sin proxy ni HTTPS (se entra por `http://<IP_DEL_SERVIDOR>:8080`):
+**Para probar en una red interna**, sin proxy ni HTTPS (se entra por `http://<IP_DEL_SERVIDOR>`, puerto 80; otro con `WEB_PORT=8080`):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mtandazo35/bingo-web/main/install.sh | sudo env WEB_BIND=0.0.0.0 COOKIE_SECURE=false bash

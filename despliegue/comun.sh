@@ -25,6 +25,9 @@ fijar_version() {
     fijar_env BINGO_FECHA "$(git log -1 --format=%cI 2>/dev/null || true)"
 }
 
+# Puerto de una instalación nueva: el 80 si se entra directo; el 8080 si solo escucha aquí, porque el 80 es del proxy.
+puerto_inicial() { if [[ "$1" == 127.0.0.1 ]]; then echo 8080; else echo 80; fi; }
+
 # Dirección de este servidor en la red: la que usa para salir.
 ip_del_servidor() {
     local ip
@@ -38,7 +41,7 @@ mostrar_resumen() { # usuario clave
     local escucha puerto publica interna raya="============================================================"
     escucha="$(leer_env WEB_BIND)"; puerto="$(leer_env WEB_PORT)"; publica="$(leer_env PUBLIC_URL)"
     [[ "$escucha" != 0.0.0.0 ]] || escucha="$(ip_del_servidor)"
-    interna="http://$escucha:$puerto"
+    interna="http://$escucha"; [[ "$puerto" == 80 ]] || interna+=":$puerto"
     printf '\n%s\n  BINGO WEB INSTALADO\n%s\n\n' "$raya" "$raya"
     printf '  Entrar:    %s\n' "${publica:-$interna}"
     if [[ -n "$1" ]]; then
