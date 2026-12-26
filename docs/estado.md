@@ -21,6 +21,12 @@
 
 ## Diario
 
+### 2026-12-26 — Proxy de confianza acotado
+
+- Corrige: un cliente dentro de `172.16.0.0/12` podía falsear su dirección, y en «Accesos» salía la del contenedor en vez de la suya.
+- Verificado: `scripts/probar-proxy.sh` con un nginx de verdad; paquetes Go en verde.
+- Sin verificar: dentro de los contenedores, con Docker real.
+
 ### 2026-12-26 — Quina con el centro libre (v1.0.1)
 
 - Corrección: el centro libre no cuenta en la quina; el dibujo de cada forma de ganar muestra el centro de la tabla.
@@ -58,8 +64,7 @@
   leer el código sin permisos extra.
 - Corregido: hojas ganadoras visibles con solo `eventos:ver`, PDF simultáneos sin límite, imágenes en la caché del
   navegador, cierre de sesión que aparentaba éxito, sesión vieja al restaurar una cuenta, cambio de persona en otra pestaña.
-- Pendiente para la prueba de Docker: `172.16.0.0/12` es de confianza en `nginx.conf` y `compose.yml`; acotarlo a la red real
-  del proxy, o quien entre desde esa red podría falsear su IP.
+- El rango `172.16.0.0/12` de confianza quedó acotado el 2026-12-26.
 
 ### 2026-12-25 — Diseño de la hoja y roles a medida
 

@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"net"
 	"net/netip"
 	"strings"
 	"testing"
@@ -91,6 +92,24 @@ func TestTrustedProxies(t *testing.T) {
 	_, err = FromEnv(entorno(map[string]string{"DB_DSN": "x", "TRUSTED_PROXIES": "no-ip"}))
 	if err == nil || !strings.Contains(err.Error(), "TRUSTED_PROXIES") {
 		t.Fatalf("error inesperado: %v", err)
+	}
+}
+
+func TestRedPropia(t *testing.T) {
+	red := func(s string) net.Addr {
+		ip, n, err := net.ParseCIDR(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return &net.IPNet{IP: ip, Mask: n.Mask}
+	}
+	redes := redesDe([]net.Addr{red("127.0.0.1/8"), red("::1/128"), red("fe80::1/64"), red("172.18.0.3/16")})
+	// Un cliente de 172.16.0.0/12 que no está en la red del contenedor no es un proxy.
+	if len(redes) != 1 || redes[0] != netip.MustParsePrefix("172.18.0.0/16") {
+		t.Fatalf("redes: %v", redes)
+	}
+	if _, err := FromEnv(entorno(map[string]string{"DB_DSN": "x", "TRUSTED_PROXIES": "red-propia, 192.0.2.10"})); err != nil {
+		t.Fatal(err)
 	}
 }
 

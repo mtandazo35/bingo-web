@@ -9,5 +9,6 @@ RUN npm run build
 
 FROM nginx:alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --chmod=755 proxy-confiable.sh /docker-entrypoint.d/40-proxy-confiable.sh
 COPY --from=compilar /src/dist /usr/share/nginx/html
 EXPOSE 80

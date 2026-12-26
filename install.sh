@@ -5,7 +5,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/mtandazo35/bingo-web/main/install.sh | sudo bash
 #
 # Se puede repetir: si ya está instalado, solo lo vuelve a levantar; no cambia de versión, ni .env, ni los datos.
-# Variables: las de despliegue/instalar.sh (WEB_BIND, WEB_PORT, COOKIE_SECURE, PUBLIC_URL, ADMIN_CORREO) y BINGO_DIR.
+# Variables: las de despliegue/instalar.sh (WEB_BIND, WEB_PORT, COOKIE_SECURE, PUBLIC_URL, PROXY_CONFIABLE, ADMIN_CORREO) y BINGO_DIR.
 set -Eeuo pipefail
 
 REPO="${BINGO_REPO:-mtandazo35/bingo-web}"

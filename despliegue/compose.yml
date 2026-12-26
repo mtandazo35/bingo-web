@@ -42,7 +42,8 @@ services:
       DB_DSN: "postgres://bingo:${DB_CLAVE}@db:5432/bingo?sslmode=disable"
       COOKIE_SECURE: "${COOKIE_SECURE:-true}"
       PUBLIC_URL: "${PUBLIC_URL:-}"
-      TRUSTED_PROXIES: "172.16.0.0/12"
+      # Solo la red de este compose, por donde llega la interfaz; la API no publica puerto.
+      TRUSTED_PROXIES: "red-propia"
       ACTUALIZACION_DIR: /actualizacion
       TZ: UTC
     volumes:
@@ -66,6 +67,8 @@ services:
     build: { context: ../web }
     depends_on:
       api: { condition: service_healthy }
+    environment:
+      PROXY_CONFIABLE: "${PROXY_CONFIABLE:-}"
     read_only: true
     tmpfs: ["/var/cache/nginx", "/var/run"]
     security_opt: ["no-new-privileges:true"]

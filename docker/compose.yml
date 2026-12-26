@@ -41,8 +41,8 @@ services:
       DB_DSN: "postgres://sistema:${DB_CLAVE:-local}@db:5432/sistema?sslmode=disable"
       # HTTP en local: la cookie no puede ser Secure.
       COOKIE_SECURE: "false"
-      # El proxy del front está en una red privada de Docker: se confía en su X-Forwarded-For.
-      TRUSTED_PROXIES: "172.16.0.0/12"
+      # Solo la red de este compose, por donde llega la interfaz: se confía en su X-Forwarded-For.
+      TRUSTED_PROXIES: "red-propia"
       TZ: UTC
     read_only: true
     security_opt:

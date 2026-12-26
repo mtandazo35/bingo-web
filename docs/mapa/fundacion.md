@@ -46,6 +46,7 @@ Lo que trae la plantilla antes del primer módulo. Índice general y formato: [.
 - `test/` — `render.tsx`, `server.ts` (MSW), `fixtures.ts`, `soporte.tsx`, `setup.ts`.
 
 ### Scripts y despliegue
+- Hecho: dirección real del visitante → `web/proxy-confiable.sh`, `web/nginx.conf`, `red-propia` en `config/config.go`; prueba `scripts/probar-proxy.sh` · 2026-12-26
 - `install.sh` (instalación en una línea; lo prueba `scripts/probar-instalador.sh`), `scripts/test-api.sh` (pruebas Go), `scripts/verificar-constructor.sh <modulo>`, `docker/compose.yml`,
   `docs/despliegue.md`.
 

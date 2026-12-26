@@ -7,6 +7,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/netip"
 	"net/url"
 	"os"
@@ -146,12 +147,34 @@ func booleano(get func(string) string, clave string, defecto bool, errs *[]error
 	return defecto
 }
 
+// redPropia, en TRUSTED_PROXIES, son las redes a las que está conectado este equipo o contenedor.
+const redPropia = "red-propia"
+
+func redesDe(direcciones []net.Addr) []netip.Prefix {
+	var out []netip.Prefix
+	for _, d := range direcciones {
+		p, err := netip.ParsePrefix(d.String())
+		if err == nil && !p.Addr().IsLoopback() && !p.Addr().IsLinkLocalUnicast() {
+			out = append(out, p.Masked())
+		}
+	}
+	return out
+}
+
 // parsearProxies convierte direcciones y redes separadas por comas en prefijos.
 func parsearProxies(v string) ([]netip.Prefix, error) {
 	var out []netip.Prefix
 	for _, parte := range strings.Split(v, ",") {
 		parte = strings.TrimSpace(parte)
 		if parte == "" {
+			continue
+		}
+		if parte == redPropia {
+			direcciones, err := net.InterfaceAddrs()
+			if err != nil {
+				return nil, fmt.Errorf("TRUSTED_PROXIES: no se pudo leer la red: %w", err)
+			}
+			out = append(out, redesDe(direcciones)...)
 			continue
 		}
 		if p, err := netip.ParsePrefix(parte); err == nil {

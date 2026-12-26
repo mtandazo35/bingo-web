@@ -11,7 +11,9 @@ En un servidor Debian 12/13 o Ubuntu 22.04/24.04, con la dirección por la que e
 curl -fsSL https://raw.githubusercontent.com/mtandazo35/bingo-web/main/install.sh | sudo env PUBLIC_URL=https://bingo.ejemplo.com bash
 ```
 
-Queda en `127.0.0.1:8080`, para ponerle delante un proxy con HTTPS.
+Queda en `127.0.0.1:8080`, para ponerle delante un proxy con HTTPS. El proxy debe mandar la dirección del visitante en
+`X-Real-IP`. Si está en otra máquina, añade `WEB_BIND=0.0.0.0 PROXY_CONFIABLE=<IP_DEL_PROXY>`; en una instalación ya hecha,
+se pone en `despliegue/.env` y se repite `bash despliegue/instalar.sh`.
 
 **Para probar en una red interna**, sin proxy ni HTTPS (se entra por `http://<IP_DEL_SERVIDOR>:8080`):
 
